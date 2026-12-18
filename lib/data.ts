@@ -4,15 +4,15 @@ import type { Business } from "./types";
 // Sample business used until Supabase is connected, and at /p/sample.
 export const SAMPLE: Business = {
   slug: "sample",
-  name: "Fade Factory",
+  name: "Crown & Blade Barbers",
   trade: "Barbershop",
   city: "Dallas, TX",
   address: "123 Main St, Dallas, TX",
-  phone: "(214) 555-0147",
+  phone: process.env.NEXT_PUBLIC_DEMO_NUMBER || "(214) 555-0147",
   hours: "Tue–Sat 9am–7pm",
   rating: 4.9,
   reviewCount: 212,
-  tagline: "Sharp fades. No waiting.",
+  tagline: "Classic cuts. Sharp fades. No waiting.",
   services: [
     { name: "Haircut", price: "$35" },
     { name: "Skin fade", price: "$40" },
@@ -21,7 +21,7 @@ export const SAMPLE: Business = {
   ],
   photos: [],
   reviews: [],
-  mapsUrl: "https://maps.google.com/?q=Fade+Factory+Dallas",
+  mapsUrl: "https://maps.google.com/?q=Crown+%26+Blade+Barbers+Dallas",
 };
 
 export function supabase() {
