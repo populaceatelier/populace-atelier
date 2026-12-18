@@ -5,7 +5,7 @@ import { buildPrompt, type RecConfig } from "@/lib/receptionist";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Admin · Populace Atelier", robots: { index: false } };
 
-type Rec = { session_id: string; slug: string; tier: string; billing: string; minutes_included: number; config: RecConfig; status: string; retell_agent_id: string | null; phone_number: string | null; cal_event_type_id: number | null; warned_80_at: string | null; updated_at: string };
+type Rec = { session_id: string; slug: string; tier: string; billing: string; minutes_included: number; config: RecConfig; status: string; retell_agent_id: string | null; phone_number: string | null; google_email: string | null; warned_80_at: string | null; updated_at: string };
 
 export default async function Admin({ searchParams }: { searchParams: { msg?: string; wrong?: string } }) {
   if (!process.env.ADMIN_KEY) return <main className="band"><div className="wrap"><h1>Admin</h1><p>Add an <code>ADMIN_KEY</code> in Vercel to turn this page on.</p></div></main>;
@@ -49,14 +49,11 @@ export default async function Admin({ searchParams }: { searchParams: { msg?: st
             <p className="small">Owner cell: {r.config?.ownerCell || "—"} · Alerts: {r.config?.alertMethod} {r.config?.alertContact} · Calendar: {r.config?.calendar} · Forwarding: {r.config?.forwarding} · Voice: {r.config?.voiceLabel || "default"}</p>
             <form method="post" action="/api/admin/provision" className="rs" style={{ marginTop: 10 }}>
               <input type="hidden" name="session" value={r.session_id} />
-              <div className="rs-two">
-                <label className="rs-field">Cal.com API key (optional)<input name="cal_api_key" type="password" placeholder={r.cal_event_type_id ? "saved" : ""} /></label>
-                <label className="rs-field">Cal.com event type ID<input name="cal_event_type_id" defaultValue={r.cal_event_type_id ?? ""} /></label>
-              </div>
+              <p className="small">Calendar: {r.google_email ? `Google connected (${r.google_email}), books for real` : "not connected, takes booking requests"}</p>
               <label className="small"><input type="checkbox" name="buy" value="1" defaultChecked={!r.phone_number} disabled={!!r.phone_number} /> Buy their phone number ({r.config?.areaCode || "any"} area code, about $2/mo)</label>
               <button className="btn">{r.retell_agent_id ? "Update in Retell" : "Create in Retell"}</button>
             </form>
-            <details style={{ marginTop: 10 }}><summary className="small">Prompt preview</summary><pre style={{ whiteSpace: "pre-wrap", fontSize: 13 }}>{buildPrompt(r.config, !!r.cal_event_type_id)}</pre></details>
+            <details style={{ marginTop: 10 }}><summary className="small">Prompt preview</summary><pre style={{ whiteSpace: "pre-wrap", fontSize: 13 }}>{buildPrompt(r.config, !!r.google_email)}</pre></details>
           </details>
         );
       })}

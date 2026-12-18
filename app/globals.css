@@ -135,3 +135,9 @@ body:has(.live) .top{display:none}
 .rs-auto{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;background:#E8F3EA;border:1px solid #9CCBA8;border-radius:12px;padding:12px 14px;font-size:14px}
 .rec-explain{font-size:14px;line-height:1.5;color:var(--muted);background:#F4EEE2;border-radius:10px;padding:10px 12px;margin:6px 0}
 .rs-cal{border:1px solid var(--line);border-radius:12px;padding:14px;background:#fff;display:flex;flex-direction:column;gap:6px}
+
+.rs-days{display:flex;flex-wrap:wrap;gap:6px}.rs-days button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 10px;font:600 13px "Hanken Grotesk",sans-serif;cursor:pointer}
+.rs-days button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.rs-staff{border:1px solid var(--line);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px;background:#fff}
+.rs-row input[type=time]{flex:0 0 130px}
+.warn-box{background:#FBF3DF;border:1px solid #E8C77A;border-radius:12px;padding:12px 14px;font-size:14px}

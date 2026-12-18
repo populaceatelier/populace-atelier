@@ -9,11 +9,11 @@ export async function GET(req: Request) {
   const order = await paidReceptionist(session);
   if (!order) return NextResponse.json({ error: "We couldn't confirm your order." }, { status: 403 });
   const db = supabase();
-  const { data } = db ? await db.from("receptionists").select("config,status,phone_number,minutes_included,cal_api_key,cal_event_type_id").eq("session_id", session).maybeSingle() : { data: null };
+  const { data } = db ? await db.from("receptionists").select("config,status,phone_number,minutes_included,google_email").eq("session_id", session).maybeSingle() : { data: null };
   const biz = await getBusiness(order.slug);
   const autofill = biz ? fromBusiness(biz) : null;
   const config = (data?.config as RecConfig) || { ...emptyConfig(biz?.name, biz?.address, biz?.trade), ...(autofill || {}) };
-  return NextResponse.json({ config, autofill, calConnected: !!(data?.cal_api_key && data?.cal_event_type_id), calEventTypeId: data?.cal_event_type_id ?? null, status: data?.status || "new", phone: data?.phone_number || "", tier: order.tier, minutes: order.minutes });
+  return NextResponse.json({ config, autofill, googleEmail: data?.google_email || "", status: data?.status || "new", phone: data?.phone_number || "", tier: order.tier, minutes: order.minutes });
 }
 
 export async function POST(req: Request) {
@@ -33,7 +33,6 @@ export async function POST(req: Request) {
   const { error } = await db.from("receptionists").upsert({
     session_id: b.session, slug: order.slug, tier: order.tier, billing: order.billing, minutes_included: order.minutes,
     config, updated_at: new Date().toISOString(),
-    ...calFields(b.cal),
   }, { onConflict: "session_id" });
   if (error) return NextResponse.json({ error: "Couldn't save (database: " + error.message + ")" }, { status: 500 });
 
@@ -45,14 +44,3 @@ export async function POST(req: Request) {
   return NextResponse.json({ ok: true, note });
 }
 
-// Optional calendar connection from step 6: { apiKey, eventTypeId }. Blank apiKey keeps the saved one.
-function calFields(cal: unknown) {
-  if (!cal || typeof cal !== "object") return {};
-  const c = cal as { apiKey?: unknown; eventTypeId?: unknown; disconnect?: unknown };
-  if (c.disconnect === true) return { cal_api_key: null, cal_event_type_id: null };
-  const out: Record<string, unknown> = {};
-  if (typeof c.apiKey === "string" && /^cal_(live|test)_[A-Za-z0-9]{10,}$/.test(c.apiKey.trim())) out.cal_api_key = c.apiKey.trim();
-  const id = parseInt(String(c.eventTypeId ?? ""), 10);
-  if (Number.isFinite(id) && id > 0) out.cal_event_type_id = id;
-  return out;
-}

@@ -103,3 +103,37 @@ create table if not exists calls (
 );
 alter table calls enable row level security;
 grant all on all tables in schema public to service_role;
+
+-- Phase 1 booking: Google Calendar connection, bookings and time off.
+alter table receptionists add column if not exists google_refresh text;   -- encrypted
+alter table receptionists add column if not exists google_email text;
+
+create table if not exists bookings (
+  id             uuid primary key default gen_random_uuid(),
+  session_id     text not null,
+  staff          text,
+  service        text,
+  party_size     integer,
+  customer_name  text,
+  phone          text,              -- last 10 digits
+  start_at       timestamptz not null,
+  end_at         timestamptz not null,
+  status         text default 'booked',   -- booked, cancelled, affected
+  google_event_id text,
+  created_at     timestamptz default now()
+);
+create index if not exists bookings_session_time on bookings (session_id, start_at);
+alter table bookings enable row level security;
+
+create table if not exists time_off (
+  id          bigint generated always as identity primary key,
+  session_id  text not null,
+  staff       text,                 -- empty = whole shop closed
+  start_date  date not null,
+  end_date    date not null,
+  note        text,
+  created_at  timestamptz default now()
+);
+alter table time_off enable row level security;
+grant all on all tables in schema public to service_role;
+grant all on all sequences in schema public to service_role;

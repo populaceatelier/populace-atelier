@@ -1,8 +1,17 @@
 import { supabase } from "@/lib/data";
 import { buildPrompt, buildTools, type RecConfig } from "@/lib/receptionist";
 import { createLlm, updateLlm, createAgent, updateAgent, buyNumber } from "@/lib/retell";
+import { sign } from "@/lib/secret";
 
-type Row = { session_id: string; slug: string; config: RecConfig; retell_llm_id: string | null; retell_agent_id: string | null; phone_number: string | null; cal_api_key: string | null; cal_event_type_id: number | null };
+type Row = { session_id: string; slug: string; config: RecConfig; retell_llm_id: string | null; retell_agent_id: string | null; phone_number: string | null; google_refresh: string | null };
+
+// Booking tools are on when the shop's calendar is connected and callers book times.
+function bookingFor(row: Row) {
+  const t = row.config?.bookingType;
+  if (!row.google_refresh || (t !== "appointments" && t !== "reservations")) return null;
+  const site = process.env.SITE_URL || "https://populaceatelier.com";
+  return { base: `${site}/api/tools?sid=${encodeURIComponent(row.session_id)}&sig=${sign(row.session_id)}` };
+}
 
 // Creates (or updates) a shop's receptionist in Retell from its saved setup. Safe to run again.
 export async function provision(sessionId: string, opts: { buyNumber: boolean }) {
@@ -11,9 +20,9 @@ export async function provision(sessionId: string, opts: { buyNumber: boolean })
   const { data: row, error } = await db.from("receptionists").select("*").eq("session_id", sessionId).maybeSingle<Row>();
   if (error || !row) throw new Error("Receptionist setup not found");
   const c = row.config;
-  const cal = row.cal_api_key && row.cal_event_type_id ? { apiKey: row.cal_api_key, eventTypeId: row.cal_event_type_id } : null;
-  const prompt = buildPrompt(c, !!cal);
-  const tools = buildTools(c, cal);
+  const booking = bookingFor(row);
+  const prompt = buildPrompt(c, !!booking);
+  const tools = buildTools(c, booking);
   const site = process.env.SITE_URL || "https://populaceatelier.com";
   const webhook = process.env.RETELL_WEBHOOK_TOKEN ? `${site}/api/retell-webhook?token=${encodeURIComponent(process.env.RETELL_WEBHOOK_TOKEN)}` : undefined;
   const agentSettings = {
@@ -47,6 +56,6 @@ export async function refreshPrompt(sessionId: string) {
   if (!db) return;
   const { data: row } = await db.from("receptionists").select("*").eq("session_id", sessionId).maybeSingle<Row>();
   if (!row?.retell_llm_id) return;
-  const cal = row.cal_api_key && row.cal_event_type_id ? { apiKey: row.cal_api_key, eventTypeId: row.cal_event_type_id } : null;
-  await updateLlm(row.retell_llm_id, buildPrompt(row.config, !!cal), row.config.greeting, buildTools(row.config, cal));
+  const booking = bookingFor(row);
+  await updateLlm(row.retell_llm_id, buildPrompt(row.config, !!booking), row.config.greeting, buildTools(row.config, booking));
 }

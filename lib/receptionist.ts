@@ -12,7 +12,7 @@ export type RecConfig = {
   voiceLabel: string;
   hours: string;
   closed: string;
-  staff: { name: string; days: string }[];
+  staff: { name: string; days: string; sched?: { days: number[]; start: string; end: string } }[];
   services: { name: string; price: string; minutes: string }[];
   walkIns: string;
   ownerCell: string;
@@ -25,6 +25,10 @@ export type RecConfig = {
   holidayHours: string;      // live-editable
   announcements: string;     // live-editable
   neverSay: string;
+  openDays: number[];        // 0 = Sunday … 6 = Saturday
+  openTime: string;          // "09:00"
+  closeTime: string;         // "19:00"
+  capacity: string;          // bookings at the same time when customers don't pick a person (tables for restaurants)
   bookByPerson: string;      // yes or no
   bookingType: string;       // appointments, reservations, orders, questions
 };
@@ -36,6 +40,7 @@ export const emptyConfig = (shopName = "", address = "", trade = ""): RecConfig 
   services: [{ name: "", price: "", minutes: "" }], walkIns: "", ownerCell: "", calendar: "google",
   alertMethod: "text", alertContact: "", forwarding: "noanswer", areaCode: "", promos: "", holidayHours: "", announcements: "", neverSay: "",
   bookByPerson: "yes", bookingType: "appointments",
+  openDays: [2, 3, 4, 5, 6], openTime: "09:00", closeTime: "19:00", capacity: "1",
 });
 
 // Guesses a US time zone from the state in an address ("…, Dallas, TX 75201").
@@ -73,7 +78,16 @@ export function sanitize(input: Partial<RecConfig>, base: RecConfig): RecConfig 
   for (const k of ["shopName","trade","address","timezone","greeting","voiceId","voiceLabel","hours","closed","walkIns","ownerCell","calendar","alertMethod","alertContact","forwarding","areaCode","promos","holidayHours","announcements","neverSay","bookByPerson","bookingType"] as const) {
     if (k in input) (c as Record<string, unknown>)[k] = clean((input as Record<string, unknown>)[k], k === "greeting" || k === "promos" || k === "announcements" || k === "neverSay" ? 600 : 200);
   }
-  if (Array.isArray(input.staff)) c.staff = input.staff.slice(0, 40).map((s) => ({ name: clean(s?.name, 60), days: clean(s?.days, 80) })).filter((s) => s.name);
+  const hhmm = (v: unknown, d: string) => (typeof v === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(v) ? v : d);
+  const dayList = (v: unknown) => (Array.isArray(v) ? Array.from(new Set(v.map(Number).filter((n) => Number.isInteger(n) && n >= 0 && n <= 6))) : null);
+  if (Array.isArray(input.staff)) c.staff = input.staff.slice(0, 40).map((s) => {
+    const sd = dayList(s?.sched?.days);
+    return { name: clean(s?.name, 60), days: clean(s?.days, 80), ...(sd ? { sched: { days: sd, start: hhmm(s?.sched?.start, c.openTime || "09:00"), end: hhmm(s?.sched?.end, c.closeTime || "19:00") } } : {}) };
+  }).filter((s) => s.name);
+  const od = dayList(input.openDays); if (od) c.openDays = od;
+  if ("openTime" in input) c.openTime = hhmm(input.openTime, c.openTime || "09:00");
+  if ("closeTime" in input) c.closeTime = hhmm(input.closeTime, c.closeTime || "19:00");
+  if ("capacity" in input) c.capacity = String(Math.min(200, Math.max(1, parseInt(String(input.capacity), 10) || 1)));
   if (Array.isArray(input.services)) c.services = input.services.slice(0, 150).map((s) => ({ name: clean(s?.name, 60), price: clean(s?.price, 20), minutes: clean(s?.minutes, 10) })).filter((s) => s.name);
   return c;
 }
@@ -111,11 +125,11 @@ type === "orders" ? `Takeout orders:
 - Tell them the total will be confirmed when they pick up, and never take payment details by phone.` :
 type === "reservations" ? `Reservations:
 - Ask for the day, time and party size, and any special requests (birthday, high chair, outdoor seating).
-${hasCalendar ? "- Use check_availability to find open times near what they ask for, and offer one or two options.\n- Get their first and last name and the best number to reach them.\n- Use book_appointment to book it. Then confirm out loud: day, time, party size, name." : "- Get their first and last name and the best number to reach them.\n- Repeat it back, then say the restaurant will confirm the reservation shortly."}` :
+${hasCalendar ? "- Use check_availability with the day, time and party size, and offer one or two of the times it returns.\n- Get their first and last name. Use book_appointment to book it, then confirm out loud: day, time, party size, name." : "- Get their first and last name and the best number to reach them.\n- Repeat it back, then say the restaurant will confirm the reservation shortly."}` :
 `Booking:
 - Ask what service, which day and time${byPerson ? ", and if they have a preferred staff member. If no preference, offer the first available person" : ""}.
 ${hasCalendar
-  ? "- Use check_availability to find open times near what they ask for, and offer one or two options. Only offer times the calendar shows as open.\n- Get their first and last name and confirm the number they're calling from is best to reach them.\n- Use book_appointment to book it. Then confirm out loud: service, " + (byPerson ? "staff member, " : "") + "day, time."
+  ? "- Use check_availability to find open times near what they ask for, and offer one or two of the times it returns. Never offer a time it didn't return.\n- Get their first and last name and confirm the number they're calling from is best to reach them.\n- Use book_appointment to book it. Then confirm out loud: service, " + (byPerson ? "staff member, " : "") + "day, time.\n- To cancel or move a booking, use cancel_appointment, then book the new time if they want one."
   : "- Get their first and last name, the best number to reach them, and the service, " + (byPerson ? "staff member, " : "") + "day and time they want.\n- Repeat it back, then say the shop will confirm the appointment with them shortly."}`}
 
 Other rules:
@@ -126,13 +140,26 @@ ${c.neverSay ? `- Never say or do this: ${c.neverSay}\n` : ""}- Never discuss an
 - Keep calls short. When done, thank them and say goodbye.`;
 }
 
-export function buildTools(c: RecConfig, cal?: { apiKey: string; eventTypeId: number } | null) {
+// Tools the receptionist can use. With a connected calendar it books through our own booking API.
+export function buildTools(c: RecConfig, booking?: { base: string } | null) {
   const tools: Record<string, unknown>[] = [{ type: "end_call", name: "end_call", description: "End the call when the conversation is finished." }];
   const n = e164(c.ownerCell);
   if (n) tools.push({ type: "transfer_call", name: "transfer_to_human", description: "Transfer when the caller asks for a person, the owner, a manager, or presses 0.", transfer_destination: { type: "predefined", number: n } });
-  if (cal) {
-    tools.push({ type: "check_availability_cal", name: "check_availability", cal_api_key: cal.apiKey, event_type_id: cal.eventTypeId, timezone: c.timezone });
-    tools.push({ type: "book_appointment_cal", name: "book_appointment", cal_api_key: cal.apiKey, event_type_id: cal.eventTypeId, timezone: c.timezone });
+  if (booking) {
+    const byPerson = c.bookByPerson !== "no" && c.staff.length > 0 && c.bookingType === "appointments";
+    const common = {
+      day: { type: "string", description: "The day the caller wants, in their words or as YYYY-MM-DD: today, tomorrow, friday, next tuesday, december 19." },
+      time: { type: "string", description: "The time they want, like 2pm or 14:30. Leave empty if they have no preference." },
+      ...(byPerson ? { staff: { type: "string", description: "The staff member's name, or empty for whoever is free." } } : {}),
+      ...(c.bookingType === "reservations" ? { party_size: { type: "number", description: "How many people." } } : { service: { type: "string", description: "The service they want." } }),
+    };
+    const fn = (name: string, description: string, properties: Record<string, unknown>, required: string[]) => ({
+      type: "custom", name, description, url: `${booking.base}&fn=${name}`, speak_during_execution: false, speak_after_execution: true, timeout_ms: 12000,
+      parameters: { type: "object", properties, required },
+    });
+    tools.push(fn("check_availability", "Find open times for a booking. Always call this before offering times.", common, ["day"]));
+    tools.push(fn("book_appointment", "Book the time the caller chose, after they confirm.", { ...common, time: { type: "string", description: "The exact time they chose." }, name: { type: "string", description: "Caller's first and last name." }, phone: { type: "string", description: "Best number to reach them, if different from the number they're calling from." } }, ["day", "time", "name"]));
+    tools.push(fn("cancel_appointment", "Find and cancel the caller's upcoming booking. If they have more than one, ask which day and call again with it.", { day: { type: "string", description: "The day of the booking to cancel, if they said." }, name: { type: "string", description: "Their name, if they gave it." } }, []));
   }
   return tools;
 }

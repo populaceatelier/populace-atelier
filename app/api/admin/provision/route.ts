@@ -10,9 +10,6 @@ export async function POST(req: Request) {
   const session = String(form.get("session") || "");
   const db = supabase();
   if (!db || !session) return NextResponse.json({ error: "Bad request" }, { status: 400 });
-  const calKey = String(form.get("cal_api_key") || "").trim();
-  const calId = parseInt(String(form.get("cal_event_type_id") || ""), 10);
-  if (calKey || Number.isFinite(calId)) await db.from("receptionists").update({ ...(calKey ? { cal_api_key: calKey } : {}), ...(Number.isFinite(calId) ? { cal_event_type_id: calId } : {}) }).eq("session_id", session);
   let msg = "Done";
   try { const r = await provision(session, { buyNumber: form.get("buy") === "1" }); msg = `Done. Agent ${r.agentId}${r.phone ? ", number " + r.phone : ""}`; }
   catch (e) { msg = "Error: " + (e instanceof Error ? e.message : String(e)); }
