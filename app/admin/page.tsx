@@ -32,7 +32,7 @@ export default async function Admin({ searchParams }: { searchParams: { msg?: st
 
   return (
     <main className="band"><div className="wrap">
-      <h1>Admin</h1>
+      <div className="an-head"><h1>Admin</h1><div className="an-range"><a href="/admin/analytics" className="on">📈 Analytics</a></div></div>
       {searchParams.msg && <p className={searchParams.msg.startsWith("Error") ? "note" : "ob-ok"}>{searchParams.msg}</p>}
 
       <h2>Receptionists</h2>

@@ -60,7 +60,7 @@ export async function POST(req: Request) {
   const staff = matchStaff(x.ctx.c, String(b.staff || ""));
   if (staff === "__unknown__") return NextResponse.json({ error: "Pick a staff member." }, { status: 400 });
   try {
-    const r = await book(x.ctx, { date: b.date, time: b.time, staff, service: String(b.service || "").slice(0, 60), party: parseInt(String(b.party || ""), 10) || undefined, name, phone });
+    const r = await book(x.ctx, { date: b.date, time: b.time, staff, service: String(b.service || "").slice(0, 60), party: parseInt(String(b.party || ""), 10) || undefined, name, phone, source: "web" });
     if (!r.ok) return NextResponse.json({ error: "That time was just taken. Please pick another." }, { status: 409 });
     return NextResponse.json({ ok: true, when: r.when, staff: r.staff });
   } catch (e) {

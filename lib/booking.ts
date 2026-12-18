@@ -99,7 +99,7 @@ export async function suggest(ctx: Ctx, date: string, time: string | null, opts:
   return { date, slots: [] as Slot[], exact: false };
 }
 
-export async function book(ctx: Ctx, a: { date: string; time: string; staff?: string | null; service?: string; party?: number; name: string; phone: string }) {
+export async function book(ctx: Ctx, a: { date: string; time: string; staff?: string | null; service?: string; party?: number; name: string; phone: string; source?: "phone" | "web" }) {
   const minutes = serviceMinutes(ctx.c, a.service);
   const slots = await openSlots(ctx, a.date, { staff: a.staff, minutes, party: a.party });
   const slot = slots.find((s) => s.time === a.time);
@@ -108,7 +108,7 @@ export async function book(ctx: Ctx, a: { date: string; time: string; staff?: st
   const db = supabase(); if (!db) throw new Error("no db");
   const { data, error } = await db.from("bookings").insert({
     session_id: ctx.sessionId, staff: slot.staff, service: a.service || null, party_size: a.party || null,
-    customer_name: a.name.slice(0, 80), phone: digits(a.phone), start_at: start.toISOString(), end_at: end.toISOString(), status: "booked",
+    customer_name: a.name.slice(0, 80), phone: digits(a.phone), start_at: start.toISOString(), end_at: end.toISOString(), status: "booked", source: a.source || "phone",
   }).select("id").single();
   if (error) throw new Error(error.message);
   if (ctx.google) {

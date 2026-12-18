@@ -137,3 +137,6 @@ create table if not exists time_off (
 alter table time_off enable row level security;
 grant all on all tables in schema public to service_role;
 grant all on all sequences in schema public to service_role;
+
+-- Where a booking came from (phone receptionist or website).
+alter table bookings add column if not exists source text default 'phone';
