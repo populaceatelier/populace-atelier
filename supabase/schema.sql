@@ -52,3 +52,14 @@ create table if not exists help_tickets (
   created_at timestamptz default now()
 );
 alter table help_tickets enable row level security;
+
+-- Fixes a customer makes to their own info (prices, hours, phone, address).
+create table if not exists site_edits (
+  slug       text primary key,
+  services   jsonb,
+  hours      text,
+  phone      text,
+  address    text,
+  updated_at timestamptz default now()
+);
+alter table site_edits enable row level security;

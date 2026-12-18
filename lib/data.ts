@@ -32,6 +32,22 @@ export function supabase() {
 }
 
 export async function getBusiness(slug: string): Promise<Business | null> {
+  const base = await getBase(slug);
+  if (!base) return null;
+  const db = supabase();
+  if (!db) return base;
+  const { data: e } = await db.from("site_edits").select("*").eq("slug", slug).maybeSingle();
+  if (!e) return base;
+  return {
+    ...base,
+    services: Array.isArray(e.services) && e.services.length ? e.services : base.services,
+    hours: e.hours || base.hours,
+    phone: e.phone || base.phone,
+    address: e.address || base.address,
+  };
+}
+
+async function getBase(slug: string): Promise<Business | null> {
   if (slug === "sample") return SAMPLE;
   const db = supabase();
   if (!db) return null;

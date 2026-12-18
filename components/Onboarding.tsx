@@ -16,6 +16,29 @@ export default function Onboarding({ biz, design, designName, session, siteUrl, 
   const [domainChoice, setDomainChoice] = useState("free");
   const [domainName, setDomainName] = useState("");
   const [msg, setMsg] = useState("");
+  const [info, setInfo] = useState({ services: biz.services.map((x) => ({ ...x })), hours: biz.hours, phone: biz.phone, address: biz.address });
+  const [editing, setEditing] = useState(false);
+  const [infoMsg, setInfoMsg] = useState("");
+  const [savingInfo, setSavingInfo] = useState(false);
+  const [extra, setExtra] = useState("");
+  const [extraSent, setExtraSent] = useState(false);
+
+  async function saveInfo() {
+    setSavingInfo(true); setInfoMsg("");
+    const r = await fetch("/api/site-edit", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ session, slug: biz.slug, ...info }) }).catch(() => null);
+    const j = r ? await r.json().catch(() => ({})) : {};
+    setSavingInfo(false);
+    if (r?.ok) { setEditing(false); setInfoMsg("Updated! Your live site shows the new info now."); save("info"); }
+    else setInfoMsg(j.error || "Couldn't save. Please try again.");
+  }
+  async function sendExtra() {
+    const r = await fetch("/api/help", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ticket: true, contact: alertContact || "see order " + session.slice(-8), message: `[Change request for ${biz.name}] ${extra}`, page: "/welcome" }) }).catch(() => null);
+    if (r?.ok) { setExtraSent(true); setExtra(""); } else setInfoMsg("That didn't send. Please email success@populaceatelier.com.");
+  }
+  const setSvc = (i: number, k: "name" | "price", v: string) =>
+    setInfo((o) => ({ ...o, services: o.services.map((x, j) => (j === i ? { ...x, [k]: v } : x)) }));
 
   useEffect(() => {
     try {
@@ -72,18 +95,52 @@ export default function Onboarding({ biz, design, designName, session, siteUrl, 
       </Step>
 
       <Step id="info" n={2} title="Check your info">
-        <p>This is what customers see. Is it all right?</p>
-        <ul className="ob-list">
-          {biz.services.map((s) => <li key={s.name}><span>{s.name}</span><b>{s.price}</b></li>)}
-          <li><span>Hours</span><b>{biz.hours}</b></li>
-          <li><span>Phone</span><b>{biz.phone}</b></li>
-          <li><span>Address</span><b>{biz.address}</b></li>
-        </ul>
-        <div className="ob-row">
-          <button className="btn" onClick={() => save("info")}>Looks right ✓</button>
-          <a className="btn ghost" href={change("prices, hours or info")}>Something&apos;s wrong, request a change</a>
+        {!editing ? (
+          <>
+            <p>This is what customers see. Is it all right?</p>
+            <ul className="ob-list">
+              {info.services.map((x, i) => <li key={i}><span>{x.name}</span><b>{x.price}</b></li>)}
+              <li><span>Hours</span><b>{info.hours}</b></li>
+              <li><span>Phone</span><b>{info.phone}</b></li>
+              <li><span>Address</span><b>{info.address}</b></li>
+            </ul>
+            <div className="ob-row">
+              <button className="btn" onClick={() => save("info")}>Looks right ✓</button>
+              <button className="btn ghost" onClick={() => { setEditing(true); setInfoMsg(""); }}>Something&apos;s wrong, fix it</button>
+            </div>
+          </>
+        ) : (
+          <>
+            <p>Change anything that&apos;s wrong, then save. Your site updates right away. Fixing your info is free.</p>
+            <div className="ob-edit">
+              {info.services.map((x, i) => (
+                <div className="ob-erow" key={i}>
+                  <input value={x.name} onChange={(e) => setSvc(i, "name", e.target.value)} placeholder="Service" aria-label="Service name" />
+                  <input value={x.price} onChange={(e) => setSvc(i, "price", e.target.value)} placeholder="$0" aria-label="Price" className="ob-price" />
+                  <button className="ob-x" aria-label="Remove" onClick={() => setInfo((o) => ({ ...o, services: o.services.filter((_, j) => j !== i) }))}>✕</button>
+                </div>
+              ))}
+              <button className="btn tiny ghost" onClick={() => setInfo((o) => ({ ...o, services: [...o.services, { name: "", price: "" }] }))}>+ Add a service</button>
+              <label>Hours<input value={info.hours} onChange={(e) => setInfo({ ...info, hours: e.target.value })} /></label>
+              <label>Phone<input value={info.phone} onChange={(e) => setInfo({ ...info, phone: e.target.value })} inputMode="tel" /></label>
+              <label>Address<input value={info.address} onChange={(e) => setInfo({ ...info, address: e.target.value })} /></label>
+            </div>
+            <div className="ob-row">
+              <button className="btn" disabled={savingInfo} onClick={saveInfo}>{savingInfo ? "Saving…" : "Save changes ✓"}</button>
+              <button className="btn ghost" onClick={() => setEditing(false)}>Cancel</button>
+            </div>
+          </>
+        )}
+        {infoMsg && <p className={infoMsg.startsWith("Updated") ? "ob-ok" : "note"}>{infoMsg}</p>}
+        <div className="ob-more">
+          <p className="small"><b>Want something else changed?</b> New photos, colours, a new section… Tell us and we&apos;ll reply with the price before doing anything.</p>
+          {extraSent ? <p className="ob-ok">Sent! We&apos;ll reply within 1 business day.</p> : (
+            <div className="ob-row">
+              <input className="ob-input" value={extra} onChange={(e) => setExtra(e.target.value)} placeholder="e.g. Use the photo of the front of the shop at the top" />
+              <button className="btn ghost" disabled={extra.trim().length < 3} onClick={sendExtra}>Send request</button>
+            </div>
+          )}
         </div>
-        <p className="small">Fixing wrong info from your Google listing is free. Changes you want on top are priced in your <a href="/terms">terms</a>.</p>
       </Step>
 
       <Step id="alerts" n={3} title="Where should booking requests go?">

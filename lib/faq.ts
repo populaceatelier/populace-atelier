@@ -11,9 +11,10 @@ Billing changes and card updates: through the billing link in the receipt email,
 Human help: success@populaceatelier.com, reply within 1 business day.`;
 
 const FAQ: { k: string[]; a: string }[] = [
+  { k: ["wrong", "incorrect", "not right", "fix", "should be", "mistake"], a: "You can fix that yourself for free: in step 2 of your setup page, tap \"Something's wrong, fix it\", change the price or info, and Save. Your site updates right away. If you're not on that page, tap 'Talk to a person' and tell us what to fix." },
   { k: ["cancel", "stop", "quit"], a: "You can cancel any time. Your site stays live until the end of the period you paid for, then it's paused for 30 days. One-time owners can download their site. Monthly customers can buy their site out for $249." },
   { k: ["refund", "money back"], a: "If something we built doesn't work and we can't fix it within 7 days of you telling us, we refund that charge. Please report problems within 30 days." },
-  { k: ["changes", "change", "edit", "update", "wrong", "fix"], a: "Wrong info from your Google listing is fixed free. Other changes: text or price $5, swap photos $10, colours or fonts $10, add a section $15, switch design $15, new page $19. Tap 'Talk to a person' to send your change." },
+  { k: ["changes", "change", "edit", "update"], a: "Wrong info from your Google listing is fixed free. Other changes: text or price $5, swap photos $10, colours or fonts $10, add a section $15, switch design $15, new page $19. Tap 'Talk to a person' to send your change." },
   { k: ["price", "cost", "how much", "plan", "monthly", "one-time", "onetime"], a: "Monthly is $199 setup + $49/mo (hosting, updates and support). One-time is $449 + $15/mo hosting. The AI receptionist is $79/mo for up to 3 staff, +$10/mo per extra staff." },
   { k: ["domain", ".com", "web address", "url"], a: "You can use your free link right away, have us buy a domain in your name (you pay only the domain, about $10–20/yr), or connect one you own by copying 2 records we send you." },
   { k: ["google", "listing", "business profile"], a: "Open business.google.com, tap Edit profile, then Contact, paste your site link into Website, and Save. Google can take a few days to show it." },
