@@ -17,8 +17,11 @@ export async function GET(req: Request) {
 
   const { data: shops } = await db.from("receptionists").select("session_id,config,google_refresh,status").neq("status", "paused").limit(1000);
   const now = new Date(), until = new Date(Date.now() + 14 * 86400_000);
-  for (const row of shops || []) {
-    if (!row.config) continue;
+  // Old sign-in codes first, so it always runs.
+  await db.from("login_codes").delete().lt("created_at", new Date(Date.now() - 86400_000).toISOString());
+  type Row = { session_id: string; config: RecConfig | null; google_refresh: string | null; status: string };
+  const checkShop = async (row: Row) => {
+    if (!row.config) return;
     const c = withDefaults(row.config as RecConfig);
     const ctx: Ctx = { sessionId: row.session_id, c, google: !!row.google_refresh };
     const { data: upcoming } = await db.from("bookings").select("*").eq("session_id", row.session_id).eq("status", "booked").gte("start_at", now.toISOString()).lt("start_at", until.toISOString()).order("created_at");
@@ -33,9 +36,14 @@ export async function GET(req: Request) {
       const overlap = Date.parse(a.start_at) < Date.parse(b.end_at) && Date.parse(a.end_at) > Date.parse(b.start_at);
       if (overlap && byPerson && a.staff && (a.staff || "").toLowerCase() === (b.staff || "").toLowerCase()) clash.add(a.id);
     }
-    if (!byPerson && cap === 1) for (let i = 0; i < list.length; i++) for (let j = 0; j < i; j++) {
+    if (!byPerson && cap === 1 && c.bookingType !== "reservations") for (let i = 0; i < list.length; i++) for (let j = 0; j < i; j++) {
       const a = list[i], b = list[j];
       if (Date.parse(a.start_at) < Date.parse(b.end_at) && Date.parse(a.end_at) > Date.parse(b.start_at)) clash.add(a.id);
+    }
+    // Restaurants: the limit is tables per start time (same rule as the booking engine).
+    if (c.bookingType === "reservations") {
+      const seen = new Map<number, number>();
+      for (const b of list) { const k = Date.parse(b.start_at); const n = (seen.get(k) || 0) + 1; seen.set(k, n); if (n > cap) clash.add(b.id); }
     }
 
     // Google: is the link alive, and did the owner put something over a booking? (single-calendar shops)
@@ -43,7 +51,7 @@ export async function GET(req: Request) {
       report.checked++;
       try {
         const ev = await google.events(row.session_id, now, until);
-        if (!byPerson && cap === 1) {
+        if (!byPerson && cap === 1 && c.bookingType !== "reservations") {
           const ours = new Set(list.map((b) => b.google_event_id).filter(Boolean));
           for (const b of list) {
             const s = Date.parse(b.start_at), e = Date.parse(b.end_at);
@@ -75,7 +83,11 @@ export async function GET(req: Request) {
       ]);
       await adminAlert("booking_clash", `${c.shopName}: ${b.customer_name} on ${when} clashes with another booking or calendar event. Owner emailed${texted ? ", customer texted" : ""}.`, row.session_id);
     }
+  };
+  // A few shops at a time, so hundreds of shops still finish inside the time limit.
+  const rows = (shops || []) as Row[];
+  for (let i = 0; i < rows.length; i += 8) {
+    await Promise.all(rows.slice(i, i + 8).map((r) => checkShop(r).catch((e) => console.error("cron shop", r.session_id, e))));
   }
-  await db.from("login_codes").delete().lt("created_at", new Date(Date.now() - 86400_000).toISOString());
   return NextResponse.json({ ok: true, ...report });
 }

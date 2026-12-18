@@ -61,7 +61,7 @@ export async function removeEvent(sessionId: string, eventId: string) {
 // The owner's Google link stopped working (they removed access, changed password, or it expired).
 // Bookings still save in our system; we tell the owner and you right away, once.
 export async function reportBroken(sessionId: string, err: unknown) {
-  if (!/invalid_grant|refresh failed|Google not connected/i.test(String(err))) return;
+  if (!/invalid_grant|Google not connected/i.test(String(err))) return; // only a real disconnect, not a brief Google hiccup
   const db = supabase(); if (!db) return;
   const { data } = await db.from("receptionists").select("google_broken_at,config").eq("session_id", sessionId).maybeSingle();
   if (!data || data.google_broken_at) return;
@@ -83,6 +83,7 @@ export async function events(sessionId: string, from: Date, to: Date): Promise<{
   const p = new URLSearchParams({ timeMin: from.toISOString(), timeMax: to.toISOString(), singleEvents: "true", maxResults: "500", orderBy: "startTime" });
   const r = await fetch(`https://www.googleapis.com/calendar/v3/calendars/primary/events?${p}`, { headers: { Authorization: `Bearer ${t}` } });
   const j = await r.json(); if (!r.ok) throw new Error("Google events failed");
-  return (j.items || []).filter((e: { status?: string; start?: { dateTime?: string } }) => e.status !== "cancelled" && e.start?.dateTime)
+  type Ev = { status?: string; start?: { dateTime?: string }; attendees?: { self?: boolean; responseStatus?: string }[] };
+  return (j.items || []).filter((e: Ev) => e.status !== "cancelled" && e.start?.dateTime && e.attendees?.find((a) => a.self)?.responseStatus !== "declined")
     .map((e: { id: string; start: { dateTime: string }; end: { dateTime: string }; transparency?: string }) => ({ id: e.id, start: Date.parse(e.start.dateTime), end: Date.parse(e.end.dateTime), busy: e.transparency !== "transparent" }));
 }

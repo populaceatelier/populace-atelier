@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { supabase } from "@/lib/data";
 import { sendEmail, siteUrl } from "@/lib/email";
 import { adminAlert, adminNote } from "@/lib/alerts";
+import { ensureYearlyRenewal } from "@/lib/renewal";
 
 export const runtime = "nodejs";
 const money = (c?: number | null) => "$" + ((c || 0) / 100).toFixed(2);
@@ -38,11 +39,14 @@ export async function POST(req: Request) {
       const s = ev.data.object as Stripe.Checkout.Session; const m = s.metadata || {};
       if (!m.slug) return NextResponse.json({ ok: true });
       const email = (s.customer_details?.email || s.customer_email || "").toLowerCase();
-      await db.from("orders").upsert({
+      // Yearly receptionist: set up next year's renewal even if they never open the setup page. Safe to repeat.
+      await ensureYearlyRenewal(stripe, await stripe.checkout.sessions.retrieve(s.id)).catch((e) => console.error("yearly renewal", e));
+      const { data: fresh } = await db.from("orders").upsert({
         session_id: s.id, email, slug: m.slug, plan: m.plan, design: m.design, receptionist: m.receptionist === "yes", tier: m.tier, billing: m.billing,
         setup_call: m.setup_call === "yes", amount_total: s.amount_total, livemode: s.livemode,
         customer_id: typeof s.customer === "string" ? s.customer : s.customer?.id, subscription_id: typeof s.subscription === "string" ? s.subscription : s.subscription?.id,
-      }, { onConflict: "session_id" });
+      }, { onConflict: "session_id", ignoreDuplicates: true }).select("session_id");
+      if (!fresh?.length) return NextResponse.json({ ok: true }); // Stripe sent this one before: no repeat emails
       if (email) await db.from("accounts").upsert({ email }, { onConflict: "email", ignoreDuplicates: true });
       const setup = `${siteUrl()}/welcome?session_id=${s.id}`;
       await sendEmail(email, "You're in! Here's your setup link", [

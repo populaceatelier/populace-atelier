@@ -3,12 +3,11 @@
 const RULES: [RegExp, number][] = [
   [/\b(consult|consultation)\b/, 30],
   // barber
-  [/\b(cut|haircut|fade)\b.*\b(beard|shave)\b|\b(beard|shave)\b.*\b(cut|haircut|fade)\b|\+|\bcombo\b/, 60],
+  [/\b(cut|haircut|fade)\b.*\b(beard|shave)\b|\b(beard|shave)\b.*\b(cut|haircut|fade)\b|\b(cut|haircut|fade)\b.*\bcombo\b/, 60],
   [/\b(skin fade|bald fade|taper|fade)\b/, 45],
   [/\b(line ?up|edge ?up|shape ?up|neck)\b/, 15],
   [/\b(beard)\b/, 20],
   [/\b(hot towel|straight razor|shave)\b/, 30],
-  [/\b(design|part)\b/, 45],
   [/\b(kid|child|boy|senior)/, 30],
   // salon
   [/\b(balayage|highlight|ombre|full foil|color correction)\b/, 180],
@@ -19,12 +18,13 @@ const RULES: [RegExp, number][] = [
   [/\b(sew.?in|weave|extension|install|wig)\b/, 180],
   [/\b(silk press|press)\b/, 90],
   [/\b(blow ?out|blowdry|style|updo)\b/, 60],
-  [/\b(women|ladies)\b.*\bcut\b/, 60],
+  [/\b(women|woman|ladies|lady)('?s)?\b.*\b(hair)?cut\b/, 60],
   // nails
   [/\b(full set|acrylic|dip|builder)\b/, 75],
   [/\b(fill|gel|shellac)\b/, 50],
   [/\b(pedicure)\b/, 50],
   [/\b(manicure)\b/, 35],
+  [/\b(design|part)\b/, 45],
   // spa / beauty
   [/\b(90.?min)/, 90], [/\b(120.?min|2.?hour)/, 120], [/\b(60.?min|1.?hour)/, 60], [/\b(45.?min)/, 45], [/\b(30.?min)/, 30],
   [/\b(massage)\b/, 60],

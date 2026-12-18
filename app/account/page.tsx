@@ -11,7 +11,7 @@ export default async function Account() {
   const db = supabase();
   const [{ data: saved }, { data: orders }] = db ? await Promise.all([
     db.from("saved_proposals").select("slug,created_at").eq("email", email).order("created_at", { ascending: false }).limit(50),
-    db.from("orders").select("session_id,slug,plan,receptionist,tier,billing,status,created_at").ilike("email", email).order("created_at", { ascending: false }).limit(50),
+    db.from("orders").select("session_id,slug,plan,receptionist,tier,billing,status,created_at").eq("email", email).order("created_at", { ascending: false }).limit(50),
   ]) : [{ data: [] }, { data: [] }];
   const names = new Map<string, string>();
   for (const s of new Set([...(saved || []).map((x) => x.slug), ...(orders || []).map((x) => x.slug)])) names.set(s, (await getBusiness(s))?.name || s);
