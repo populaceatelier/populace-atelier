@@ -30,7 +30,7 @@ export default function Proposal({ biz }: { biz: Business }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ slug: biz.slug, design: pick, plan, receptionist: rec, staff }),
       });
-      const j = await r.json();
+      const j = await r.json().catch(() => ({ error: `Server error (${r.status}). Please try again.` }));
       if (j.url) window.location.href = j.url; else setMsg(j.error || "Checkout isn't available yet.");
     } catch { setMsg("Something went wrong. Please try again."); }
     setBusy(false);

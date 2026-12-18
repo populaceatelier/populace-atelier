@@ -19,7 +19,10 @@ export async function POST(req: Request) {
   if (!design || !TEMPLATES.some((t) => t.id === design)) return NextResponse.json({ error: "Pick a design first." }, { status: 400 });
   if (plan !== "monthly" && plan !== "onetime") return NextResponse.json({ error: "Pick a plan." }, { status: 400 });
 
-  const P = await prices(stripe);
+  let P: Record<string, string | undefined>;
+  try { P = await prices(stripe); } catch (e) {
+    return NextResponse.json({ error: "Stripe error: " + (e instanceof Error ? e.message : String(e)) }, { status: 500 });
+  }
   const missing = Object.entries(P).filter(([, v]) => !v).map(([k]) => k);
   if (missing.length) return NextResponse.json({ error: "Checkout isn't set up yet (missing prices: " + missing.join(", ") + ")." }, { status: 503 });
   const items: Stripe.Checkout.SessionCreateParams.LineItem[] =
@@ -33,17 +36,23 @@ export async function POST(req: Request) {
   }
 
   const site = process.env.SITE_URL || new URL(req.url).origin;
+  try {
   const session = await stripe.checkout.sessions.create({
     mode: "subscription",
     line_items: items,
     allow_promotion_codes: true,
-    consent_collection: { terms_of_service: "required" },
+    custom_text: { submit: { message: "By paying you agree to our terms: " + (process.env.SITE_URL || "https://populaceatelier.com") + "/terms" } },
     metadata: { slug: biz.slug, design, plan, receptionist: receptionist ? "yes" : "no", staff: String(staffCount) },
     subscription_data: { metadata: { slug: biz.slug, design, plan } },
     success_url: `${site}/welcome?session_id={CHECKOUT_SESSION_ID}`,
     cancel_url: `${site}/p/${biz.slug}#plans`,
   });
   return NextResponse.json({ url: session.url });
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e);
+    console.error("checkout failed:", msg);
+    return NextResponse.json({ error: "Checkout error: " + msg }, { status: 500 });
+  }
 }
 
 // Finds the Stripe prices by amount, so no price IDs need copying.
