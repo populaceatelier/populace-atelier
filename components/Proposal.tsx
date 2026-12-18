@@ -1,10 +1,10 @@
 "use client";
 import HelpChat from "@/components/HelpChat";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import SitePreview from "./SitePreview";
 import { TEMPLATES } from "@/lib/templates";
 import type { Business, PlanId } from "@/lib/types";
-import { REC_PLANS, EXTRA_STAFF, EXTRA_MINUTE, TIERS, tierFor, type RecTier, type RecBilling } from "@/lib/plans";
+import { REC_PLANS, EXTRA_STAFF, EXTRA_MINUTE, TIERS, SETUP_CALL_PRICE, tierFor, type RecTier, type RecBilling } from "@/lib/plans";
 
 const DEMO_NUMBER = process.env.NEXT_PUBLIC_DEMO_NUMBER || "(555) 555-0100";
 
@@ -18,26 +18,37 @@ export default function Proposal({ biz }: { biz: Business }) {
   const [billing, setBilling] = useState<RecBilling>("monthly");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
+  const [setupCall, setSetupCall] = useState(false);
+  const [saved, setSaved] = useState<"" | "saving" | "saved">("");
+  async function saveForLater() {
+    setSaved("saving");
+    const r = await fetch("/api/account/save", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ slug: biz.slug }) }).catch(() => null);
+    if (r?.status === 401) { location.href = `/login?next=${encodeURIComponent(`/p/${biz.slug}?save=1`)}`; return; }
+    setSaved(r?.ok ? "saved" : "");
+  }
+  useEffect(() => { if (new URLSearchParams(location.search).get("save") === "1") saveForLater(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const recOnly = plan === "none";
   const [miss, setMiss] = useState(10), [pct, setPct] = useState(50), [price, setPrice] = useState(40);
 
   const extraN = Math.max(0, staff - 3);
   const rp = REC_PLANS[tier];
-  const recToday = !rec ? 0 : billing === "yearly" ? rp.yearly + extraN * EXTRA_STAFF.yearly : rp.monthly + extraN * EXTRA_STAFF.monthly;
-  const today = (plan === "monthly" ? 199 + 49 : 449 + 15) + recToday;
-  const monthly = (plan === "monthly" ? 49 : 15) + (rec && billing === "monthly" ? rp.monthly + extraN * EXTRA_STAFF.monthly : 0);
+  const recOn = rec || recOnly;
+  const recToday = !recOn ? 0 : billing === "yearly" ? rp.yearly + extraN * EXTRA_STAFF.yearly : rp.monthly + extraN * EXTRA_STAFF.monthly;
+  const today = (plan === "monthly" ? 199 + 49 : plan === "onetime" ? 449 + 15 : 0) + recToday + (setupCall ? SETUP_CALL_PRICE : 0);
+  const monthly = (plan === "monthly" ? 49 : plan === "onetime" ? 15 : 0) + (recOn && billing === "monthly" ? rp.monthly + extraN * EXTRA_STAFF.monthly : 0);
   const suggested = tierFor(calls);
   function setCallsAndTier(n: number) { setCalls(n); const t = tierFor(n); if (t !== "custom") setTier(t); }
   const worth = Math.round(miss * 4.3 * (pct / 100) * price);
   const chosen = useMemo(() => TEMPLATES.find((t) => t.id === pick), [pick]);
 
   async function checkout() {
-    if (!pick) { setMsg("Pick the design you want first."); document.getElementById("designs")?.scrollIntoView({ behavior: "smooth" }); return; }
+    if (!pick && !recOnly) { setMsg("Pick the design you want first."); document.getElementById("designs")?.scrollIntoView({ behavior: "smooth" }); return; }
     setBusy(true); setMsg("");
     try {
       const r = await fetch("/api/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ slug: biz.slug, design: pick, plan, receptionist: rec, staff, tier, billing }),
+        body: JSON.stringify({ slug: biz.slug, design: pick, plan, receptionist: recOn, staff, tier, billing, setupCall }),
       });
       const j = await r.json().catch(() => ({ error: `Server error (${r.status}). Please try again.` }));
       if (j.url) window.location.href = j.url; else setMsg(j.error || "Checkout isn't available yet.");
@@ -52,6 +63,7 @@ export default function Proposal({ biz }: { biz: Business }) {
           <p className="eyebrow">Made for {biz.name}</p>
           <h1>We built {biz.name} six websites. Pick the one that feels like you.</h1>
           <p className="lead">Each design uses your own photos, reviews, services and hours. Choose one, try the receptionist, and you can be live today.</p>
+          <p><button className="btn ghost" onClick={saveForLater} disabled={saved !== ""}>{saved === "saved" ? "✓ Saved to your account" : saved === "saving" ? "Saving…" : "Not ready? Save for later"}</button> <a className="small" href="/features">See everything it can do</a></p>
         </div>
       </section>
 
@@ -107,12 +119,18 @@ export default function Proposal({ biz }: { biz: Business }) {
               <span className="pill">$15 hosting only</span>
               <span className="small">Own your site forever.</span>
             </label>
+            <label className={`plan ${plan === "none" ? "on" : ""}`}>
+              <input type="radio" name="plan" checked={plan === "none"} onChange={() => { setPlan("none"); setRec(true); }} />
+              <span className="muted">No website</span><b>Just the AI receptionist</b>
+              <span className="pill">No setup fee</span>
+              <span className="small">Already have a site? Get only the receptionist.</span>
+            </label>
           </div>
-          <label className="addon">
+          {!recOnly && <label className="addon">
             <input type="checkbox" checked={rec} onChange={(e) => setRec(e.target.checked)} />
             <span><b>Add the AI receptionist.</b> Answers every call 24/7, books into your calendar and texts you. Plans from $79/mo.<br /><span className="small">📅 Books straight into <b>Google Calendar or Outlook</b>. Use Square, Booksy or Vagaro? You get an instant alert for each booking to add yourself.</span></span>
-          </label>
-          {rec && (
+          </label>}
+          {recOn && (
             <div className="rec-box">
               <label className="rec-calls">About how many calls do you get a day?
                 <span className="rec-calls-row">
@@ -164,12 +182,17 @@ export default function Proposal({ biz }: { biz: Business }) {
               <p className="small">1 location and 1 phone number included. Extra minutes ${EXTRA_MINUTE.toFixed(2)}/min. {billing === "yearly" ? "Yearly is paid upfront for 12 months." : "Cancel any time."}</p>
             </div>
           )}
-          <div className="chosen">{chosen ? <>You&apos;re buying: <b>the {chosen.name} design</b> for {biz.name}</> : "No design chosen yet. Pick one above."}</div>
+          <label className="addon">
+            <input type="checkbox" checked={setupCall} onChange={(e) => setSetupCall(e.target.checked)} />
+            <span><b>Done-for-you setup call, ${SETUP_CALL_PRICE} once.</b> A 30–60 minute call where we set up everything with you{recOn ? ": receptionist, calendar, staff and call forwarding" : ""}. Great if you&apos;d rather not do it yourself.</span>
+          </label>
+          <div className="chosen">{recOnly ? <>You&apos;re buying: <b>the AI receptionist</b> for {biz.name}</> : chosen ? <>You&apos;re buying: <b>the {chosen.name} design</b> for {biz.name}{rec ? " + the AI receptionist" : ""}</> : "No design chosen yet. Pick one above."}</div>
           <div className="sum">
             <div><span className="muted">Due today</span><b>${today.toLocaleString()}</b></div>
             <div><span className="muted">Then monthly</span><b>${monthly.toLocaleString()}</b></div>
             <button className="btn" disabled={busy} onClick={checkout}>{busy ? "Opening checkout…" : "Continue to checkout"}</button>
           </div>
+          {saved !== "saved" && <p className="small">Want to think it over? <button className="linkish" onClick={saveForLater}>Save these designs to your account</button> and come back anytime.</p>}
           {msg && <p className="note">{msg}</p>}
           <p className="small">Have a discount code? Enter it at checkout. Refunds: if it doesn&apos;t work and we can&apos;t fix it within 7 days. See our <a href="/terms">terms</a>.</p>
         </div>

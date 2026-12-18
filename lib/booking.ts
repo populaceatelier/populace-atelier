@@ -2,6 +2,7 @@ import { supabase } from "@/lib/data";
 import { withDefaults, type RecConfig } from "@/lib/receptionist";
 import { zonedToDate, localParts, weekdayOf, toMin, fromMin, addDays, say } from "@/lib/tz";
 import * as google from "@/lib/google";
+import { guessMinutes, seatMinutes } from "@/lib/lengths";
 
 // The booking engine: works out open times from the shop's hours, staff schedules,
 // time off, existing bookings and (for single-calendar shops) Google busy times.
@@ -14,11 +15,11 @@ const digits = (p: string) => (p || "").replace(/\D/g, "").slice(-10);
 const byPerson = (c: RecConfig) => c.bookingType === "appointments" && c.bookByPerson !== "no" && c.staff.length > 0;
 
 export function serviceMinutes(c: RecConfig, service?: string) {
-  if (c.bookingType === "reservations") return 90;
+  if (c.bookingType === "reservations") return parseInt(c.seatMinutes, 10) || seatMinutes(c.trade);
   const s = (service || "").toLowerCase();
   const hit = c.services.find((x) => s && (x.name.toLowerCase().includes(s) || s.includes(x.name.toLowerCase())));
   const m = parseInt(hit?.minutes || "", 10);
-  return Number.isFinite(m) && m > 0 ? Math.min(m, 480) : 30;
+  return Number.isFinite(m) && m > 0 ? Math.min(m, 480) : hit ? guessMinutes(hit.name, c.trade) : service ? guessMinutes(service, c.trade) : 30;
 }
 
 function staffWindow(c: RecConfig, name: string, weekday: number): [number, number] | null {
@@ -111,12 +112,24 @@ export async function book(ctx: Ctx, a: { date: string; time: string; staff?: st
     customer_name: a.name.slice(0, 80), phone: digits(a.phone), start_at: start.toISOString(), end_at: end.toISOString(), status: "booked", source: a.source || "phone",
   }).select("id").single();
   if (error) throw new Error(error.message);
+  // Double-booking guard: if someone else grabbed this slot at the same moment, the earlier booking wins.
+  {
+    const { data: same } = await db.from("bookings").select("id,staff,start_at,end_at,created_at").eq("session_id", ctx.sessionId).eq("status", "booked")
+      .lt("start_at", end.toISOString()).gt("end_at", start.toISOString()).order("created_at", { ascending: true }).order("id", { ascending: true });
+    const rivals = (same || []).filter((b) => slot.staff ? (b.staff || "").toLowerCase() === slot.staff.toLowerCase()
+      : ctx.c.bookingType === "reservations" ? Date.parse(b.start_at) === start.getTime() : true);
+    const limit = slot.staff ? 1 : Math.max(1, parseInt(ctx.c.capacity, 10) || 1);
+    if (rivals.findIndex((b) => b.id === data.id) >= limit) {
+      await db.from("bookings").delete().eq("id", data.id);
+      return { ok: false as const };
+    }
+  }
   if (ctx.google) {
     const what = ctx.c.bookingType === "reservations" ? `Reservation for ${a.party || 2}` : a.service || "Appointment";
     try {
-      const id = await google.addEvent(ctx.sessionId, { summary: `${what}: ${a.name}${slot.staff ? ` (${slot.staff})` : ""}`, description: `Booked by phone receptionist.\nPhone: ${a.phone}`, start, end, location: ctx.c.address });
+      const id = await google.addEvent(ctx.sessionId, { summary: `${what}: ${a.name}${slot.staff ? ` (${slot.staff})` : ""}`, description: `${a.source === "web" ? "Booked online on your website." : "Booked by your phone receptionist."}\nPhone: ${a.phone}${a.service ? `\nService: ${a.service}` : ""}`, start, end, location: ctx.c.address });
       await db.from("bookings").update({ google_event_id: id }).eq("id", data.id);
-    } catch (e) { console.error("calendar add failed", e); }
+    } catch (e) { console.error("calendar add failed", e); await google.reportBroken(ctx.sessionId, e).catch(() => {}); }
   }
   return { ok: true as const, staff: slot.staff, when: say(a.date, a.time) };
 }

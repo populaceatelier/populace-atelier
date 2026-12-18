@@ -11,7 +11,7 @@ export const metadata = { title: "Your setup · Populace Atelier", robots: { ind
 
 export default async function Welcome({ searchParams }: { searchParams: { session_id?: string } }) {
   const key = process.env.STRIPE_SECRET_KEY;
-  let slug = "", design = "", plan = "", receptionist = false, tier = "", billing = "";
+  let slug = "", design = "", plan = "", receptionist = false, tier = "", billing = "", setupCall = false;
   const session = searchParams.session_id || "";
   if (key && session) {
     const stripe = new Stripe(key);
@@ -19,7 +19,7 @@ export default async function Welcome({ searchParams }: { searchParams: { sessio
     if (s && s.payment_status !== "unpaid") {
       await ensureYearlyRenewal(stripe, s).catch((e) => console.error("yearly renewal setup failed:", e));
       slug = s.metadata?.slug ?? ""; design = s.metadata?.design ?? ""; plan = s.metadata?.plan ?? "";
-      receptionist = s.metadata?.receptionist === "yes"; tier = s.metadata?.tier ?? ""; billing = s.metadata?.billing ?? "";
+      setupCall = s.metadata?.setup_call === "yes"; receptionist = s.metadata?.receptionist === "yes"; tier = s.metadata?.tier ?? ""; billing = s.metadata?.billing ?? "";
     }
   }
   const biz = slug ? await getBusiness(slug) : null;
@@ -40,10 +40,10 @@ export default async function Welcome({ searchParams }: { searchParams: { sessio
       <section className="band hero-band"><div className="wrap">
         <p className="eyebrow">You&apos;re in</p>
         <h1>Welcome, {biz.name}. Let&apos;s get you live.</h1>
-        <p className="lead">{plan === "monthly" ? "Monthly plan" : "One-time plan"} · {t.name} design{receptionist ? ` · AI receptionist${tier ? " " + tier.charAt(0).toUpperCase() + tier.slice(1) : ""}${billing === "yearly" ? " (yearly)" : ""}` : ""}. {receptionist ? "Seven quick steps, about 20 minutes." : "Six quick steps, about 15 minutes."}</p>
+        <p className="lead">{plan === "none" ? "AI receptionist" : `${plan === "monthly" ? "Monthly plan" : "One-time plan"} · ${t.name} design`}{plan !== "none" && receptionist ? ` · AI receptionist${tier ? " " + tier.charAt(0).toUpperCase() + tier.slice(1) : ""}${billing === "yearly" ? " (yearly)" : ""}` : ""}. {plan === "none" ? "Two steps, about 10 minutes." : receptionist ? "Seven quick steps, about 20 minutes." : "Six quick steps, about 15 minutes."}</p>
       </div></section>
       <section className="band"><div className="wrap">
-        <Onboarding biz={biz} design={t.id} designName={t.name} session={session} siteUrl={siteUrl} qrSvg={qrSvg} receptionist={receptionist} />
+        <Onboarding biz={biz} design={t.id} designName={t.name} session={session} siteUrl={siteUrl} qrSvg={qrSvg} receptionist={receptionist} recOnly={plan === "none"} setupCall={setupCall} />
       </div></section>
       <HelpChat />
     </main>

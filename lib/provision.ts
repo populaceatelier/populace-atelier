@@ -1,5 +1,5 @@
 import { supabase } from "@/lib/data";
-import { buildPrompt, buildTools, type RecConfig } from "@/lib/receptionist";
+import { buildPrompt, buildTools, withDefaults, type RecConfig } from "@/lib/receptionist";
 import { createLlm, updateLlm, createAgent, updateAgent, buyNumber } from "@/lib/retell";
 import { sign } from "@/lib/secret";
 
@@ -22,8 +22,8 @@ export async function provision(sessionId: string, opts: { buyNumber: boolean })
   const db = supabase();
   if (!db) throw new Error("Database not connected");
   const { data: row, error } = await db.from("receptionists").select("*").eq("session_id", sessionId).maybeSingle<Row>();
-  if (error || !row) throw new Error("Receptionist setup not found");
-  const c = row.config;
+  if (error || !row || !row.config) throw new Error("Receptionist setup not found (they haven't saved step 6 yet)");
+  const c = withDefaults(row.config);
   const booking = bookingFor(row);
   const prompt = buildPrompt(c, booking.calendar);
   const tools = buildTools(c, booking);
@@ -48,7 +48,7 @@ export async function provision(sessionId: string, opts: { buyNumber: boolean })
 
   if (!phone && opts.buyNumber) {
     const area = parseInt(c.areaCode, 10);
-    phone = (await buyNumber(Number.isFinite(area) && area >= 200 && area <= 999 ? area : 0, agentId, c.shopName.slice(0, 40))).phone_number;
+    phone = (await buyNumber(Number.isFinite(area) && area >= 200 && area <= 999 ? area : 0, agentId!, c.shopName.slice(0, 40))).phone_number;
     await db.from("receptionists").update({ phone_number: phone, status: "live", updated_at: new Date().toISOString() }).eq("session_id", sessionId);
   }
   return { llmId, agentId, phone };
@@ -59,7 +59,8 @@ export async function refreshPrompt(sessionId: string) {
   const db = supabase();
   if (!db) return;
   const { data: row } = await db.from("receptionists").select("*").eq("session_id", sessionId).maybeSingle<Row>();
-  if (!row?.retell_llm_id) return;
+  if (!row?.retell_llm_id || !row.config) return;
+  row.config = withDefaults(row.config);
   const booking = bookingFor(row);
   await withFallback((tl) => updateLlm(row.retell_llm_id!, buildPrompt(row.config, booking.calendar), row.config.greeting, tl), buildTools(row.config, booking));
 }

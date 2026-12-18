@@ -4,16 +4,25 @@ import type { Business } from "@/lib/types";
 import ReceptionistSetup from "./ReceptionistSetup";
 import ForwardingGuide from "./ForwardingGuide";
 
-type Props = { biz: Business; design: string; designName: string; session: string; siteUrl: string; qrSvg: string; receptionist: boolean };
+type Props = { biz: Business; design: string; designName: string; session: string; siteUrl: string; qrSvg: string; receptionist: boolean; recOnly?: boolean; setupCall?: boolean };
 
 const ALL_STEPS = ["site", "info", "alerts", "domain", "google", "receptionist", "forwarding", "booking"] as const;
 type Step = (typeof ALL_STEPS)[number];
 
-export default function Onboarding({ biz, design, designName, session, siteUrl, qrSvg, receptionist }: Props) {
-  const STEPS: readonly Step[] = receptionist ? ALL_STEPS.slice(0, 7) : [...ALL_STEPS.slice(0, 5), "booking"];
+export default function Onboarding({ biz, design, designName, session, siteUrl, qrSvg, receptionist, recOnly, setupCall }: Props) {
+  const STEPS: readonly Step[] = recOnly ? ["receptionist", "forwarding"] : receptionist ? ALL_STEPS.slice(0, 7) : [...ALL_STEPS.slice(0, 5), "booking"];
+  const num = (s: Step) => STEPS.indexOf(s) + 1;
+  const has = (s: Step) => STEPS.includes(s);
+  const [remind, setRemind] = useState("");
+  async function emailLink() {
+    setRemind("Sending…");
+    const r = await fetch("/api/onboarding/remind", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ session }) }).catch(() => null);
+    const j = r ? await r.json().catch(() => ({})) : {};
+    setRemind(r?.ok ? `Sent to ${j.to}. Pick up anytime from that email or by signing in.` : j.error || "Couldn't send. Bookmark this page instead.");
+  }
   const key = "pa-onb-" + session;
   const [done, setDone] = useState<Step[]>([]);
-  const [open, setOpen] = useState<Step>("site");
+  const [open, setOpen] = useState<Step>(recOnly ? "receptionist" : "site");
   const [alertMethod, setAlertMethod] = useState("email");
   const [alertContact, setAlertContact] = useState("");
   const [domainChoice, setDomainChoice] = useState("free");
@@ -52,11 +61,15 @@ export default function Onboarding({ biz, design, designName, session, siteUrl, 
     setInfo((o) => ({ ...o, services: o.services.map((x, j) => (j === i ? { ...x, [k]: v } : x)) }));
 
   useEffect(() => {
-    try {
-      const s = JSON.parse(localStorage.getItem(key) || "null");
-      if (s) { setDone(s.done || []); setAlertMethod(s.alertMethod || "email"); setAlertContact(s.alertContact || ""); setDomainChoice(s.domainChoice || "free"); setDomainName(s.domainName || ""); }
-    } catch {}
-  }, [key]);
+    const apply = (s: { done?: Step[]; alertMethod?: string; alertContact?: string; domainChoice?: string; domainName?: string }) => {
+      const d = (s.done || []).filter((x) => STEPS.includes(x));
+      setDone(d); setAlertMethod(s.alertMethod || "email"); setAlertContact(s.alertContact || ""); setDomainChoice(s.domainChoice || "free"); setDomainName(s.domainName || "");
+      const nextOpen = STEPS.find((x) => !d.includes(x)); if (nextOpen) setOpen(nextOpen);
+    };
+    try { const s = JSON.parse(localStorage.getItem(key) || "null"); if (s) apply(s); } catch {}
+    // Progress is also saved on our server, so it follows them to any phone or computer.
+    fetch(`/api/onboarding?session=${encodeURIComponent(session)}`).then((r) => r.json()).then((s) => { if (Array.isArray(s.done) && s.done.length) apply(s); }).catch(() => {});
+  }, [key, session]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function save(step: Step) {
     const nextDone = done.includes(step) ? done : [...done, step];
@@ -75,10 +88,19 @@ export default function Onboarding({ biz, design, designName, session, siteUrl, 
 
   return (
     <div className="ob">
-      <p className="ob-progress">{done.length} of {STEPS.length} done</p>
+      <div className="ob-top">
+        <p className="ob-progress"><b>{Math.round((done.length / STEPS.length) * 100)}% done</b> · {done.length} of {STEPS.length} steps</p>
+        <button className="btn tiny ghost" onClick={emailLink}>Finish later: email me this link</button>
+      </div>
       <div className="ob-bar"><span style={{ width: `${(done.length / STEPS.length) * 100}%` }} /></div>
+      {remind && <p className="small">{remind}</p>}
+      {setupCall && (
+        <div className="ob-finish" style={{ marginBottom: 14 }}>📞 <b>You added a done-for-you setup call.</b> {process.env.NEXT_PUBLIC_SETUP_CALL_URL
+          ? <>Pick a time that works: <a className="btn tiny" href={process.env.NEXT_PUBLIC_SETUP_CALL_URL} target="_blank" rel="noreferrer">Book my setup call</a></>
+          : "We'll email you within 1 business day to pick a time."} You can skip the steps below; we&apos;ll do them together.</div>
+      )}
 
-      <StepBox open={open} done={done} onOpen={setOpen} id="site" n={1} title="See your website">
+      {has("site") && <StepBox open={open} done={done} onOpen={setOpen} id="site" n={num("site")} title="See your website">
         <p>Your {designName} site is already live at this link:</p>
         <p className="ob-link"><a href={siteUrl} target="_blank" rel="noreferrer">{siteUrl.replace(/^https?:\/\//, "")}</a></p>
         <div className="ob-row">
@@ -90,9 +112,9 @@ export default function Onboarding({ biz, design, designName, session, siteUrl, 
           <p className="small"><b>On a computer?</b> Point your phone's camera at this code and tap the link that pops up.</p>
         </div>
         <button className="btn" onClick={() => save("site")}>I&apos;ve looked at it ✓</button>
-      </StepBox>
+      </StepBox>}
 
-      <StepBox open={open} done={done} onOpen={setOpen} id="info" n={2} title="Check your info">
+      {has("info") && <StepBox open={open} done={done} onOpen={setOpen} id="info" n={num("info")} title="Check your info">
         {!editing ? (
           <>
             <p>This is what customers see. Is it all right?</p>
@@ -140,9 +162,9 @@ export default function Onboarding({ biz, design, designName, session, siteUrl, 
             </div>
           )}
         </div>
-      </StepBox>
+      </StepBox>}
 
-      <StepBox open={open} done={done} onOpen={setOpen} id="alerts" n={3} title="Where should booking requests go?">
+      {has("alerts") && <StepBox open={open} done={done} onOpen={setOpen} id="alerts" n={num("alerts")} title="Where should booking requests go?">
         <p>When a customer books or asks a question on your site, we send it to you.</p>
         <div className="ob-row">
           <label className={`ob-pick ${alertMethod === "email" ? "on" : ""}`}><input type="radio" checked={alertMethod === "email"} onChange={() => setAlertMethod("email")} /> Email</label>
@@ -151,9 +173,9 @@ export default function Onboarding({ biz, design, designName, session, siteUrl, 
         <input className="ob-input" value={alertContact} onChange={(e) => setAlertContact(e.target.value)}
           placeholder={alertMethod === "email" ? "you@yourshop.com" : "(555) 555-5555"} inputMode={alertMethod === "email" ? "email" : "tel"} />
         <button className="btn" disabled={alertContact.trim().length < 5} onClick={() => save("alerts")}>Save ✓</button>
-      </StepBox>
+      </StepBox>}
 
-      <StepBox open={open} done={done} onOpen={setOpen} id="domain" n={4} title="Your web address">
+      {has("domain") && <StepBox open={open} done={done} onOpen={setOpen} id="domain" n={num("domain")} title="Your web address">
         <p>Pick one. You can switch later.</p>
         <label className={`ob-pick wide ${domainChoice === "free" ? "on" : ""}`}><input type="radio" checked={domainChoice === "free"} onChange={() => setDomainChoice("free")} />
           <span><b>Use the free link for now.</b> Your site stays at the link in step 1. Good for getting started today.</span></label>
@@ -166,9 +188,9 @@ export default function Onboarding({ biz, design, designName, session, siteUrl, 
         )}
         <button className="btn" disabled={domainChoice !== "free" && domainName.trim().length < 4} onClick={() => save("domain")}>Save ✓</button>
         <p className="small">We&apos;ll email you within 1 business day once it&apos;s connected.</p>
-      </StepBox>
+      </StepBox>}
 
-      <StepBox open={open} done={done} onOpen={setOpen} id="google" n={5} title="Add your site to Google">
+      {has("google") && <StepBox open={open} done={done} onOpen={setOpen} id="google" n={num("google")} title="Add your site to Google">
         <p>This puts a <b>Website</b> button on your Google listing, so people who find you on Google Maps can tap straight to your site. Which fits you?</p>
         <label className={`ob-pick wide ${gState === "manage" ? "on" : ""}`}><input type="radio" checked={gState === "manage"} onChange={() => setGState("manage")} />
           <span><b>I can sign in to my Google listing.</b></span></label>
@@ -213,34 +235,34 @@ export default function Onboarding({ biz, design, designName, session, siteUrl, 
           <button className="btn" disabled={!gState} onClick={() => save("google")}>{gState === "manage" ? "Done ✓" : "I'll finish this on Google ✓"}</button>
           <button className="btn ghost" onClick={() => save("google")}>Skip for now</button>
         </div>
-      </StepBox>
+      </StepBox>}
 
       {done.length === STEPS.length && (
-        <div className="ob-finish">🎉 You&apos;re all set. Your site is live{receptionist ? " and your receptionist is on its way" : ""}. We&apos;ll email you when your domain is connected.</div>
+        <div className="ob-finish">🎉 You&apos;re all set. {recOnly ? "Your receptionist is on its way. We'll email you its number." : <>Your site is live{receptionist ? " and your receptionist is on its way" : ""}. We&apos;ll email you when your domain is connected.</>}</div>
       )}
       {msg && <p className="note">{msg}</p>}
 
       {receptionist && (
-        <StepBox open={open} done={done} onOpen={setOpen} id="receptionist" n={6} title="Set up your AI receptionist">
+        <StepBox open={open} done={done} onOpen={setOpen} id="receptionist" n={num("receptionist")} title="Set up your AI receptionist">
           <p>Pick its voice and tell it about your shop. About 5 minutes.</p>
           <ReceptionistSetup session={session} mode="full" onDone={() => save("receptionist")} />
           <p className="small">Later, update promotions, holiday hours and announcements any time at <a href={`/my-receptionist?session_id=${encodeURIComponent(session)}`}>My receptionist</a>. Bookmark it.</p>
         </StepBox>
       )}
       {!receptionist && (
-        <StepBox open={open} done={done} onOpen={setOpen} id="booking" n={6} title="Turn on online booking">
+        <StepBox open={open} done={done} onOpen={setOpen} id="booking" n={num("booking")} title="Turn on online booking">
           <p>Let customers book on your website. It shows only your real open times and puts each booking in your Google Calendar.</p>
           <ReceptionistSetup session={session} mode="booking" onDone={() => save("booking")} />
           <button className="btn ghost" onClick={() => save("booking")}>Skip for now</button>
         </StepBox>
       )}
       {receptionist && (
-        <StepBox open={open} done={done} onOpen={setOpen} id="forwarding" n={7} title="Turn on call forwarding">
+        <StepBox open={open} done={done} onOpen={setOpen} id="forwarding" n={num("forwarding")} title="Turn on call forwarding">
           <ForwardingGuide session={session} onDone={() => save("forwarding")} />
         </StepBox>
       )}
 
-      <p className="small ob-save">Bookmark this page to come back to your setup. The link is also in your receipt email.
+      <p className="small ob-save">Bookmark this page to come back to your setup. The link is also in your email, and you can always <a href="/login">sign in</a> to get back here.
         Stuck? Tap <b>Help</b> in the corner, or email success@populaceatelier.com. A person replies within 1 business day.</p>
     </div>
   );

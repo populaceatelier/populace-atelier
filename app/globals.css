@@ -170,3 +170,22 @@ body:has(.live) .top{display:none}
 .an-funnel{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
 .an-step{position:relative;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column}.an-step b{font-family:"Cormorant Garamond",serif;font-size:34px}
 .an-rate{position:absolute;top:10px;right:12px;background:#EFE6D3;border-radius:999px;padding:2px 8px;font-size:12px;font-weight:700}
+
+/* Dec 18: accounts, admin today, setup helpers, feature pages */
+.nav{display:flex;gap:16px;align-items:center}.nav a{color:var(--ink);text-decoration:none;font-size:15px}.nav a.btn{color:#fff;padding:9px 16px;font-size:14px}
+@media (max-width:700px){.nav .hide-sm{display:none}}
+.plans{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.linkish{background:none;border:0;padding:0;color:var(--ink);text-decoration:underline;font:inherit;cursor:pointer}
+.ob-top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.an-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px;margin:12px 0}
+.an-tiles .an-tile{display:flex;flex-direction:column;gap:4px;padding:16px}.an-tiles .an-tile b{font-size:24px}
+.an-tile.warn{border-color:#C9A13B;background:#FFF7E0}
+.alert-hot{border-color:#9C2F1F;background:#FFF4F1}
+.tag{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.04em;padding:2px 7px;border-radius:6px;background:var(--line);margin-right:4px}.tag.warn{background:#FFE3DC;color:#9C2F1F;margin-left:6px}
+.rs-review .ob-list b{text-align:right}
+.rs-invite{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0}
+.feat{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin:24px 0}
+.feat .card h3{margin:6px 0}.feat .card p{margin:0}.feat .ico{font-size:26px}
+.tl{list-style:none;padding:0;margin:24px 0;border-left:2px solid var(--brass)}
+.tl li{position:relative;padding:0 0 26px 26px}.tl li:before{content:"";position:absolute;left:-8px;top:4px;width:14px;height:14px;border-radius:50%;background:var(--brass)}
+.tl b{display:block;font-size:18px}.tl .when{color:var(--brass);font-weight:700;font-size:13px;text-transform:uppercase;letter-spacing:.06em}

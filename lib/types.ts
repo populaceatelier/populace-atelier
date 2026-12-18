@@ -17,4 +17,4 @@ export type Business = {
   mapsUrl: string;
 };
 
-export type PlanId = "monthly" | "onetime";
+export type PlanId = "monthly" | "onetime" | "none"; // none = AI receptionist only, no website

@@ -10,6 +10,10 @@ export async function POST(req: Request) {
   const session = String(f.get("session") || ""), action = String(f.get("action") || ""), confirm = String(f.get("confirm") || "");
   const db = supabase();
   const go0 = (msg: string) => NextResponse.redirect(new URL("/admin?msg=" + encodeURIComponent(msg), req.url), 303);
+  if (db && action === "resolve") {
+    const id = Number(f.get("alert")); if (id) await db.from("alerts").update({ resolved_at: new Date().toISOString() }).eq("id", id);
+    return go0("Alert cleared.");
+  }
   if (db && action === "bulk-delete") {
     const ids = f.getAll("sessions").map(String).filter(Boolean).slice(0, 100);
     if (confirm !== "DELETE") return go0("Error: type DELETE to confirm. Nothing was changed.");
@@ -33,6 +37,7 @@ export async function POST(req: Request) {
     if (action === "pause") {
       if (r.phone_number) await setNumberAgent(r.phone_number, null);
       await db.from("receptionists").update({ status: "paused" }).eq("session_id", session);
+      const alertId = Number(f.get("alert")); if (alertId) await db.from("alerts").update({ resolved_at: new Date().toISOString() }).eq("id", alertId);
       return go("Paused. Calls to their AI number won't be answered until you resume.");
     }
     if (action === "resume") {

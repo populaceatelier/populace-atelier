@@ -1,6 +1,7 @@
 import ReceptionistSetup from "@/components/ReceptionistSetup";
 import HelpChat from "@/components/HelpChat";
 import TimeOff from "@/components/TimeOff";
+import OwnerResults from "@/components/OwnerResults";
 import { supabase } from "@/lib/data";
 import { paidReceptionist, type RecConfig } from "@/lib/receptionist";
 
@@ -10,8 +11,9 @@ export const metadata = { title: "My receptionist · Populace Atelier", robots: 
 
 export default async function MyReceptionist({ searchParams }: { searchParams: { session_id?: string } }) {
   const session = searchParams.session_id || "";
-  let staff: string[] = [];
+  let staff: string[] = [], ok = false;
   if (session && (await paidReceptionist(session))) {
+    ok = true;
     const { data } = (await supabase()?.from("receptionists").select("config").eq("session_id", session).maybeSingle()) || { data: null };
     staff = ((data?.config as RecConfig | undefined)?.staff || []).map((s) => s.name);
   }
@@ -23,11 +25,13 @@ export default async function MyReceptionist({ searchParams }: { searchParams: {
         <p className="lead">Mark who&apos;s off, see bookings, and update promotions or hours. Changes work from the next call.</p>
       </div></section>
       <section className="band"><div className="wrap ob">
-        {session ? (<>
+        {session && ok ? (<>
+          <OwnerResults session={session} />
+          <h2 style={{ marginTop: 40 }}>Time off and bookings</h2>
           <TimeOff session={session} staff={staff} />
           <h2 style={{ marginTop: 40 }}>What your receptionist says</h2>
           <ReceptionistSetup session={session} mode="live" />
-        </>) : <p className="note">Open this page from the link in your receipt or setup page.</p>}
+        </>) : <p className="note">Open this page from your setup page or email, or <a href="/login?next=/account">sign in</a> to find it.</p>}
       </div></section>
       <HelpChat />
     </main>

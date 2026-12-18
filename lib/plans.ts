@@ -20,3 +20,4 @@ export function tierFor(callsPerDay: number): RecTier | "custom" {
   if (callsPerDay > 7) return "receptionist";
   return "starter";
 }
+export const SETUP_CALL_PRICE = 69; // done-for-you setup call, one-time

@@ -15,6 +15,16 @@ export default function ForwardingGuide({ session, onDone }: { session: string; 
   useEffect(() => {
     fetch(`/api/receptionist?session=${encodeURIComponent(session)}`).then((r) => r.json()).then((j) => { setPhone(j.phone || ""); setForwarding(j.config?.forwarding || "all"); setCarrier(j.config?.carrier || ""); }).catch(() => {});
   }, [session]);
+  const [check, setCheck] = useState<"" | "waiting" | "ok" | "fail">(""); const [left, setLeft] = useState(0);
+  function startCheck() {
+    const since = Date.now(); setCheck("waiting"); setLeft(180);
+    const tick = setInterval(async () => {
+      const remaining = Math.round(180 - (Date.now() - since) / 1000); setLeft(Math.max(0, remaining));
+      const r = await fetch(`/api/forwarding-check?session=${encodeURIComponent(session)}&since=${since}`).then((x) => x.json()).catch(() => ({}));
+      if (r.heard) { clearInterval(tick); setCheck("ok"); }
+      else if (remaining <= 0) { clearInterval(tick); setCheck("fail"); }
+    }, 5000);
+  }
   const pretty = phone.replace(/^\+1(\d{3})(\d{3})(\d{4})$/, "($1) $2-$3");
   const digits = phone.replace(/^\+1/, "").replace(/\D/g, "");
   const cr = CARRIERS.find((x) => x.id === carrier);
@@ -46,9 +56,14 @@ export default function ForwardingGuide({ session, onDone }: { session: string; 
       )}
       {cr && <p className="small">Code didn&apos;t work? Call your phone company and say: &quot;Please forward {forwarding === "all" ? "all calls" : "unanswered calls"} on this line to {pretty}.&quot; It takes 2 minutes.</p>}
       <div className="rs-cal">
-        <b>Test it</b>
-        <p className="small">From a different phone, call your shop&apos;s main number. Your receptionist should answer with your greeting. Ask for a person to check the transfer too.</p>
-        <button className="btn" onClick={onDone}>It answered ✓</button>
+        <b>Check it&apos;s working</b>
+        <p className="small">Tap the button, then <b>from your cell</b> (not the shop phone) call your shop&apos;s main number. We&apos;ll watch for the call and tell you if forwarding works.</p>
+        {check === "" && <button className="btn" onClick={startCheck}>Check it for me</button>}
+        {check === "waiting" && <p className="ob-ok">📞 Call your shop&apos;s main number now… we&apos;re listening ({left}s)</p>}
+        {check === "ok" && <p className="ob-ok">✅ It works! Your receptionist answered a call to your shop number.</p>}
+        {check === "fail" && <p className="note">We didn&apos;t hear a call. Check the code above was dialed on the <b>shop</b> phone, wait a minute, and try again. Still stuck? Call your phone company and read them the line above, or tap Help.</p>}
+        {check === "fail" && <button className="btn ghost" onClick={startCheck}>Try again</button>}
+        <button className={check === "ok" ? "btn" : "btn tiny ghost"} onClick={onDone}>{check === "ok" ? "Finish ✓" : "Skip, I tested it myself"}</button>
       </div>
     </div>
   );

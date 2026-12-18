@@ -18,7 +18,7 @@ export async function GET(req: Request) {
   const x = await ctxFor(session); if (!x) return NextResponse.json({ error: "Not found" }, { status: 403 });
   const [{ data: off }, { data: upcoming }] = await Promise.all([
     x.db.from("time_off").select("id,staff,start_date,end_date,note").eq("session_id", session).gte("end_date", new Date().toISOString().slice(0, 10)).order("start_date"),
-    x.db.from("bookings").select("id,staff,start_at,customer_name,phone,service,party_size,status").eq("session_id", session).in("status", ["booked", "affected"]).gte("start_at", new Date().toISOString()).order("start_at").limit(50),
+    x.db.from("bookings").select("id,staff,start_at,customer_name,phone,service,party_size,status").eq("session_id", session).in("status", ["booked", "affected", "clash"]).gte("start_at", new Date().toISOString()).order("start_at").limit(50),
   ]);
   return NextResponse.json({ off: off || [], bookings: (upcoming || []).map((b) => ({ ...b, when: describe(x.ctx, b) })) });
 }

@@ -7,13 +7,19 @@ export async function POST(req: Request) {
   if (!process.env.RETELL_WEBHOOK_TOKEN || token !== process.env.RETELL_WEBHOOK_TOKEN) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   const b = await req.json().catch(() => null);
   const call = b?.call;
-  if (!call?.call_id || !["call_ended", "call_analyzed"].includes(b.event)) return NextResponse.json({ ok: true });
+  if (!call?.call_id || !["call_started", "call_ended", "call_analyzed"].includes(b.event)) return NextResponse.json({ ok: true });
   const db = supabase();
   if (!db) return NextResponse.json({ ok: true });
 
   const start = Number(call.start_timestamp) || 0, end = Number(call.end_timestamp) || 0;
   const seconds = Math.max(0, Math.round((Number(call.duration_ms) || (end && start ? end - start : 0)) / 1000));
   const { data: rec } = await db.from("receptionists").select("session_id,minutes_included,warned_80_at").eq("retell_agent_id", call.agent_id).maybeSingle();
+  // Call just started: log it right away (the setup page's forwarding check looks for it).
+  if (b.event === "call_started") {
+    await db.from("calls").upsert({ call_id: String(call.call_id).slice(0, 100), agent_id: String(call.agent_id || "").slice(0, 100), session_id: rec?.session_id ?? null,
+      started_at: new Date(Number(call.start_timestamp) || Date.now()).toISOString(), seconds: 0 }, { onConflict: "call_id", ignoreDuplicates: true });
+    return NextResponse.json({ ok: true });
+  }
   await db.from("calls").upsert({
     call_id: String(call.call_id).slice(0, 100), agent_id: String(call.agent_id || "").slice(0, 100), session_id: rec?.session_id ?? null,
     started_at: start ? new Date(start).toISOString() : null, seconds,

@@ -2,7 +2,8 @@ import Stripe from "stripe";
 import { NextResponse } from "next/server";
 import { getBusiness } from "@/lib/data";
 import { TEMPLATES } from "@/lib/templates";
-import { REC_PLANS, EXTRA_STAFF, type RecTier } from "@/lib/plans";
+import { REC_PLANS, EXTRA_STAFF, SETUP_CALL_PRICE, type RecTier } from "@/lib/plans";
+import { getUser } from "@/lib/auth";
 import { listPrices, findPrice } from "@/lib/prices";
 
 // Creates a Stripe Checkout session from the buyer's choices.
@@ -14,13 +15,14 @@ export async function POST(req: Request) {
   const stripe = new Stripe(key);
 
   const body = await req.json().catch(() => ({}));
-  const { slug, design, plan, receptionist, staff, tier, billing } = body as {
-    slug?: string; design?: string; plan?: string; receptionist?: boolean; staff?: number; tier?: string; billing?: string;
+  const { slug, design, plan, receptionist, staff, tier, billing, setupCall } = body as {
+    slug?: string; design?: string; plan?: string; receptionist?: boolean; staff?: number; tier?: string; billing?: string; setupCall?: boolean;
   };
   const biz = slug ? await getBusiness(slug) : null;
   if (!biz) return NextResponse.json({ error: "We couldn't find that business." }, { status: 404 });
-  if (!design || !TEMPLATES.some((t) => t.id === design)) return NextResponse.json({ error: "Pick a design first." }, { status: 400 });
-  if (plan !== "monthly" && plan !== "onetime") return NextResponse.json({ error: "Pick a plan." }, { status: 400 });
+  if (plan !== "monthly" && plan !== "onetime" && plan !== "none") return NextResponse.json({ error: "Pick a plan." }, { status: 400 });
+  if (plan === "none" && !receptionist) return NextResponse.json({ error: "Pick a receptionist plan." }, { status: 400 });
+  if (plan !== "none" && (!design || !TEMPLATES.some((t) => t.id === design))) return NextResponse.json({ error: "Pick a design first." }, { status: 400 });
   const recTier = (receptionist && tier && tier in REC_PLANS ? tier : null) as RecTier | null;
   if (receptionist && !recTier) return NextResponse.json({ error: "Pick a receptionist plan." }, { status: 400 });
   const yearly = billing === "yearly";
@@ -32,7 +34,8 @@ export async function POST(req: Request) {
   type Kind = boolean | "year";
   const need: [string, number, Kind, number][] =
     plan === "monthly" ? [["Website setup $199", 19900, false, 1], ["Website monthly $49/mo", 4900, true, 1]]
-                       : [["Website one-time $449", 44900, false, 1], ["Hosting $15/mo", 1500, true, 1]];
+    : plan === "onetime" ? [["Website one-time $449", 44900, false, 1], ["Hosting $15/mo", 1500, true, 1]]
+    : []; // receptionist only
   if (recTier) {
     const p = REC_PLANS[recTier];
     need.push(yearly ? [`${p.name} $${p.yearly}/year`, p.yearly * 100, "year", 1] : [`${p.name} $${p.monthly}/mo`, p.monthly * 100, true, 1]);
@@ -54,18 +57,23 @@ export async function POST(req: Request) {
       items.push({ price_data: { currency: "usd", product, unit_amount: cents }, quantity: qty }); // first year, paid now
     } else items.push({ price: pr.id, quantity: qty });
   }
+  if (setupCall) items.push({ price_data: { currency: "usd", unit_amount: SETUP_CALL_PRICE * 100, product_data: { name: "Done-for-you setup call (30–60 min)", description: "We set everything up with you on a call." } }, quantity: 1 });
   if (missing.length) return NextResponse.json({ error: "Checkout isn't set up yet (missing in Stripe: " + missing.join(", ") + ")." }, { status: 503 });
 
   const site = process.env.SITE_URL || new URL(req.url).origin;
-  const meta = { slug: biz.slug, design, plan, receptionist: recTier ? "yes" : "no", tier: recTier ?? "", billing: recTier ? (yearly ? "yearly" : "monthly") : "", staff: String(staffCount) };
+  const meta = { slug: biz.slug, design: plan === "none" ? "" : design!, plan, setup_call: setupCall ? "yes" : "no", receptionist: recTier ? "yes" : "no", tier: recTier ?? "", billing: recTier ? (yearly ? "yearly" : "monthly") : "", staff: String(staffCount) };
   try {
+    // Receptionist-only paid yearly has nothing monthly, so it's a one-time payment that saves the card for the yearly renewal.
+    const recurring = need.some(([, , kind]) => kind === true);
+    const email = getUser();
     const session = await stripe.checkout.sessions.create({
-      mode: "subscription",
+      mode: recurring ? "subscription" : "payment",
       line_items: items,
+      ...(email ? { customer_email: email } : {}),
+      ...(recurring ? { subscription_data: { metadata: meta } } : { customer_creation: "always", payment_intent_data: { setup_future_usage: "off_session", metadata: meta } }),
       allow_promotion_codes: true,
       custom_text: { submit: { message: "By paying you agree to our terms: " + site + "/terms" } },
       metadata: meta,
-      subscription_data: { metadata: meta },
       success_url: `${site}/welcome?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${site}/p/${biz.slug}#plans`,
     });

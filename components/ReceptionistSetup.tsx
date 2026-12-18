@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import type { RecConfig } from "@/lib/receptionist";
+import { MenuImport, StaffInvite } from "./SetupTools";
 
 type Voice = { id: string; name: string; gender?: string; accent?: string; preview?: string };
 const FALLBACK_VOICES: Voice[] = [{ id: "", name: "Warm woman's voice", gender: "female" }, { id: "", name: "Calm man's voice", gender: "male" }];
@@ -29,6 +30,7 @@ export default function ReceptionistSetup({ session, mode, onDone }: { session: 
   const audio = useRef<HTMLAudioElement | null>(null);
   const [calNote, setCalNote] = useState("");
   const [undo, setUndo] = useState<{ label: string; restore: () => void } | null>(null);
+  const [review, setReview] = useState(false); // first visit: one-screen "Looks good" check
 
   useEffect(() => {
     const q = new URLSearchParams(location.search).get("calendar");
@@ -39,10 +41,16 @@ export default function ReceptionistSetup({ session, mode, onDone }: { session: 
     fetch(`/api/receptionist?session=${encodeURIComponent(session)}`).then((r) => r.json()).then((j) => {
       if (j.error) { setErr(j.error); return; }
       setC(j.config); setAutofill(j.autofill || null);
+      if (j.status === "new" && mode !== "live") setReview(true);
       setMeta({ status: j.status, phone: j.phone, tier: j.tier, minutes: j.minutes, googleEmail: j.googleEmail || "" });
     }).catch(() => setErr("Couldn't load your setup. Please refresh."));
     if (mode === "full") fetch("/api/voices").then((r) => r.json()).then((v) => setVoices(Array.isArray(v) && v.length ? v : FALLBACK_VOICES)).catch(() => setVoices(FALLBACK_VOICES));
   }, [session, mode]);
+
+  // Pick the featured voice by default, so owners can skip choosing.
+  useEffect(() => {
+    if (c && !c.voiceId && voices.length && voices[0].id) setC({ ...c, voiceId: voices[0].id, voiceLabel: voices[0].name });
+  }, [voices, c]);
 
   if (err && !c) return <p className="note">{err}</p>;
   if (!c) return <p className="small">Loading…</p>;
@@ -51,13 +59,13 @@ export default function ReceptionistSetup({ session, mode, onDone }: { session: 
   const byPerson = c.bookingType === "appointments" && c.bookByPerson !== "no";
   const books = c.bookingType === "appointments" || c.bookingType === "reservations";
 
-  async function save() {
+  async function save(): Promise<boolean> {
     setBusy(true); setMsg(""); setErr("");
     const r = await fetch("/api/receptionist", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ session, config: c }) }).catch(() => null);
     const j = r ? await r.json().catch(() => ({})) : {};
     setBusy(false);
-    if (r?.ok) { setMsg(j.note || (mode === "booking" ? "Saved! Your Book online button is live once your calendar is connected." : mode === "full" ? "Saved! We'll set up your receptionist and text you its number within 1 business day." : "Saved! Your receptionist uses this from its next call.")); onDone?.(); }
-    else setErr(j.error || "Couldn't save. Please try again.");
+    if (r?.ok) { setMsg(j.note || (mode === "booking" ? "Saved! Your Book online button is live once your calendar is connected." : mode === "full" ? "Saved! We'll set up your receptionist and text you its number within 1 business day." : "Saved! Your receptionist uses this from its next call.")); onDone?.(); return true; }
+    setErr(j.error || "Couldn't save. Please try again."); return false;
   }
 
   const Field = (label: string, k: keyof RecConfig, ph = "", area = false) => (
@@ -65,6 +73,52 @@ export default function ReceptionistSetup({ session, mode, onDone }: { session: 
       {area ? <textarea rows={2} value={c[k] as string} placeholder={ph} onChange={(e) => set(k, e.target.value as never)} />
             : <input value={c[k] as string} placeholder={ph} onChange={(e) => set(k, e.target.value as never)} />}
     </label>
+  );
+
+  const calBlock = (
+    <>
+{c.calendar === "google" && books && (
+            <div className="rs-cal">
+              {meta?.googleEmail ? <b>✅ Google Calendar connected ({meta.googleEmail})</b> : (
+                <>
+                  <b>Connect Google Calendar</b>
+                  <p className="small">Click the button, choose your Google account, and tap <b>Allow</b>. Bookings then go straight into your calendar.</p>
+                  <a className="btn" href={`/api/google/connect?session=${encodeURIComponent(session)}`} onClick={async (e) => { e.preventDefault(); const href = e.currentTarget.href; const ok = await save(); if (ok) location.href = href; }}>{busy ? "Saving first…" : "Connect Google Calendar"}</a>
+                </>
+              )}
+              {calNote && <p className="small">{calNote}</p>}
+            </div>
+          )}
+    </>
+  );
+  const DAYN = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  const t12 = (t: string) => { const [h, m] = t.split(":").map(Number); return `${h % 12 || 12}${m ? ":" + String(m).padStart(2, "0") : ""}${h < 12 ? "am" : "pm"}`; };
+  const reviewView = (
+    <div className="rs-review">
+      <p className="rec-explain"><b>We set this up for you from your shop&apos;s info.</b> Check it and tap Looks good. You can change anything later.</p>
+      <ul className="ob-list">
+        <li><span>Shop</span><b>{c.shopName}</b></li>
+        <li><span>Open</span><b>{(c.openDays || []).map((d) => DAYN[d]).join(", ") || "—"} · {t12(c.openTime)}–{t12(c.closeTime)}</b></li>
+        <li><span>Bookings</span><b>{c.bookingType === "reservations" ? `Table reservations (${c.seatMinutes || 90} min each)` : c.bookingType === "appointments" ? (byPerson ? `With a specific person (${c.staff.filter((x) => x.name).length || "add"} staff)` : "With whoever's free") : c.bookingType === "orders" ? "Takeout orders" : "Questions and messages"}</b></li>
+        <li><span>{c.bookingType === "reservations" ? "Menu" : "Services"}</span><b>{c.services.length} with prices{c.bookingType === "appointments" ? " and times" : ""}</b></li>
+        {rec && <li><span>Voice</span><b>{c.voiceLabel || "Default"}</b></li>}
+        {rec && <li><span>Greeting</span><b>&ldquo;{c.greeting}&rdquo;</b></li>}
+      </ul>
+      {c.bookingType === "appointments" && c.services.length > 0 && <p className="small">{c.services.slice(0, 6).map((x) => `${x.name} ${x.price} · ${x.minutes || "30"} min`).join("  |  ")}{c.services.length > 6 ? "  …" : ""}</p>}
+      {byPerson && !c.staff.some((x) => x.name) && <p className="note">Add who customers book with: tap Change something below.</p>}
+      {rec && (
+        <div className="rs-two">
+          {Field("Text call alerts to (your cell)", "alertContact", "(555) 555-5555")}
+          {Field("Front desk line for transfers (optional)", "deskLine", "(555) 555-5555")}
+        </div>
+      )}
+      {calBlock}
+      <div className="ob-row">
+        <button className="btn" disabled={busy || (rec && c.alertContact.trim().length < 7)} onClick={() => save()}>{busy ? "Saving…" : "Looks good ✓"}</button>
+        <button className="btn ghost" onClick={() => setReview(false)}>Change something</button>
+      </div>
+      {rec && c.alertContact.trim().length < 7 && <p className="small">Add your cell so you get a text after each call.</p>}
+    </div>
   );
 
   const hoursEditor = (
@@ -91,7 +145,8 @@ export default function ReceptionistSetup({ session, mode, onDone }: { session: 
         </>
       )}
 
-      {(mode === "full" || mode === "booking") && (
+      {(mode === "full" || mode === "booking") && review && reviewView}
+      {(mode === "full" || mode === "booking") && !review && (
         <>
           {rec && <p className="rec-explain">This also powers the <b>Book online</b> button on your website, so phone and web bookings share one calendar.</p>}
           {autofill && (
@@ -161,6 +216,7 @@ export default function ReceptionistSetup({ session, mode, onDone }: { session: 
                       <button className="ob-x" aria-label="Remove" onClick={() => { const prev = c.staff; set("staff", c.staff.filter((_, j) => j !== i)); setUndo({ label: `Removed ${s.name || "staff member"}`, restore: () => setC((cc) => cc && { ...cc, staff: prev }) }); }}>✕</button>
                     </div>
                     <Days value={sched.days} onChange={(v) => upd({ sched: { ...sched, days: v } })} />
+                    {meta?.status !== "new" && s.name && <StaffInvite session={session} name={s.name} shop={c.shopName} />}
                     <div className="rs-row">
                       <input type="time" value={sched.start} onChange={(e) => upd({ sched: { ...sched, start: e.target.value } })} aria-label="Starts" />
                       <span className="small">to</span>
@@ -170,7 +226,13 @@ export default function ReceptionistSetup({ session, mode, onDone }: { session: 
                 );
               })}
               <button className="btn tiny ghost" onClick={() => set("staff", [...c.staff, { name: "", days: "" }])}>+ Add staff</button>
+              <p className="small">Tip: after you save, text each person a link so they set their own days and hours.</p>
             </>
+          )}
+          {c.bookingType === "reservations" && (
+            <label className="rs-field">How long is a table usually kept? (minutes)
+              <input type="number" min={30} max={240} step={15} value={c.seatMinutes || "90"} onChange={(e) => set("seatMinutes", e.target.value)} />
+            </label>
           )}
           {books && !byPerson && (
             <label className="rs-field">{c.bookingType === "reservations" ? "Tables you can book per half hour" : "How many customers can you take at the same time?"}
@@ -184,28 +246,21 @@ export default function ReceptionistSetup({ session, mode, onDone }: { session: 
             <div className="rs-row" key={i}>
               <input value={s.name} placeholder="Service" onChange={(e) => set("services", c.services.map((x, j) => j === i ? { ...x, name: e.target.value } : x))} />
               <input className="rs-sm" value={s.price} placeholder="$ price" onChange={(e) => set("services", c.services.map((x, j) => j === i ? { ...x, price: e.target.value } : x))} />
-              <input className="rs-sm" value={s.minutes} placeholder="min" inputMode="numeric" onChange={(e) => set("services", c.services.map((x, j) => j === i ? { ...x, minutes: e.target.value } : x))} />
+              <input className="rs-sm" value={s.minutes} placeholder="auto" inputMode="numeric" title="Minutes. Leave blank and we pick a typical time." onChange={(e) => set("services", c.services.map((x, j) => j === i ? { ...x, minutes: e.target.value } : x))} />
               <button className="ob-x" aria-label="Remove" onClick={() => { const prev = c.services; set("services", c.services.filter((_, j) => j !== i)); setUndo({ label: `Removed ${s.name || "service"}`, restore: () => setC((cc) => cc && { ...cc, services: prev }) }); }}>✕</button>
             </div>
           ))}
-          <button className="btn tiny ghost" onClick={() => set("services", [...c.services, { name: "", price: "", minutes: "" }])}>+ Add service</button>
+          <div className="ob-row">
+            <button className="btn tiny ghost" onClick={() => set("services", [...c.services, { name: "", price: "", minutes: "" }])}>+ Add service</button>
+            <MenuImport session={session} trade={c.trade} onAdd={(items, replace) => { const prev = c.services; set("services", replace ? items : [...c.services, ...items]); setUndo({ label: replace ? `Replaced with ${items.length} services` : `Added ${items.length} services`, restore: () => setC((cc) => cc && { ...cc, services: prev }) }); }} />
+          </div>
+          {c.bookingType === "appointments" && <p className="small">Leave times blank and we fill in typical lengths (haircut 30 min, fade 45, color 2 hrs…).</p>}
 
           <h4>{rec ? "Calendar and calls" : "Calendar"}</h4>
           <label className="rs-field">Where do you keep bookings?
             <select value={c.calendar} onChange={(e) => set("calendar", e.target.value)}>{CALENDARS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
           </label>
-          {c.calendar === "google" && books && (
-            <div className="rs-cal">
-              {meta?.googleEmail ? <b>✅ Google Calendar connected ({meta.googleEmail})</b> : (
-                <>
-                  <b>Connect Google Calendar</b>
-                  <p className="small">Click the button, choose your Google account, and tap <b>Allow</b>. Bookings then go straight into your calendar.</p>
-                  <a className="btn" href={`/api/google/connect?session=${encodeURIComponent(session)}`} onClick={() => save()}>Connect Google Calendar</a>
-                </>
-              )}
-              {calNote && <p className="small">{calNote}</p>}
-            </div>
-          )}
+          {calBlock}
           {c.calendar === "outlook" && books && <p className="rec-explain">Outlook connection is coming soon. Until then, your receptionist takes each booking and alerts you to add it.</p>}
           {["square", "booksy", "vagaro", "other"].includes(c.calendar) && books && (
             <p className="rec-explain">{rec ? "Your receptionist takes each booking" : "Online booking needs Google Calendar for now. Until then, customers call to book. We"} {rec ? "and sends you an instant alert to add it in" : "can help you switch from"} {CALENDARS.find(([v]) => v === c.calendar)?.[1]}.</p>
@@ -249,9 +304,9 @@ export default function ReceptionistSetup({ session, mode, onDone }: { session: 
       )}
 
       {undo && <div className="rs-undo"><span>{undo.label}</span><button className="btn tiny" onClick={() => { undo.restore(); setUndo(null); }}>Undo</button><button className="ob-x" aria-label="Dismiss" onClick={() => setUndo(null)}>✕</button></div>}
-      <div className="ob-row">
-        <button className="btn" disabled={busy} onClick={save}>{busy ? "Saving…" : mode === "full" ? "Save and set up my receptionist ✓" : mode === "booking" ? "Save online booking ✓" : "Save updates ✓"}</button>
-      </div>
+      {!review && <div className="ob-row">
+        <button className="btn" disabled={busy} onClick={() => save()}>{busy ? "Saving…" : mode === "full" ? "Save and set up my receptionist ✓" : mode === "booking" ? "Save online booking ✓" : "Save updates ✓"}</button>
+      </div>}
       {msg && <p className="ob-ok">{msg}</p>}
       {err && <p className="note">{err}</p>}
       {mode === "full" && meta?.phone && <p className="ob-ok">Your receptionist&apos;s number: <b>{meta.phone}</b></p>}

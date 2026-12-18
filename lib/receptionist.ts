@@ -1,5 +1,6 @@
 import Stripe from "stripe";
 import { REC_PLANS, type RecTier } from "@/lib/plans";
+import { guessMinutes, seatMinutes } from "@/lib/lengths";
 
 // Everything the owner tells us in setup step 6 (and can update later on /my-receptionist).
 export type RecConfig = {
@@ -37,6 +38,7 @@ export type RecConfig = {
   onlineBooking: string;     // yes: show the booking widget on their website
   bookByPerson: string;      // yes or no
   bookingType: string;       // appointments, reservations, orders, questions
+  seatMinutes: string;       // restaurants: how long a table is kept
 };
 
 export const emptyConfig = (shopName = "", address = "", trade = ""): RecConfig => ({
@@ -47,7 +49,7 @@ export const emptyConfig = (shopName = "", address = "", trade = ""): RecConfig 
   alertMethod: "text", alertContact: "", forwarding: "all", areaCode: "", promos: "", holidayHours: "", announcements: "", neverSay: "",
   bookByPerson: "yes", bookingType: "appointments",
   openDays: [2, 3, 4, 5, 6], openTime: "09:00", closeTime: "19:00", capacity: "1",
-  deskLine: "", transferMode: "desk", transferOpenOnly: "yes", askReason: "yes", carrier: "", onlineBooking: "yes",
+  deskLine: "", transferMode: "desk", transferOpenOnly: "yes", askReason: "yes", carrier: "", onlineBooking: "yes", seatMinutes: "",
 });
 
 // Older saved setups miss newer fields; fill them so nothing crashes.
@@ -80,7 +82,8 @@ export function fromBusiness(b: { name: string; trade: string; address: string; 
   return {
     shopName: b.name, trade: b.trade, address: b.address, hours: b.hours,
     timezone: zoneFor(b.address) || "America/New_York",
-    services: b.services.map((s) => ({ name: s.name, price: s.price, minutes: "" })),
+    services: b.services.map((s) => ({ name: s.name, price: s.price, minutes: String(guessMinutes(s.name, b.trade)) })),
+    seatMinutes: isFood ? String(seatMinutes(b.trade)) : "",
     areaCode: (b.phone.replace(/\D/g, "").replace(/^1/, "").slice(0, 3)) || "",
     bookByPerson: isFood ? "no" : "yes",
     bookingType: isFood ? "reservations" : "appointments",
@@ -106,7 +109,12 @@ export function sanitize(input: Partial<RecConfig>, base: RecConfig): RecConfig 
   if ("openTime" in input) c.openTime = hhmm(input.openTime, c.openTime || "09:00");
   if ("closeTime" in input) c.closeTime = hhmm(input.closeTime, c.closeTime || "19:00");
   if ("capacity" in input) c.capacity = String(Math.min(200, Math.max(1, parseInt(String(input.capacity), 10) || 1)));
-  if (Array.isArray(input.services)) c.services = input.services.slice(0, 150).map((s) => ({ name: clean(s?.name, 60), price: clean(s?.price, 20), minutes: clean(s?.minutes, 10) })).filter((s) => s.name);
+  // Blank lengths get a smart default, so the booking engine always knows how long things take.
+  if (Array.isArray(input.services)) c.services = input.services.slice(0, 150).map((s) => {
+    const name = clean(s?.name, 60), m = parseInt(clean(s?.minutes, 10), 10);
+    return { name, price: clean(s?.price, 20), minutes: String(Number.isFinite(m) && m > 0 ? Math.min(m, 480) : guessMinutes(name, c.trade)) };
+  }).filter((s) => s.name);
+  if ("seatMinutes" in input) { const m = parseInt(String(input.seatMinutes), 10); c.seatMinutes = Number.isFinite(m) && m >= 30 ? String(Math.min(m, 240)) : ""; }
   return c;
 }
 

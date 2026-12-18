@@ -56,7 +56,7 @@ export default function TimeOff({ session, staff }: { session: string; staff: st
       <h4>Upcoming bookings</h4>
       {!bookings.length ? <p className="small">None yet.</p> : (
         <ul className="ob-list">{bookings.map((b) => (
-          <li key={b.id}><span>{b.when} · {b.customer_name}{b.service ? ` · ${b.service}` : ""}{b.party_size ? ` · party of ${b.party_size}` : ""}{b.status === "affected" ? " · ⚠ needs new time" : ""}</span><a href={`tel:${b.phone}`}>{b.phone}</a></li>
+          <li key={b.id}><span>{b.when} · {b.customer_name}{b.service ? ` · ${b.service}` : ""}{b.party_size ? ` · party of ${b.party_size}` : ""}{b.status === "affected" ? " · ⚠ needs new time" : b.status === "clash" ? " · ⚠ clashes with your calendar, call them" : ""}</span><a href={`tel:${b.phone}`}>{b.phone}</a></li>
         ))}</ul>
       )}
     </div>

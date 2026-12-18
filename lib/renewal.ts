@@ -6,13 +6,18 @@ import { listPrices, findPrice } from "@/lib/prices";
 // one year from now, using the card saved at checkout. Safe to call more than once.
 export async function ensureYearlyRenewal(stripe: Stripe, s: Stripe.Checkout.Session) {
   const m = s.metadata || {};
-  if (m.billing !== "yearly" || !m.tier || !(m.tier in REC_PLANS) || !s.customer || !s.subscription) return;
+  if (m.billing !== "yearly" || !m.tier || !(m.tier in REC_PLANS) || !s.customer || (!s.subscription && !s.payment_intent)) return;
   const customer = typeof s.customer === "string" ? s.customer : s.customer.id;
   const existing = await stripe.subscriptions.search({ query: `metadata["from_session"]:"${s.id}"` }).catch(() => null);
   if (existing && existing.data.length) return;
 
-  const main = await stripe.subscriptions.retrieve(typeof s.subscription === "string" ? s.subscription : s.subscription.id);
-  const pm = main.default_payment_method;
+  // The saved card: from the monthly subscription, or (receptionist-only yearly) from the one-time payment.
+  let pm: string | Stripe.PaymentMethod | null = null;
+  if (s.subscription) pm = (await stripe.subscriptions.retrieve(typeof s.subscription === "string" ? s.subscription : s.subscription.id)).default_payment_method;
+  else if (s.payment_intent) {
+    pm = (await stripe.paymentIntents.retrieve(typeof s.payment_intent === "string" ? s.payment_intent : s.payment_intent.id)).payment_method;
+    if (pm) await stripe.customers.update(customer, { invoice_settings: { default_payment_method: typeof pm === "string" ? pm : pm.id } }).catch(() => {});
+  }
   const all = await listPrices(stripe);
   const plan = REC_PLANS[m.tier as RecTier];
   const items: Stripe.SubscriptionCreateParams.Item[] = [];

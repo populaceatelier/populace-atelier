@@ -14,7 +14,7 @@ export async function GET(req: Request) {
     const { refresh, email } = await exchangeCode(u.searchParams.get("code") || "");
     const db = supabase(); if (!db) throw new Error("no db");
     const { data } = await db.from("receptionists").select("session_id").eq("session_id", session).maybeSingle();
-    if (data) await db.from("receptionists").update({ google_refresh: refresh, google_email: email, updated_at: new Date().toISOString() }).eq("session_id", session);
+    if (data) await db.from("receptionists").update({ google_refresh: refresh, google_email: email, google_broken_at: null, updated_at: new Date().toISOString() }).eq("session_id", session);
     else await db.from("receptionists").insert({ session_id: session, google_refresh: refresh, google_email: email });
     await refreshPrompt(session).catch(() => {});
     return back("connected");
