@@ -50,6 +50,17 @@ export const emptyConfig = (shopName = "", address = "", trade = ""): RecConfig 
   deskLine: "", transferMode: "desk", transferOpenOnly: "yes", askReason: "yes", carrier: "", onlineBooking: "yes",
 });
 
+// Older saved setups miss newer fields; fill them so nothing crashes.
+export function withDefaults(c: Partial<RecConfig> | null | undefined): RecConfig {
+  const base = emptyConfig();
+  const m = { ...base, ...(c || {}) } as RecConfig;
+  for (const k of Object.keys(base) as (keyof RecConfig)[]) if (m[k] === undefined || m[k] === null) (m as Record<string, unknown>)[k] = base[k];
+  m.staff = Array.isArray(m.staff) ? m.staff.filter((s) => s && typeof s.name === "string") : [];
+  m.services = Array.isArray(m.services) ? m.services.filter((s) => s && typeof s.name === "string") : [];
+  if (!Array.isArray(m.openDays)) m.openDays = base.openDays;
+  return m;
+}
+
 // Guesses a US time zone from the state in an address ("…, Dallas, TX 75201").
 const ZONES: Record<string, string> = {};
 for (const st of "CT DE FL GA IN KY ME MD MA MI NH NJ NY NC OH PA RI SC VT VA WV DC".split(" ")) ZONES[st] = "America/New_York";
@@ -99,7 +110,7 @@ export function sanitize(input: Partial<RecConfig>, base: RecConfig): RecConfig 
   return c;
 }
 
-export const e164 = (phone: string) => { const d = phone.replace(/\D/g, ""); return d.length === 10 ? "+1" + d : d.length === 11 && d[0] === "1" ? "+" + d : ""; };
+export const e164 = (phone?: string | null) => { const d = String(phone || "").replace(/\D/g, ""); return d.length === 10 ? "+1" + d : d.length === 11 && d[0] === "1" ? "+" + d : ""; };
 
 function transferRules(c: RecConfig) {
   const desk = e164(c.deskLine), owner = e164(c.ownerCell);
@@ -116,7 +127,8 @@ function transferRules(c: RecConfig) {
 }
 
 // The receptionist's instructions, built from the owner's answers. Never mentions Populace Atelier.
-export function buildPrompt(c: RecConfig, hasCalendar: boolean) {
+export function buildPrompt(raw: RecConfig, hasCalendar: boolean) {
+  const c = withDefaults(raw);
   const byPerson = c.bookByPerson !== "no" && c.staff.length > 0;
   const staff = c.staff.map((s) => `${s.name}${s.days && !/^vari/i.test(s.days) ? ` (${s.days})` : " (schedule varies)"}`).join(", ");
   const type = c.bookingType || "appointments";
@@ -162,7 +174,8 @@ ${c.neverSay ? `- Never say or do this: ${c.neverSay}\n` : ""}- Never discuss an
 }
 
 // Tools the receptionist can use. With a connected calendar it books through our own booking API.
-export function buildTools(c: RecConfig, booking?: { base: string; calendar: boolean } | null) {
+export function buildTools(raw: RecConfig, booking?: { base: string; calendar: boolean } | null) {
+  const c = withDefaults(raw);
   const tools: Record<string, unknown>[] = [{ type: "end_call", name: "end_call", description: "End the call when the conversation is finished." }];
   const desk = e164(c.deskLine), owner = e164(c.ownerCell), mode = c.transferMode || "desk";
   const transfer = (name: string, number: string, description: string) => ({

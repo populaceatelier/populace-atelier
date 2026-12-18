@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { supabase } from "@/lib/data";
-import { paidOrder, type RecConfig } from "@/lib/receptionist";
+import { paidOrder, type RecConfig, withDefaults } from "@/lib/receptionist";
 import { describe } from "@/lib/booking";
 import { zonedToDate, addDays } from "@/lib/tz";
 
@@ -10,7 +10,7 @@ async function ctxFor(session: string) {
   const db = supabase(); if (!db) return null;
   const { data } = await db.from("receptionists").select("config,google_refresh").eq("session_id", session).maybeSingle();
   if (!data?.config) return null;
-  return { db, ctx: { sessionId: session, c: data.config as RecConfig, google: !!data.google_refresh } };
+  return { db, ctx: { sessionId: session, c: withDefaults(data.config as RecConfig), google: !!data.google_refresh } };
 }
 
 export async function GET(req: Request) {

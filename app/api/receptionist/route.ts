@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { supabase, getBusiness } from "@/lib/data";
-import { emptyConfig, sanitize, paidOrder, fromBusiness, type RecConfig } from "@/lib/receptionist";
+import { emptyConfig, sanitize, paidOrder, fromBusiness, type RecConfig, withDefaults } from "@/lib/receptionist";
 import { provision, refreshPrompt } from "@/lib/provision";
 
 // GET ?session=… → saved setup. POST {session, config} → save (and update the live receptionist).
@@ -12,7 +12,7 @@ export async function GET(req: Request) {
   const { data } = db ? await db.from("receptionists").select("config,status,phone_number,minutes_included,google_email").eq("session_id", session).maybeSingle() : { data: null };
   const biz = await getBusiness(order.slug);
   const autofill = biz ? fromBusiness(biz) : null;
-  const config = (data?.config as RecConfig) || { ...emptyConfig(biz?.name, biz?.address, biz?.trade), ...(autofill || {}) };
+  const config = (data?.config ? withDefaults(data.config as RecConfig) : null) || { ...emptyConfig(biz?.name, biz?.address, biz?.trade), ...(autofill || {}) };
   return NextResponse.json({ config, autofill, googleEmail: data?.google_email || "", status: data?.status || "new", phone: data?.phone_number || "", tier: order.tier, minutes: order.minutes, receptionist: order.receptionist });
 }
 
@@ -26,7 +26,7 @@ export async function POST(req: Request) {
 
   const { data: existing } = await db.from("receptionists").select("config,retell_llm_id").eq("session_id", b.session).maybeSingle();
   const biz = await getBusiness(order.slug);
-  const base = (existing?.config as RecConfig) || emptyConfig(biz?.name, biz?.address, biz?.trade);
+  const base = (existing?.config ? withDefaults(existing.config as RecConfig) : null) || emptyConfig(biz?.name, biz?.address, biz?.trade);
   const config = sanitize(b.config, base);
   if (!config.shopName) return NextResponse.json({ error: "Add your shop name." }, { status: 400 });
 

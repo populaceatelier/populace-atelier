@@ -1,6 +1,6 @@
 import { isAdmin } from "@/lib/admin";
 import { supabase } from "@/lib/data";
-import { buildPrompt, type RecConfig } from "@/lib/receptionist";
+import { buildPrompt, withDefaults, type RecConfig } from "@/lib/receptionist";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Admin · Populace Atelier", robots: { index: false } };
@@ -37,7 +37,10 @@ export default async function Admin({ searchParams }: { searchParams: { msg?: st
 
       <h2>Receptionists</h2>
       {!(recs || []).length && <p className="small">No receptionist setups yet.</p>}
-      {(recs as Rec[] || []).map((r) => {
+      {((recs || []) as Rec[]).map((raw) => {
+        const r = { ...raw, config: withDefaults(raw.config) };
+        let prompt = "";
+        try { prompt = buildPrompt(r.config, !!r.google_email && ["appointments", "reservations"].includes(r.config.bookingType)); } catch (e) { prompt = "Couldn't build the prompt: " + String(e); }
         const u = used.get(r.session_id) || { min: 0, cost: 0 };
         const pct = r.minutes_included ? Math.round((u.min / r.minutes_included) * 100) : 0;
         return (
@@ -67,7 +70,7 @@ export default async function Admin({ searchParams }: { searchParams: { msg?: st
                 <button className="btn" style={{ background: "#9C2F1F" }}>Confirm</button>
               </form>
             </details>
-            <details style={{ marginTop: 10 }}><summary className="small">Prompt preview</summary><pre style={{ whiteSpace: "pre-wrap", fontSize: 13 }}>{buildPrompt(r.config, !!r.google_email && ["appointments", "reservations"].includes(r.config?.bookingType))}</pre></details>
+            <details style={{ marginTop: 10 }}><summary className="small">Prompt preview</summary><pre style={{ whiteSpace: "pre-wrap", fontSize: 13 }}>{prompt}</pre></details>
           </details>
         );
       })}
@@ -75,7 +78,7 @@ export default async function Admin({ searchParams }: { searchParams: { msg?: st
       <h2 style={{ marginTop: 40 }}>Open help tickets</h2>
       {!(tickets || []).length && <p className="small">None.</p>}
       {(tickets || []).map((t) => (
-        <div key={t.id} className="card" style={{ margin: "8px 0" }}><p className="small">{new Date(t.created_at).toLocaleString()} · {t.contact} · {t.page}</p><p>{t.message}</p></div>
+        <div key={t.id} className="card" style={{ margin: "8px 0" }}><p className="small">{t.created_at ? new Date(t.created_at).toLocaleString("en-US", { timeZone: "America/New_York" }) : ""} · {t.contact} · {t.page}</p><p>{t.message}</p></div>
       ))}
     </div></main>
   );

@@ -1,5 +1,5 @@
 import { supabase } from "@/lib/data";
-import type { RecConfig } from "@/lib/receptionist";
+import { withDefaults, type RecConfig } from "@/lib/receptionist";
 import { zonedToDate, localParts, weekdayOf, toMin, fromMin, addDays, say } from "@/lib/tz";
 import * as google from "@/lib/google";
 
@@ -140,7 +140,7 @@ export async function ctxForSlug(slug: string): Promise<Ctx | null> {
   const db = supabase(); if (!db) return null;
   const { data } = await db.from("receptionists").select("session_id,config,google_refresh,updated_at").eq("slug", slug).not("config", "is", null).order("updated_at", { ascending: false }).limit(1).maybeSingle();
   if (!data?.config) return null;
-  const c = data.config as RecConfig;
+  const c = withDefaults(data.config as RecConfig);
   if (c.onlineBooking === "no" || (c.bookingType !== "appointments" && c.bookingType !== "reservations")) return null;
   return { sessionId: data.session_id, c, google: !!data.google_refresh };
 }

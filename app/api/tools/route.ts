@@ -3,7 +3,7 @@ import { supabase } from "@/lib/data";
 import { verify } from "@/lib/secret";
 import { parseDay, parseTime, say, localParts } from "@/lib/tz";
 import { suggest, book, upcomingFor, cancelBooking, describe, matchStaff, serviceMinutes, type Ctx } from "@/lib/booking";
-import type { RecConfig } from "@/lib/receptionist";
+import { withDefaults, type RecConfig } from "@/lib/receptionist";
 
 // Retell calls these during a phone call: check_availability, book_appointment, cancel_appointment.
 // Each shop's tool URL carries its id and a signature, so nobody else can call it.
@@ -19,7 +19,7 @@ export async function POST(req: Request) {
   const db = supabase(); if (!db) return reply("The booking system is unavailable. Take their name, number and what they want, and say the shop will confirm.");
   const { data: row } = await db.from("receptionists").select("config,google_refresh,status").eq("session_id", sid).maybeSingle();
   if (!row?.config) return reply("The booking system is unavailable. Take a message.");
-  const c = row.config as RecConfig;
+  const c = withDefaults(row.config as RecConfig);
   const ctx: Ctx = { sessionId: sid, c, google: !!row.google_refresh };
   const str = (k: string) => (typeof args[k] === "string" ? (args[k] as string) : typeof args[k] === "number" ? String(args[k]) : "");
   const today = localParts(new Date(), c.timezone).date;
