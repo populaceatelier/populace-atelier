@@ -110,7 +110,7 @@ export default function Proposal({ biz }: { biz: Business }) {
           </div>
           <label className="addon">
             <input type="checkbox" checked={rec} onChange={(e) => setRec(e.target.checked)} />
-            <span><b>Add the AI receptionist.</b> Answers every call 24/7, books into your calendar and texts you. Plans from $79/mo.</span>
+            <span><b>Add the AI receptionist.</b> Answers every call 24/7, books into your calendar and texts you. Plans from $79/mo.<br /><span className="small">📅 Books straight into <b>Google Calendar or Outlook</b>. Use Square, Booksy or Vagaro? You get an instant alert for each booking to add yourself.</span></span>
           </label>
           {rec && (
             <div className="rec-box">

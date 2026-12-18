@@ -134,3 +134,4 @@ body:has(.live) .top{display:none}
 @media (max-width:560px){.rs-two{grid-template-columns:1fr}}
 .rs-auto{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;background:#E8F3EA;border:1px solid #9CCBA8;border-radius:12px;padding:12px 14px;font-size:14px}
 .rec-explain{font-size:14px;line-height:1.5;color:var(--muted);background:#F4EEE2;border-radius:10px;padding:10px 12px;margin:6px 0}
+.rs-cal{border:1px solid var(--line);border-radius:12px;padding:14px;background:#fff;display:flex;flex-direction:column;gap:6px}

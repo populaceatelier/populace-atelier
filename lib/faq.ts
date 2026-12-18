@@ -87,6 +87,8 @@ const TOPICS: Topic[] = [
     a: "We email you a short form within 1 business day (services, hours, staff, calendar, who gets alerts). Then we set up your number and do 3 test calls with you." },
   { q: ["calendar", "google calendar", "square", "booksy", "vagaro", "multiple staff", "book for my staff", "how many staff", "staff", "staff on the calendar", "what is staff", "extra staff"],
     a: "One calendar per person customers book by name, like each barber. 3 included; extra $10/mo or $110/yr each." },
+  { q: ["square", "booksy", "vagaro", "which calendars", "does it work with my calendar", "connect calendar", "calendar connect", "google calendar", "outlook"],
+    a: "It books straight into Google Calendar or Outlook, connected through a free Cal.com account in step 6 of your setup. With Square, Booksy or Vagaro, it takes the booking details and sends you an instant alert to add it." },
   { q: ["does it make calls", "does it call people", "call people", "outbound calls", "call my customers", "spam call"],
     a: "No. The receptionist only answers incoming calls. It never makes sales calls." },
   { q: ["is my info safe", "privacy", "data", "card safe"],

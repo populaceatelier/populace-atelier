@@ -7,13 +7,15 @@ const FALLBACK_VOICES: Voice[] = [
   { id: "", name: "Warm woman's voice", gender: "female" },
   { id: "", name: "Calm man's voice", gender: "male" },
 ];
-const CALENDARS = [["google", "Google Calendar"], ["square", "Square Appointments"], ["booksy", "Booksy"], ["vagaro", "Vagaro"], ["other", "Something else"], ["none", "I don't use one"]];
+const CALENDARS = [["google", "Google Calendar"], ["outlook", "Outlook / Microsoft 365"], ["square", "Square Appointments"], ["booksy", "Booksy"], ["vagaro", "Vagaro"], ["other", "Something else"], ["none", "I don't use one"]];
 
 // mode "full": first-time setup (step 6). mode "live": the owner's update page.
 export default function ReceptionistSetup({ session, mode, onDone }: { session: string; mode: "full" | "live"; onDone?: () => void }) {
   const [c, setC] = useState<RecConfig | null>(null);
   const [meta, setMeta] = useState<{ status: string; phone: string; tier: string; minutes: number } | null>(null);
   const [autofill, setAutofill] = useState<Partial<RecConfig> | null>(null);
+  const [cal, setCal] = useState({ apiKey: "", eventTypeId: "" });
+  const [calConnected, setCalConnected] = useState(false);
   const [voices, setVoices] = useState<Voice[]>([]);
   const [msg, setMsg] = useState(""); const [err, setErr] = useState(""); const [busy, setBusy] = useState(false);
   const audio = useRef<HTMLAudioElement | null>(null);
@@ -21,7 +23,7 @@ export default function ReceptionistSetup({ session, mode, onDone }: { session: 
   useEffect(() => {
     fetch(`/api/receptionist?session=${encodeURIComponent(session)}`).then((r) => r.json()).then((j) => {
       if (j.error) { setErr(j.error); return; }
-      setC(j.config); setAutofill(j.autofill || null); setMeta({ status: j.status, phone: j.phone, tier: j.tier, minutes: j.minutes });
+      setC(j.config); setAutofill(j.autofill || null); setCalConnected(!!j.calConnected); if (j.calEventTypeId) setCal((o) => ({ ...o, eventTypeId: String(j.calEventTypeId) })); setMeta({ status: j.status, phone: j.phone, tier: j.tier, minutes: j.minutes });
     }).catch(() => setErr("Couldn't load your setup. Please refresh."));
     if (mode === "full") fetch("/api/voices").then((r) => r.json()).then((v) => setVoices(Array.isArray(v) && v.length ? v : FALLBACK_VOICES)).catch(() => setVoices(FALLBACK_VOICES));
   }, [session, mode]);
@@ -33,9 +35,10 @@ export default function ReceptionistSetup({ session, mode, onDone }: { session: 
 
   async function save() {
     setBusy(true); setMsg(""); setErr("");
-    const r = await fetch("/api/receptionist", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ session, config: c }) }).catch(() => null);
+    const r = await fetch("/api/receptionist", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ session, config: c, cal: cal.apiKey || cal.eventTypeId ? cal : undefined }) }).catch(() => null);
     const j = r ? await r.json().catch(() => ({})) : {};
     setBusy(false);
+    if (r?.ok && cal.apiKey && cal.eventTypeId) { setCalConnected(true); setCal((o) => ({ ...o, apiKey: "" })); }
     if (r?.ok) { setMsg(j.note || (mode === "full" ? "Saved! We'll set up your receptionist and text you its number within 1 business day." : "Saved! Your receptionist uses this from its next call.")); onDone?.(); }
     else setErr(j.error || "Couldn't save. Please try again.");
   }
@@ -141,6 +144,25 @@ export default function ReceptionistSetup({ session, mode, onDone }: { session: 
           <label className="rs-field">Where do you keep bookings?
             <select value={c.calendar} onChange={(e) => set("calendar", e.target.value)}>{CALENDARS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
           </label>
+          {(c.calendar === "google" || c.calendar === "outlook") && c.bookingType !== "orders" && c.bookingType !== "questions" && (
+            <div className="rs-cal">
+              <b>{calConnected ? "✅ Calendar connected" : "Connect your calendar (about 10 min)"}</b>
+              {!calConnected && <p className="small">So bookings land straight in your {c.calendar === "outlook" ? "Outlook" : "Google"} calendar and never double-book. Stuck? Tap Help and we&apos;ll do it with you.</p>}
+              <ol className="ob-ol">
+                <li>Go to <a href="https://app.cal.com/signup" target="_blank" rel="noreferrer">cal.com</a> and sign up free with your {c.calendar === "outlook" ? "Microsoft" : "Google"} account. Allow it to see your calendar.</li>
+                <li>Create an event type, like &quot;{c.services[0]?.name || "Appointment"}, 30 min&quot;, and set your hours under Availability.</li>
+                <li>Open that event type. The number in the address bar is its <b>event ID</b>.</li>
+                <li>Go to <b>Settings → Developer → API keys → New</b>, then copy the key (it starts with <code>cal_live_</code>).</li>
+              </ol>
+              <div className="rs-two">
+                <label className="rs-field">Cal.com API key<input type="password" autoComplete="off" value={cal.apiKey} placeholder={calConnected ? "Saved (paste a new one to replace)" : "cal_live_…"} onChange={(e) => setCal({ ...cal, apiKey: e.target.value })} /></label>
+                <label className="rs-field">Event ID<input inputMode="numeric" value={cal.eventTypeId} placeholder="e.g. 1234567" onChange={(e) => setCal({ ...cal, eventTypeId: e.target.value.replace(/\D/g, "") })} /></label>
+              </div>
+            </div>
+          )}
+          {["square", "booksy", "vagaro", "other"].includes(c.calendar) && (
+            <p className="rec-explain">Your receptionist takes each booking and sends you an instant alert to add it in {CALENDARS.find(([v]) => v === c.calendar)?.[1]}.</p>
+          )}
           {Field("Owner's cell (for \"talk to a person\")", "ownerCell", "(555) 555-5555")}
           <div className="rs-two">
             <label className="rs-field">Send call alerts by
