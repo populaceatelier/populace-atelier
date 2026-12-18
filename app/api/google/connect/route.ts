@@ -6,7 +6,8 @@ import { paidReceptionist } from "@/lib/receptionist";
 // Sends the owner to Google to allow calendar access for their receptionist.
 export async function GET(req: Request) {
   const session = new URL(req.url).searchParams.get("session") || "";
-  if (!process.env.GOOGLE_CLIENT_ID) return NextResponse.json({ error: "Google sign-in isn't set up yet." }, { status: 503 });
-  if (!(await paidReceptionist(session))) return NextResponse.json({ error: "We couldn't confirm your order." }, { status: 403 });
+  const back = (q: string) => NextResponse.redirect(new URL(`/welcome?session_id=${encodeURIComponent(session)}&calendar=${q}#receptionist`, req.url));
+  if (!process.env.GOOGLE_CLIENT_ID || !process.env.GOOGLE_CLIENT_SECRET) return back("unavailable");
+  if (!(await paidReceptionist(session))) return back("error");
   return NextResponse.redirect(authUrl(`${session}.${sign(session)}`));
 }

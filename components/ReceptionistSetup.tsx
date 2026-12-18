@@ -32,6 +32,8 @@ export default function ReceptionistSetup({ session, mode, onDone }: { session: 
     const q = new URLSearchParams(location.search).get("calendar");
     if (q === "connected") setCalNote("✅ Google Calendar connected.");
     if (q === "error") setCalNote("Google didn't connect. Please try again, or tap Help.");
+    if (q === "cancelled") setCalNote("Google wasn't connected. Click the button again whenever you're ready.");
+    if (q === "unavailable") setCalNote("Calendar connection isn't available right now. Save the rest, and we'll connect it with you. Tap Help.");
     fetch(`/api/receptionist?session=${encodeURIComponent(session)}`).then((r) => r.json()).then((j) => {
       if (j.error) { setErr(j.error); return; }
       setC(j.config); setAutofill(j.autofill || null);
