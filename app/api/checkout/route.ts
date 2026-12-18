@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { getBusiness } from "@/lib/data";
 import { TEMPLATES } from "@/lib/templates";
 import { REC_PLANS, EXTRA_STAFF, type RecTier } from "@/lib/plans";
+import { listPrices, findPrice } from "@/lib/prices";
 
 // Creates a Stripe Checkout session from the buyer's choices.
 // Website: Monthly = $199 setup + $49/mo. One-time = $449 + $15/mo hosting.
@@ -25,14 +26,17 @@ export async function POST(req: Request) {
   const yearly = billing === "yearly";
   const staffCount = Math.min(20, Math.max(1, Math.floor(Number(staff) || 3)));
 
-  // What this order needs: [label, amount in cents, recurring monthly?, quantity]
-  const need: [string, number, boolean, number][] =
+  // What this order needs: [label, amount in cents, billing type, quantity]
+  // "year" items are recurring-yearly prices in Stripe; at checkout we charge their first year as a one-off,
+  // and /welcome then starts the yearly subscription so it renews automatically a year from now.
+  type Kind = boolean | "year";
+  const need: [string, number, Kind, number][] =
     plan === "monthly" ? [["Website setup $199", 19900, false, 1], ["Website monthly $49/mo", 4900, true, 1]]
                        : [["Website one-time $449", 44900, false, 1], ["Hosting $15/mo", 1500, true, 1]];
   if (recTier) {
     const p = REC_PLANS[recTier];
-    need.push(yearly ? [`${p.name} yearly $${p.yearly}`, p.yearly * 100, false, 1] : [`${p.name} $${p.monthly}/mo`, p.monthly * 100, true, 1]);
-    if (staffCount > 3) need.push(yearly ? [`Extra staff yearly $${EXTRA_STAFF.yearly}`, EXTRA_STAFF.yearly * 100, false, staffCount - 3]
+    need.push(yearly ? [`${p.name} $${p.yearly}/year`, p.yearly * 100, "year", 1] : [`${p.name} $${p.monthly}/mo`, p.monthly * 100, true, 1]);
+    if (staffCount > 3) need.push(yearly ? [`Extra staff $${EXTRA_STAFF.yearly}/year`, EXTRA_STAFF.yearly * 100, "year", staffCount - 3]
                                          : [`Extra staff $${EXTRA_STAFF.monthly}/mo`, EXTRA_STAFF.monthly * 100, true, staffCount - 3]);
   }
 
@@ -42,9 +46,13 @@ export async function POST(req: Request) {
   }
   const items: Stripe.Checkout.SessionCreateParams.LineItem[] = [];
   const missing: string[] = [];
-  for (const [label, cents, monthly, qty] of need) {
-    const pr = all.find((x) => x.currency === "usd" && x.unit_amount === cents && (monthly ? x.recurring?.interval === "month" : !x.recurring));
-    if (pr) items.push({ price: pr.id, quantity: qty }); else missing.push(label);
+  for (const [label, cents, kind, qty] of need) {
+    const pr = findPrice(all, cents, kind);
+    if (!pr) { missing.push(label); continue; }
+    if (kind === "year") {
+      const product = typeof pr.product === "string" ? pr.product : pr.product.id;
+      items.push({ price_data: { currency: "usd", product, unit_amount: cents }, quantity: qty }); // first year, paid now
+    } else items.push({ price: pr.id, quantity: qty });
   }
   if (missing.length) return NextResponse.json({ error: "Checkout isn't set up yet (missing in Stripe: " + missing.join(", ") + ")." }, { status: 503 });
 
@@ -69,12 +77,3 @@ export async function POST(req: Request) {
   }
 }
 
-// Prices are found by amount, so no price IDs need copying. Cached for 10 minutes.
-let cache: { at: number; v: Stripe.Price[] } | null = null;
-async function listPrices(stripe: Stripe) {
-  if (cache && Date.now() - cache.at < 10 * 60_000) return cache.v;
-  const v: Stripe.Price[] = [];
-  for await (const pr of stripe.prices.list({ active: true, limit: 100 })) v.push(pr);
-  cache = { at: Date.now(), v };
-  return v;
-}

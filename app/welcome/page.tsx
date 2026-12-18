@@ -2,6 +2,7 @@ import HelpChat from "@/components/HelpChat";
 import Stripe from "stripe";
 import QRCode from "qrcode";
 import Onboarding from "@/components/Onboarding";
+import { ensureYearlyRenewal } from "@/lib/renewal";
 import { getBusiness } from "@/lib/data";
 import { templateById } from "@/lib/templates";
 
@@ -13,8 +14,10 @@ export default async function Welcome({ searchParams }: { searchParams: { sessio
   let slug = "", design = "", plan = "", receptionist = false, tier = "", billing = "";
   const session = searchParams.session_id || "";
   if (key && session) {
-    const s = await new Stripe(key).checkout.sessions.retrieve(session).catch(() => null);
+    const stripe = new Stripe(key);
+    const s = await stripe.checkout.sessions.retrieve(session).catch(() => null);
     if (s && s.payment_status !== "unpaid") {
+      await ensureYearlyRenewal(stripe, s).catch((e) => console.error("yearly renewal setup failed:", e));
       slug = s.metadata?.slug ?? ""; design = s.metadata?.design ?? ""; plan = s.metadata?.plan ?? "";
       receptionist = s.metadata?.receptionist === "yes"; tier = s.metadata?.tier ?? ""; billing = s.metadata?.billing ?? "";
     }
