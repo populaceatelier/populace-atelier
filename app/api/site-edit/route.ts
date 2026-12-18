@@ -15,10 +15,13 @@ export async function POST(req: Request) {
 
   const str = (v: unknown, n: number) => (typeof v === "string" ? v.trim().slice(0, n) : "");
   const services = (Array.isArray(b.services) ? b.services : []).slice(0, 30)
-    .map((x: { name?: unknown; price?: unknown }) => ({ name: str(x?.name, 60), price: str(x?.price, 20) }))
+    .map((x: { name?: unknown; price?: unknown }) => {
+      const price = str(x?.price, 20);
+      return { name: str(x?.name, 60), price: /^\d+(\.\d{1,2})?$/.test(price) ? "$" + price : price };
+    })
     .filter((x: { name: string }) => x.name);
   const row = { slug: b.slug, services, hours: str(b.hours, 120), phone: str(b.phone, 30), address: str(b.address, 160), updated_at: new Date().toISOString() };
   const { error } = await db.from("site_edits").upsert(row, { onConflict: "slug" });
-  if (error) return NextResponse.json({ error: "Couldn't save. Please try again." }, { status: 500 });
+  if (error) { console.error("db error:", error); return NextResponse.json({ error: "Couldn't save (database: " + error.message + ")" }, { status: 500 }); }
   return NextResponse.json({ ok: true });
 }

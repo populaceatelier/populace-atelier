@@ -20,6 +20,6 @@ export async function POST(req: Request) {
   const db = supabase();
   if (!db) return NextResponse.json({ ok: true, saved: false });
   const { error } = await db.from("onboarding").upsert(row, { onConflict: "session_id" });
-  if (error) return NextResponse.json({ error: "Couldn't save. Please try again." }, { status: 500 });
+  if (error) { console.error("db error:", error); return NextResponse.json({ error: "Couldn't save (database: " + error.message + ")" }, { status: 500 }); }
   return NextResponse.json({ ok: true, saved: true });
 }

@@ -35,7 +35,7 @@ export async function POST(req: Request) {
     const db = supabase();
     if (!db) return NextResponse.json({ error: "Help desk isn't connected yet." }, { status: 503 });
     const { error } = await db.from("help_tickets").insert(t);
-    if (error) return NextResponse.json({ error: "Couldn't save your message." }, { status: 500 });
+    if (error) { console.error("db error:", error); return NextResponse.json({ error: "Couldn't save your message (database: " + error.message + ")." }, { status: 500 }); }
     return NextResponse.json({ ok: true });
   }
 
