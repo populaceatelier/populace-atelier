@@ -19,15 +19,17 @@ export async function POST(req: Request) {
   if (!design || !TEMPLATES.some((t) => t.id === design)) return NextResponse.json({ error: "Pick a design first." }, { status: 400 });
   if (plan !== "monthly" && plan !== "onetime") return NextResponse.json({ error: "Pick a plan." }, { status: 400 });
 
-  const P = process.env;
+  const P = await prices(stripe);
+  const missing = Object.entries(P).filter(([, v]) => !v).map(([k]) => k);
+  if (missing.length) return NextResponse.json({ error: "Checkout isn't set up yet (missing prices: " + missing.join(", ") + ")." }, { status: 503 });
   const items: Stripe.Checkout.SessionCreateParams.LineItem[] =
     plan === "monthly"
-      ? [{ price: P.STRIPE_PRICE_SETUP!, quantity: 1 }, { price: P.STRIPE_PRICE_MONTHLY!, quantity: 1 }]
-      : [{ price: P.STRIPE_PRICE_ONETIME!, quantity: 1 }, { price: P.STRIPE_PRICE_HOSTING!, quantity: 1 }];
+      ? [{ price: P.setup!, quantity: 1 }, { price: P.monthly!, quantity: 1 }]
+      : [{ price: P.onetime!, quantity: 1 }, { price: P.hosting!, quantity: 1 }];
   const staffCount = Math.min(20, Math.max(1, Math.floor(Number(staff) || 3)));
   if (receptionist) {
-    items.push({ price: P.STRIPE_PRICE_RECEPTIONIST!, quantity: 1 });
-    if (staffCount > 3) items.push({ price: P.STRIPE_PRICE_EXTRA_STAFF!, quantity: staffCount - 3 });
+    items.push({ price: P.receptionist!, quantity: 1 });
+    if (staffCount > 3) items.push({ price: P.extraStaff!, quantity: staffCount - 3 });
   }
 
   const site = process.env.SITE_URL || new URL(req.url).origin;
@@ -42,4 +44,27 @@ export async function POST(req: Request) {
     cancel_url: `${site}/p/${biz.slug}#plans`,
   });
   return NextResponse.json({ url: session.url });
+}
+
+// Finds the Stripe prices by amount, so no price IDs need copying.
+// Any STRIPE_PRICE_* environment variable that is set wins over the lookup.
+let cache: { at: number; v: Record<string, string | undefined> } | null = null;
+async function prices(stripe: Stripe) {
+  if (cache && Date.now() - cache.at < 10 * 60_000) return cache.v;
+  const all: Stripe.Price[] = [];
+  for await (const pr of stripe.prices.list({ active: true, limit: 100 })) all.push(pr);
+  const find = (cents: number, monthly: boolean) =>
+    all.find((pr) => pr.currency === "usd" && pr.unit_amount === cents &&
+      (monthly ? pr.recurring?.interval === "month" : !pr.recurring))?.id;
+  const E = process.env;
+  const v = {
+    setup: E.STRIPE_PRICE_SETUP || find(19900, false),
+    monthly: E.STRIPE_PRICE_MONTHLY || find(4900, true),
+    onetime: E.STRIPE_PRICE_ONETIME || find(44900, false),
+    hosting: E.STRIPE_PRICE_HOSTING || find(1500, true),
+    receptionist: E.STRIPE_PRICE_RECEPTIONIST || find(7900, true),
+    extraStaff: E.STRIPE_PRICE_EXTRA_STAFF || find(1000, true),
+  };
+  cache = { at: Date.now(), v };
+  return v;
 }
