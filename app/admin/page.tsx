@@ -1,0 +1,71 @@
+import { isAdmin } from "@/lib/admin";
+import { supabase } from "@/lib/data";
+import { buildPrompt, type RecConfig } from "@/lib/receptionist";
+
+export const dynamic = "force-dynamic";
+export const metadata = { title: "Admin · Populace Atelier", robots: { index: false } };
+
+type Rec = { session_id: string; slug: string; tier: string; billing: string; minutes_included: number; config: RecConfig; status: string; retell_agent_id: string | null; phone_number: string | null; cal_event_type_id: number | null; warned_80_at: string | null; updated_at: string };
+
+export default async function Admin({ searchParams }: { searchParams: { msg?: string; wrong?: string } }) {
+  if (!process.env.ADMIN_KEY) return <main className="band"><div className="wrap"><h1>Admin</h1><p>Add an <code>ADMIN_KEY</code> in Vercel to turn this page on.</p></div></main>;
+  if (!isAdmin()) return (
+    <main className="band"><div className="wrap" style={{ maxWidth: 420 }}>
+      <h1>Admin</h1>
+      {searchParams.wrong && <p className="note">Wrong key.</p>}
+      <form method="post" action="/api/admin/login" className="rs">
+        <label className="rs-field">Admin key<input name="key" type="password" autoComplete="current-password" /></label>
+        <button className="btn">Sign in</button>
+      </form>
+    </div></main>
+  );
+
+  const db = supabase();
+  const monthStart = new Date(); monthStart.setUTCDate(1); monthStart.setUTCHours(0, 0, 0, 0);
+  const [{ data: recs }, { data: calls }, { data: tickets }] = db ? await Promise.all([
+    db.from("receptionists").select("*").order("updated_at", { ascending: false }).limit(200),
+    db.from("calls").select("session_id,seconds,cost_cents").gte("started_at", monthStart.toISOString()).limit(20000),
+    db.from("help_tickets").select("id,contact,message,page,created_at,status").eq("status", "open").order("created_at", { ascending: false }).limit(30),
+  ]) : [{ data: [] }, { data: [] }, { data: [] }];
+  const used = new Map<string, { min: number; cost: number }>();
+  for (const c of calls || []) { if (!c.session_id) continue; const u = used.get(c.session_id) || { min: 0, cost: 0 }; u.min += (c.seconds || 0) / 60; u.cost += Number(c.cost_cents || 0) / 100; used.set(c.session_id, u); }
+
+  return (
+    <main className="band"><div className="wrap">
+      <h1>Admin</h1>
+      {searchParams.msg && <p className={searchParams.msg.startsWith("Error") ? "note" : "ob-ok"}>{searchParams.msg}</p>}
+
+      <h2>Receptionists</h2>
+      {!(recs || []).length && <p className="small">No receptionist setups yet.</p>}
+      {(recs as Rec[] || []).map((r) => {
+        const u = used.get(r.session_id) || { min: 0, cost: 0 };
+        const pct = r.minutes_included ? Math.round((u.min / r.minutes_included) * 100) : 0;
+        return (
+          <details key={r.session_id} className="card" style={{ margin: "10px 0" }}>
+            <summary style={{ cursor: "pointer" }}>
+              <b>{r.config?.shopName || r.slug}</b> · {r.tier} {r.billing} · {r.status} · {r.phone_number || "no number yet"} ·{" "}
+              <span style={{ color: pct >= 100 ? "#9C2F1F" : pct >= 80 ? "#8A6A1F" : "inherit" }}>{Math.round(u.min)} / {r.minutes_included} min ({pct}%)</span> · cost ${u.cost.toFixed(2)}
+            </summary>
+            <p className="small">Owner cell: {r.config?.ownerCell || "—"} · Alerts: {r.config?.alertMethod} {r.config?.alertContact} · Calendar: {r.config?.calendar} · Forwarding: {r.config?.forwarding} · Voice: {r.config?.voiceLabel || "default"}</p>
+            <form method="post" action="/api/admin/provision" className="rs" style={{ marginTop: 10 }}>
+              <input type="hidden" name="session" value={r.session_id} />
+              <div className="rs-two">
+                <label className="rs-field">Cal.com API key (optional)<input name="cal_api_key" type="password" placeholder={r.cal_event_type_id ? "saved" : ""} /></label>
+                <label className="rs-field">Cal.com event type ID<input name="cal_event_type_id" defaultValue={r.cal_event_type_id ?? ""} /></label>
+              </div>
+              <label className="small"><input type="checkbox" name="buy" value="1" defaultChecked={!r.phone_number} disabled={!!r.phone_number} /> Buy their phone number ({r.config?.areaCode || "any"} area code, about $2/mo)</label>
+              <button className="btn">{r.retell_agent_id ? "Update in Retell" : "Create in Retell"}</button>
+            </form>
+            <details style={{ marginTop: 10 }}><summary className="small">Prompt preview</summary><pre style={{ whiteSpace: "pre-wrap", fontSize: 13 }}>{buildPrompt(r.config, !!r.cal_event_type_id)}</pre></details>
+          </details>
+        );
+      })}
+
+      <h2 style={{ marginTop: 40 }}>Open help tickets</h2>
+      {!(tickets || []).length && <p className="small">None.</p>}
+      {(tickets || []).map((t) => (
+        <div key={t.id} className="card" style={{ margin: "8px 0" }}><p className="small">{new Date(t.created_at).toLocaleString()} · {t.contact} · {t.page}</p><p>{t.message}</p></div>
+      ))}
+    </div></main>
+  );
+}

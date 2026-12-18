@@ -1,0 +1,141 @@
+"use client";
+import { useEffect, useRef, useState } from "react";
+import type { RecConfig } from "@/lib/receptionist";
+
+type Voice = { id: string; name: string; gender?: string; accent?: string; preview?: string };
+const FALLBACK_VOICES: Voice[] = [
+  { id: "", name: "Warm woman's voice", gender: "female" },
+  { id: "", name: "Calm man's voice", gender: "male" },
+];
+const CALENDARS = [["google", "Google Calendar"], ["square", "Square Appointments"], ["booksy", "Booksy"], ["vagaro", "Vagaro"], ["other", "Something else"], ["none", "I don't use one"]];
+
+// mode "full": first-time setup (step 6). mode "live": the owner's update page.
+export default function ReceptionistSetup({ session, mode, onDone }: { session: string; mode: "full" | "live"; onDone?: () => void }) {
+  const [c, setC] = useState<RecConfig | null>(null);
+  const [meta, setMeta] = useState<{ status: string; phone: string; tier: string; minutes: number } | null>(null);
+  const [voices, setVoices] = useState<Voice[]>([]);
+  const [msg, setMsg] = useState(""); const [err, setErr] = useState(""); const [busy, setBusy] = useState(false);
+  const audio = useRef<HTMLAudioElement | null>(null);
+
+  useEffect(() => {
+    fetch(`/api/receptionist?session=${encodeURIComponent(session)}`).then((r) => r.json()).then((j) => {
+      if (j.error) { setErr(j.error); return; }
+      setC(j.config); setMeta({ status: j.status, phone: j.phone, tier: j.tier, minutes: j.minutes });
+    }).catch(() => setErr("Couldn't load your setup. Please refresh."));
+    if (mode === "full") fetch("/api/voices").then((r) => r.json()).then((v) => setVoices(Array.isArray(v) && v.length ? v : FALLBACK_VOICES)).catch(() => setVoices(FALLBACK_VOICES));
+  }, [session, mode]);
+
+  if (err && !c) return <p className="note">{err}</p>;
+  if (!c) return <p className="small">Loading…</p>;
+  const set = <K extends keyof RecConfig>(k: K, v: RecConfig[K]) => setC({ ...c, [k]: v });
+  const play = (url?: string) => { if (!url) return; audio.current?.pause(); audio.current = new Audio(url); audio.current.play().catch(() => {}); };
+
+  async function save() {
+    setBusy(true); setMsg(""); setErr("");
+    const r = await fetch("/api/receptionist", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ session, config: c }) }).catch(() => null);
+    const j = r ? await r.json().catch(() => ({})) : {};
+    setBusy(false);
+    if (r?.ok) { setMsg(j.note || (mode === "full" ? "Saved! We'll set up your receptionist and text you its number within 1 business day." : "Saved! Your receptionist uses this from its next call.")); onDone?.(); }
+    else setErr(j.error || "Couldn't save. Please try again.");
+  }
+
+  const Field = (label: string, k: keyof RecConfig, ph = "", area = false) => (
+    <label className="rs-field">{label}
+      {area ? <textarea rows={2} value={c[k] as string} placeholder={ph} onChange={(e) => set(k, e.target.value as never)} />
+            : <input value={c[k] as string} placeholder={ph} onChange={(e) => set(k, e.target.value as never)} />}
+    </label>
+  );
+
+  return (
+    <div className="rs">
+      {mode === "live" && (
+        <>
+          <p className="small">These update your receptionist automatically. Leave a box empty when there's nothing to say.</p>
+          {Field("Current promotions or deals", "promos", "e.g. 20% off beard trims through December", true)}
+          {Field("Holiday or special hours", "holidayHours", "e.g. Closed Dec 25 and Jan 1. Open 9–3 on Dec 24.", true)}
+          {Field("Announcements", "announcements", "e.g. We now take walk-ins on Saturdays.", true)}
+          {Field("Regular hours", "hours", "Tue–Sat 9am–7pm")}
+        </>
+      )}
+
+      {mode === "full" && (
+        <>
+          <h4>Voice</h4>
+          <div className="rs-voices">
+            {voices.map((v, i) => (
+              <div key={(v.id || v.name) + i} className={`rs-voice ${c.voiceId === v.id && c.voiceLabel === v.name ? "on" : ""}`}>
+                <button className="rs-pick" onClick={() => setC({ ...c, voiceId: v.id, voiceLabel: v.name })}>
+                  <b>{v.name}</b><span className="small">{v.gender === "female" ? "Woman" : v.gender === "male" ? "Man" : ""}{v.accent ? ` · ${v.accent}` : ""}</span>
+                </button>
+                {v.preview && <button className="btn tiny ghost" onClick={() => play(v.preview)}>▶ Play</button>}
+              </div>
+            ))}
+          </div>
+
+          <h4>Greeting</h4>
+          {Field("What it says when it picks up", "greeting", "", true)}
+
+          <h4>Your shop</h4>
+          {Field("Shop name", "shopName")}
+          {Field("Address", "address")}
+          <div className="rs-two">{Field("Hours", "hours", "Tue–Sat 9am–7pm")}{Field("Closed on", "closed", "Sunday, Monday")}</div>
+          {Field("Walk-ins", "walkIns", "e.g. Welcome when a chair is open")}
+          <label className="rs-field">Time zone
+            <select value={c.timezone} onChange={(e) => set("timezone", e.target.value)}>
+              {["America/New_York", "America/Chicago", "America/Denver", "America/Phoenix", "America/Los_Angeles", "America/Anchorage", "Pacific/Honolulu"].map((z) => <option key={z} value={z}>{z.replace("America/", "").replace("_", " ")}</option>)}
+            </select>
+          </label>
+
+          <h4>Staff</h4>
+          {c.staff.map((s, i) => (
+            <div className="rs-row" key={i}>
+              <input value={s.name} placeholder="Name" onChange={(e) => set("staff", c.staff.map((x, j) => j === i ? { ...x, name: e.target.value } : x))} />
+              <input value={s.days} placeholder="Days they work, e.g. Tue–Fri" onChange={(e) => set("staff", c.staff.map((x, j) => j === i ? { ...x, days: e.target.value } : x))} />
+              <button className="ob-x" aria-label="Remove" onClick={() => set("staff", c.staff.filter((_, j) => j !== i))}>✕</button>
+            </div>
+          ))}
+          <button className="btn tiny ghost" onClick={() => set("staff", [...c.staff, { name: "", days: "" }])}>+ Add staff</button>
+
+          <h4>Services</h4>
+          {c.services.map((s, i) => (
+            <div className="rs-row" key={i}>
+              <input value={s.name} placeholder="Service" onChange={(e) => set("services", c.services.map((x, j) => j === i ? { ...x, name: e.target.value } : x))} />
+              <input className="rs-sm" value={s.price} placeholder="$ price" onChange={(e) => set("services", c.services.map((x, j) => j === i ? { ...x, price: e.target.value } : x))} />
+              <input className="rs-sm" value={s.minutes} placeholder="min" inputMode="numeric" onChange={(e) => set("services", c.services.map((x, j) => j === i ? { ...x, minutes: e.target.value } : x))} />
+              <button className="ob-x" aria-label="Remove" onClick={() => set("services", c.services.filter((_, j) => j !== i))}>✕</button>
+            </div>
+          ))}
+          <button className="btn tiny ghost" onClick={() => set("services", [...c.services, { name: "", price: "", minutes: "" }])}>+ Add service</button>
+
+          <h4>Calendar and calls</h4>
+          <label className="rs-field">Where do you keep bookings?
+            <select value={c.calendar} onChange={(e) => set("calendar", e.target.value)}>{CALENDARS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+          </label>
+          {Field("Owner's cell (for \"talk to a person\")", "ownerCell", "(555) 555-5555")}
+          <div className="rs-two">
+            <label className="rs-field">Send call alerts by
+              <select value={c.alertMethod} onChange={(e) => set("alertMethod", e.target.value)}><option value="text">Text</option><option value="email">Email</option></select>
+            </label>
+            {Field("Alerts go to", "alertContact", c.alertMethod === "email" ? "you@yourshop.com" : "(555) 555-5555")}
+          </div>
+          <label className="rs-field">When should the receptionist answer?
+            <select value={c.forwarding} onChange={(e) => set("forwarding", e.target.value)}>
+              <option value="noanswer">When nobody picks up (recommended)</option>
+              <option value="busy">When busy or after hours</option>
+              <option value="all">Every call</option>
+            </select>
+          </label>
+          {Field("Area code for your receptionist's number", "areaCode", "e.g. 214")}
+          {Field("Anything it should never say or do? (optional)", "neverSay", "e.g. Don't book kids' cuts on Saturdays", true)}
+        </>
+      )}
+
+      <div className="ob-row">
+        <button className="btn" disabled={busy} onClick={save}>{busy ? "Saving…" : mode === "full" ? "Save and set up my receptionist ✓" : "Save updates ✓"}</button>
+      </div>
+      {msg && <p className="ob-ok">{msg}</p>}
+      {err && <p className="note">{err}</p>}
+      {mode === "full" && meta?.phone && <p className="ob-ok">Your receptionist's number: <b>{meta.phone}</b></p>}
+    </div>
+  );
+}

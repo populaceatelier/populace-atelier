@@ -120,3 +120,15 @@ body:has(.live) .top{display:none}
 .rec-why{display:flex;flex-wrap:wrap;gap:6px 18px;margin:12px 0 4px;font-size:14px}.rec-why b{background:linear-gradient(transparent 55%,#F0DDB0 55%)}
 .rec-banner{display:block;width:100%;text-align:left;margin:12px 0;padding:12px 14px;border:1px solid #E8C77A;background:#FBF3DF;border-radius:12px;font:inherit;cursor:pointer}
 .rec-banner b{color:#8A6A1F}.rec-banner.on{background:#E8F3EA;border-color:#9CCBA8;cursor:default}.rec-banner.on b{color:#1F6B3A}
+
+/* receptionist setup */
+.rs{display:flex;flex-direction:column;gap:10px}.rs h4{margin:18px 0 4px;font-size:18px}
+.rs-field{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--muted)}
+.rs-field input,.rs-field textarea,.rs-field select,.rs-row input{padding:10px;border:1px solid var(--line);border-radius:10px;font:inherit;color:var(--ink);background:#fff}
+.rs-two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.rs-row{display:flex;gap:8px;align-items:center}.rs-row input{flex:1;min-width:0}.rs-row .rs-sm{flex:0 0 90px}
+.rs-voices{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}
+.rs-voice{display:flex;align-items:center;justify-content:space-between;gap:6px;border:1px solid var(--line);border-radius:12px;padding:8px 10px;background:#fff}
+.rs-voice.on{border-color:var(--brass);box-shadow:0 0 0 1px var(--brass)}
+.rs-pick{all:unset;cursor:pointer;display:flex;flex-direction:column}
+@media (max-width:560px){.rs-two{grid-template-columns:1fr}}

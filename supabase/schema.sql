@@ -70,3 +70,36 @@ grant all on all tables in schema public to service_role;
 grant all on all sequences in schema public to service_role;
 alter default privileges in schema public grant all on tables to service_role;
 alter default privileges in schema public grant all on sequences to service_role;
+
+-- AI receptionist setups (one per purchase) and their call log.
+create table if not exists receptionists (
+  session_id      text primary key,     -- Stripe checkout session
+  slug            text,
+  tier            text,
+  billing         text,
+  minutes_included integer,
+  config          jsonb,
+  status          text default 'submitted', -- submitted, live, paused
+  retell_llm_id   text,
+  retell_agent_id text,
+  phone_number    text,
+  cal_api_key     text,                 -- set by you on /admin when their calendar is ready
+  cal_event_type_id integer,
+  warned_80_at    timestamptz,
+  created_at      timestamptz default now(),
+  updated_at      timestamptz default now()
+);
+alter table receptionists enable row level security;
+
+create table if not exists calls (
+  call_id     text primary key,
+  agent_id    text,
+  session_id  text,
+  started_at  timestamptz,
+  seconds     integer,
+  cost_cents  numeric,
+  summary     text,
+  created_at  timestamptz default now()
+);
+alter table calls enable row level security;
+grant all on all tables in schema public to service_role;

@@ -1,13 +1,15 @@
 "use client";
 import { useEffect, useState } from "react";
 import type { Business } from "@/lib/types";
+import ReceptionistSetup from "./ReceptionistSetup";
 
 type Props = { biz: Business; design: string; designName: string; session: string; siteUrl: string; qrSvg: string; receptionist: boolean };
 
-const STEPS = ["site", "info", "alerts", "domain", "google"] as const;
-type Step = (typeof STEPS)[number];
+const ALL_STEPS = ["site", "info", "alerts", "domain", "google", "receptionist"] as const;
+type Step = (typeof ALL_STEPS)[number];
 
 export default function Onboarding({ biz, design, designName, session, siteUrl, qrSvg, receptionist }: Props) {
+  const STEPS: readonly Step[] = receptionist ? ALL_STEPS : ALL_STEPS.slice(0, 5);
   const key = "pa-onb-" + session;
   const [done, setDone] = useState<Step[]>([]);
   const [open, setOpen] = useState<Step>("site");
@@ -216,10 +218,11 @@ export default function Onboarding({ biz, design, designName, session, siteUrl, 
       {msg && <p className="note">{msg}</p>}
 
       {receptionist && (
-        <div className="ob-rec">
-          <h3>Your AI receptionist is next</h3>
-          <p>We&apos;ll email you a short form within 1 business day asking for: your services and prices, your hours, who works which days, which calendar you use (Google, Square, Booksy and others), and who gets alerts. Then we set up your number and do 3 test calls with you.</p>
-        </div>
+        <StepBox open={open} done={done} onOpen={setOpen} id="receptionist" n={6} title="Set up your AI receptionist">
+          <p>Pick its voice and tell it about your shop. About 5 minutes.</p>
+          <ReceptionistSetup session={session} mode="full" onDone={() => save("receptionist")} />
+          <p className="small">Later, update promotions, holiday hours and announcements any time at <a href={`/my-receptionist?session_id=${encodeURIComponent(session)}`}>My receptionist</a>. Bookmark it.</p>
+        </StepBox>
       )}
 
       <p className="small ob-save">Bookmark this page to come back to your setup. The link is also in your receipt email.
