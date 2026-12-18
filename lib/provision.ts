@@ -5,12 +5,16 @@ import { sign } from "@/lib/secret";
 
 type Row = { session_id: string; slug: string; config: RecConfig; retell_llm_id: string | null; retell_agent_id: string | null; phone_number: string | null; google_refresh: string | null };
 
-// Booking tools are on when the shop's calendar is connected and callers book times.
+// Our tool URL for this shop. Calendar booking tools are on only when Google is connected and callers book times.
 function bookingFor(row: Row) {
   const t = row.config?.bookingType;
-  if (!row.google_refresh || (t !== "appointments" && t !== "reservations")) return null;
   const site = process.env.SITE_URL || "https://populaceatelier.com";
-  return { base: `${site}/api/tools?sid=${encodeURIComponent(row.session_id)}&sig=${sign(row.session_id)}` };
+  return { base: `${site}/api/tools?sid=${encodeURIComponent(row.session_id)}&sig=${sign(row.session_id)}`, calendar: !!row.google_refresh && (t === "appointments" || t === "reservations") };
+}
+// Some Retell accounts don't take warm-transfer options; fall back to plain transfers.
+const plain = (tools: Record<string, unknown>[]) => tools.map((x) => { if (x.type !== "transfer_call") return x; const { transfer_option, ...rest } = x as Record<string, unknown>; void transfer_option; return rest; });
+async function withFallback<T>(fn: (tools: Record<string, unknown>[]) => Promise<T>, tools: Record<string, unknown>[]) {
+  try { return await fn(tools); } catch (e) { if (/transfer/i.test(String(e))) return fn(plain(tools)); throw e; }
 }
 
 // Creates (or updates) a shop's receptionist in Retell from its saved setup. Safe to run again.
@@ -21,7 +25,7 @@ export async function provision(sessionId: string, opts: { buyNumber: boolean })
   if (error || !row) throw new Error("Receptionist setup not found");
   const c = row.config;
   const booking = bookingFor(row);
-  const prompt = buildPrompt(c, !!booking);
+  const prompt = buildPrompt(c, booking.calendar);
   const tools = buildTools(c, booking);
   const site = process.env.SITE_URL || "https://populaceatelier.com";
   const webhook = process.env.RETELL_WEBHOOK_TOKEN ? `${site}/api/retell-webhook?token=${encodeURIComponent(process.env.RETELL_WEBHOOK_TOKEN)}` : undefined;
@@ -34,8 +38,8 @@ export async function provision(sessionId: string, opts: { buyNumber: boolean })
   };
 
   let llmId = row.retell_llm_id, agentId = row.retell_agent_id, phone = row.phone_number;
-  if (llmId) await updateLlm(llmId, prompt, c.greeting, tools);
-  else llmId = (await createLlm(prompt, c.greeting, tools)).llm_id;
+  if (llmId) await withFallback((tl) => updateLlm(llmId!, prompt, c.greeting, tl), tools);
+  else llmId = (await withFallback((tl) => createLlm(prompt, c.greeting, tl), tools)).llm_id;
   await db.from("receptionists").update({ retell_llm_id: llmId, updated_at: new Date().toISOString() }).eq("session_id", sessionId);
 
   if (agentId) await updateAgent(agentId, agentSettings);
@@ -57,5 +61,5 @@ export async function refreshPrompt(sessionId: string) {
   const { data: row } = await db.from("receptionists").select("*").eq("session_id", sessionId).maybeSingle<Row>();
   if (!row?.retell_llm_id) return;
   const booking = bookingFor(row);
-  await updateLlm(row.retell_llm_id, buildPrompt(row.config, !!booking), row.config.greeting, buildTools(row.config, booking));
+  await withFallback((tl) => updateLlm(row.retell_llm_id!, buildPrompt(row.config, booking.calendar), row.config.greeting, tl), buildTools(row.config, booking));
 }

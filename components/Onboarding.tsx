@@ -2,10 +2,11 @@
 import { useEffect, useState } from "react";
 import type { Business } from "@/lib/types";
 import ReceptionistSetup from "./ReceptionistSetup";
+import ForwardingGuide from "./ForwardingGuide";
 
 type Props = { biz: Business; design: string; designName: string; session: string; siteUrl: string; qrSvg: string; receptionist: boolean };
 
-const ALL_STEPS = ["site", "info", "alerts", "domain", "google", "receptionist"] as const;
+const ALL_STEPS = ["site", "info", "alerts", "domain", "google", "receptionist", "forwarding"] as const;
 type Step = (typeof ALL_STEPS)[number];
 
 export default function Onboarding({ biz, design, designName, session, siteUrl, qrSvg, receptionist }: Props) {
@@ -222,6 +223,11 @@ export default function Onboarding({ biz, design, designName, session, siteUrl, 
           <p>Pick its voice and tell it about your shop. About 5 minutes.</p>
           <ReceptionistSetup session={session} mode="full" onDone={() => save("receptionist")} />
           <p className="small">Later, update promotions, holiday hours and announcements any time at <a href={`/my-receptionist?session_id=${encodeURIComponent(session)}`}>My receptionist</a>. Bookmark it.</p>
+        </StepBox>
+      )}
+      {receptionist && (
+        <StepBox open={open} done={done} onOpen={setOpen} id="forwarding" n={7} title="Turn on call forwarding">
+          <ForwardingGuide session={session} onDone={() => save("forwarding")} />
         </StepBox>
       )}
 

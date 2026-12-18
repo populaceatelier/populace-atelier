@@ -25,6 +25,12 @@ export async function POST(req: Request) {
   const today = localParts(new Date(), c.timezone).date;
 
   try {
+    if (fn === "check_open") {
+      const now = localParts(new Date(), c.timezone);
+      const { data: closed } = await db.from("time_off").select("id").eq("session_id", sid).is("staff", null).lte("start_date", now.date).gte("end_date", now.date).limit(1);
+      const open = c.openDays.includes(now.weekday) && now.time >= c.openTime && now.time < c.closeTime && !(closed && closed.length);
+      return reply(open ? "The shop is open now. You can transfer." : "The shop is closed right now. Don't transfer; take a message instead.");
+    }
     if (fn === "check_availability" || fn === "book_appointment") {
       const date = parseDay(str("day"), c.timezone);
       if (!date) return reply("I couldn't tell which day they mean. Ask them for the day again.");

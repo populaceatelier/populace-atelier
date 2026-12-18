@@ -141,3 +141,4 @@ body:has(.live) .top{display:none}
 .rs-staff{border:1px solid var(--line);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px;background:#fff}
 .rs-row input[type=time]{flex:0 0 130px}
 .warn-box{background:#FBF3DF;border:1px solid #E8C77A;border-radius:12px;padding:12px 14px;font-size:14px}
+.rs-checks{display:flex;flex-direction:column;gap:6px;font-size:14px}.rs-checks label{display:flex;gap:8px;align-items:center}.big-num{font-size:22px;letter-spacing:.02em}

@@ -47,14 +47,14 @@ export default async function Admin({ searchParams }: { searchParams: { msg?: st
               <span style={{ color: pct >= 100 ? "#9C2F1F" : pct >= 80 ? "#8A6A1F" : "inherit" }}>{Math.round(u.min)} / {r.minutes_included} min ({pct}%)</span> · cost ${u.cost.toFixed(2)}
             </summary>
             <p className="small"><b>Greeting:</b> {r.config?.greeting}</p>
-            <p className="small">Owner cell: {r.config?.ownerCell || "—"} · Alerts: {r.config?.alertMethod} {r.config?.alertContact} · Calendar: {r.config?.calendar} · Forwarding: {r.config?.forwarding} · Voice: {r.config?.voiceLabel || "default"}</p>
+            <p className="small">Front desk: {r.config?.deskLine || "—"} · Transfers: {r.config?.transferMode || "desk"} · Owner cell: {r.config?.ownerCell || "—"} · Alerts: {r.config?.alertMethod} {r.config?.alertContact} · Calendar: {r.config?.calendar} · Forwarding: {r.config?.forwarding} · Voice: {r.config?.voiceLabel || "default"}</p>
             <form method="post" action="/api/admin/provision" className="rs" style={{ marginTop: 10 }}>
               <input type="hidden" name="session" value={r.session_id} />
               <p className="small">Calendar: {r.google_email ? `Google connected (${r.google_email}), books for real` : "not connected, takes booking requests"}</p>
               <label className="small"><input type="checkbox" name="buy" value="1" defaultChecked={!r.phone_number} disabled={!!r.phone_number} /> Buy their phone number ({r.config?.areaCode || "any"} area code, about $2/mo)</label>
               <button className="btn">{r.retell_agent_id ? "Update in Retell" : "Create in Retell"}</button>
             </form>
-            <details style={{ marginTop: 10 }}><summary className="small">Prompt preview</summary><pre style={{ whiteSpace: "pre-wrap", fontSize: 13 }}>{buildPrompt(r.config, !!r.google_email)}</pre></details>
+            <details style={{ marginTop: 10 }}><summary className="small">Prompt preview</summary><pre style={{ whiteSpace: "pre-wrap", fontSize: 13 }}>{buildPrompt(r.config, !!r.google_email && ["appointments", "reservations"].includes(r.config?.bookingType))}</pre></details>
           </details>
         );
       })}

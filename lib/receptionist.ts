@@ -29,6 +29,11 @@ export type RecConfig = {
   openTime: string;          // "09:00"
   closeTime: string;         // "19:00"
   capacity: string;          // bookings at the same time when customers don't pick a person (tables for restaurants)
+  deskLine: string;          // the shop's second line at the front desk (recommended transfer)
+  transferMode: string;      // desk, owner, never
+  transferOpenOnly: string;  // yes: only transfer during open hours
+  askReason: string;         // yes: ask what it's about and handle it if possible
+  carrier: string;           // for forwarding instructions
   bookByPerson: string;      // yes or no
   bookingType: string;       // appointments, reservations, orders, questions
 };
@@ -38,9 +43,10 @@ export const emptyConfig = (shopName = "", address = "", trade = ""): RecConfig 
   greeting: `Thanks for calling ${shopName || "us"}, this is the front desk. How can I help you today?`,
   voiceId: "", voiceLabel: "", hours: "", closed: "", staff: [{ name: "", days: "" }],
   services: [{ name: "", price: "", minutes: "" }], walkIns: "", ownerCell: "", calendar: "google",
-  alertMethod: "text", alertContact: "", forwarding: "noanswer", areaCode: "", promos: "", holidayHours: "", announcements: "", neverSay: "",
+  alertMethod: "text", alertContact: "", forwarding: "all", areaCode: "", promos: "", holidayHours: "", announcements: "", neverSay: "",
   bookByPerson: "yes", bookingType: "appointments",
   openDays: [2, 3, 4, 5, 6], openTime: "09:00", closeTime: "19:00", capacity: "1",
+  deskLine: "", transferMode: "desk", transferOpenOnly: "yes", askReason: "yes", carrier: "",
 });
 
 // Guesses a US time zone from the state in an address ("…, Dallas, TX 75201").
@@ -75,7 +81,7 @@ const clean = (s: unknown, n = 300) => (typeof s === "string" ? s.replace(/[\u00
 // Accepts untrusted form input and returns a safe config.
 export function sanitize(input: Partial<RecConfig>, base: RecConfig): RecConfig {
   const c = { ...base };
-  for (const k of ["shopName","trade","address","timezone","greeting","voiceId","voiceLabel","hours","closed","walkIns","ownerCell","calendar","alertMethod","alertContact","forwarding","areaCode","promos","holidayHours","announcements","neverSay","bookByPerson","bookingType"] as const) {
+  for (const k of ["shopName","trade","address","timezone","greeting","voiceId","voiceLabel","hours","closed","walkIns","ownerCell","calendar","alertMethod","alertContact","forwarding","areaCode","promos","holidayHours","announcements","neverSay","bookByPerson","bookingType","deskLine","transferMode","transferOpenOnly","askReason","carrier"] as const) {
     if (k in input) (c as Record<string, unknown>)[k] = clean((input as Record<string, unknown>)[k], k === "greeting" || k === "promos" || k === "announcements" || k === "neverSay" ? 600 : 200);
   }
   const hhmm = (v: unknown, d: string) => (typeof v === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(v) ? v : d);
@@ -93,6 +99,20 @@ export function sanitize(input: Partial<RecConfig>, base: RecConfig): RecConfig 
 }
 
 export const e164 = (phone: string) => { const d = phone.replace(/\D/g, ""); return d.length === 10 ? "+1" + d : d.length === 11 && d[0] === "1" ? "+" + d : ""; };
+
+function transferRules(c: RecConfig) {
+  const desk = e164(c.deskLine), owner = e164(c.ownerCell);
+  const mode = c.transferMode || "desk";
+  if (mode === "never" || (!desk && !owner)) return "- If they ask for a person: say the team is with clients right now, and take their first and last name, best number and a short message. Say someone will call them back.";
+  const lines: string[] = [];
+  if (c.askReason !== "no") lines.push("- If they ask for a person, the owner, a manager, or press 0: first ask, kindly, what it's about. If it's something you can do (booking, changing or cancelling a booking, hours, prices, services, directions), just help them. Only transfer if they still want a person, or it's something you can't handle (a complaint, a special request, a problem with a past visit).");
+  else lines.push("- If they ask for a person, the owner, a manager, or press 0, transfer them.");
+  if (c.transferOpenOnly !== "no") lines.push("- Only transfer while the shop is open: call check_open first. If it's closed, take a message instead.");
+  if (mode === "desk" && desk) lines.push("- To transfer, say \"Sure, one moment while I get someone,\" then use transfer_to_front_desk." + (owner ? " If nobody picks up and it's urgent, try transfer_to_owner. Otherwise take a message." : " If nobody picks up, take a message."));
+  else lines.push("- To transfer, say \"Sure, one moment,\" then use transfer_to_owner. If nobody picks up, take a message.");
+  lines.push("- Taking a message: get their first and last name, best number and what it's about, and say someone will call them back soon.");
+  return lines.join("\n");
+}
 
 // The receptionist's instructions, built from the owner's answers. Never mentions Populace Atelier.
 export function buildPrompt(c: RecConfig, hasCalendar: boolean) {
@@ -133,7 +153,7 @@ ${hasCalendar
   : "- Get their first and last name, the best number to reach them, and the service, " + (byPerson ? "staff member, " : "") + "day and time they want.\n- Repeat it back, then say the shop will confirm the appointment with them shortly."}`}
 
 Other rules:
-- If they ask for a person, the owner, a manager, or press 0: say "Sure, connecting you now," then use transfer_to_human.${c.ownerCell ? "" : " If the transfer isn't available, take a message instead."}
+${transferRules(c)}
 - Never take card numbers, gift card codes or payment details by voice. If they want to pay or buy a gift card, say the shop will send a secure link.
 - If asked whether you're an AI, be honest: yes, you're ${c.shopName}'s AI receptionist, and you can book them or pass them to the team.
 ${c.neverSay ? `- Never say or do this: ${c.neverSay}\n` : ""}- Never discuss anything unrelated to the business. Never use offensive language, even if the caller does. Stay calm and polite.
@@ -141,11 +161,23 @@ ${c.neverSay ? `- Never say or do this: ${c.neverSay}\n` : ""}- Never discuss an
 }
 
 // Tools the receptionist can use. With a connected calendar it books through our own booking API.
-export function buildTools(c: RecConfig, booking?: { base: string } | null) {
+export function buildTools(c: RecConfig, booking?: { base: string; calendar: boolean } | null) {
   const tools: Record<string, unknown>[] = [{ type: "end_call", name: "end_call", description: "End the call when the conversation is finished." }];
-  const n = e164(c.ownerCell);
-  if (n) tools.push({ type: "transfer_call", name: "transfer_to_human", description: "Transfer when the caller asks for a person, the owner, a manager, or presses 0.", transfer_destination: { type: "predefined", number: n } });
-  if (booking) {
+  const desk = e164(c.deskLine), owner = e164(c.ownerCell), mode = c.transferMode || "desk";
+  const transfer = (name: string, number: string, description: string) => ({
+    type: "transfer_call", name, description, transfer_destination: { type: "predefined", number },
+    transfer_option: { type: "warm_transfer", show_transferee_as_caller: true, on_hold_music: "relaxing_sound",
+      public_handoff_option: { message: "Hi, I have a caller on the line. Here's what it's about." } },
+  });
+  if (mode !== "never") {
+    if (mode === "desk" && desk) tools.push(transfer("transfer_to_front_desk", desk, "Transfer the caller to the shop's front desk."));
+    if (owner) tools.push(transfer("transfer_to_owner", owner, mode === "owner" || !desk ? "Transfer the caller to the owner." : "Last resort: transfer to the owner's cell only if the front desk doesn't answer and it's urgent."));
+  }
+  if (booking && mode !== "never" && c.transferOpenOnly !== "no" && (desk || owner)) tools.push({
+    type: "custom", name: "check_open", description: "Check whether the shop is open right now, before transferring.", url: `${booking.base}&fn=check_open`,
+    speak_during_execution: false, speak_after_execution: false, timeout_ms: 8000, parameters: { type: "object", properties: {}, required: [] },
+  });
+  if (booking?.calendar) {
     const byPerson = c.bookByPerson !== "no" && c.staff.length > 0 && c.bookingType === "appointments";
     const common = {
       day: { type: "string", description: "The day the caller wants, in their words or as YYYY-MM-DD: today, tomorrow, friday, next tuesday, december 19." },

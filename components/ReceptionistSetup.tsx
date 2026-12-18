@@ -202,7 +202,24 @@ export default function ReceptionistSetup({ session, mode, onDone }: { session: 
           {["square", "booksy", "vagaro", "other"].includes(c.calendar) && books && (
             <p className="rec-explain">Your receptionist takes each booking and sends you an instant alert to add it in {CALENDARS.find(([v]) => v === c.calendar)?.[1]}.</p>
           )}
-          {Field("Owner's cell (for \"talk to a person\")", "ownerCell", "(555) 555-5555")}
+          <h4>When a caller wants a person</h4>
+          <label className="rs-field">Transfer calls to
+            <select value={c.transferMode || "desk"} onChange={(e) => set("transferMode", e.target.value)}>
+              <option value="desk">Our front desk line (recommended)</option>
+              <option value="owner">The owner&apos;s cell</option>
+              <option value="never">Nobody, always take a message</option>
+            </select>
+          </label>
+          {(c.transferMode || "desk") === "desk" && Field("Front desk line (your shop's second line, not the main number)", "deskLine", "(555) 555-5555")}
+          {(c.transferMode || "desk") !== "never" && Field((c.transferMode || "desk") === "desk" ? "Owner's cell (last resort if the desk doesn't answer, optional)" : "Owner's cell", "ownerCell", "(555) 555-5555")}
+          {(c.transferMode || "desk") !== "never" && (
+            <div className="rs-checks">
+              <label><input type="checkbox" checked={c.askReason !== "no"} onChange={(e) => set("askReason", e.target.checked ? "yes" : "no")} /> Ask what it&apos;s about first, and handle it if it can</label>
+              <label><input type="checkbox" checked={c.transferOpenOnly !== "no"} onChange={(e) => set("transferOpenOnly", e.target.checked ? "yes" : "no")} /> Only transfer while we&apos;re open (after hours it takes a message)</label>
+            </div>
+          )}
+          <p className="small">Callers hear hold music while it rings, and if nobody picks up, it takes a message for you.</p>
+
           <div className="rs-two">
             <label className="rs-field">Send call alerts by
               <select value={c.alertMethod} onChange={(e) => set("alertMethod", e.target.value)}><option value="text">Text</option><option value="email">Email</option></select>
@@ -211,9 +228,9 @@ export default function ReceptionistSetup({ session, mode, onDone }: { session: 
           </div>
           <label className="rs-field">When should the receptionist answer?
             <select value={c.forwarding} onChange={(e) => set("forwarding", e.target.value)}>
-              <option value="noanswer">When nobody picks up (recommended)</option>
+              <option value="all">Every call, first (recommended)</option>
+              <option value="noanswer">Only when nobody picks up</option>
               <option value="busy">When busy or after hours</option>
-              <option value="all">Every call</option>
             </select>
           </label>
           {Field("Area code for your receptionist's number", "areaCode", "e.g. 214")}
