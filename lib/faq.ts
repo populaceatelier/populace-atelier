@@ -37,7 +37,7 @@ const SLANG: [RegExp, string][] = [
 const clean = (q: string) => SLANG.reduce((s, [r, w]) => s.replace(r, w), " " + q.toLowerCase().replace(/[^a-z0-9$'\s.]/g, " ") + " ");
 
 const SMALL: { k: RegExp; a: string }[] = [
-  { k: /^\s*(hi|hey|hello|yo|sup|wassup|whats up|hola|good (morning|afternoon|evening)|hiya)\b/, a: "Hey! 👋 What can I help with? Seeing your site, fixing your info, prices, your domain, Google, or billing?" },
+  { k: /^\s*(hi|hey|hello|yo|sup|wassup|whats up|hola|good (morning|afternoon|evening)|hiya)( there)?[\s!.?]*$/, a: "Hey! 👋 What can I help with? Seeing your site, fixing your info, prices, your domain, Google, or billing?" },
   { k: /\b(thanks|thank you|thx|ty|appreciate)\b/, a: "Anytime! Anything else you need?" },
   { k: /^\s*(bruh|bro|lol|lmao|ok|okay|k|hm+|huh|what|\?+)\s*$/, a: "Haha, no worries. Tell me what you're stuck on and I'll help. Or tap a topic: seeing your site, fixing prices or hours, your web address, Google, or billing." },
   { k: /\b(who are you|are you (a )?(bot|real|human|ai)|what are you)\b/, a: "I'm the Populace Atelier help assistant, an AI. I can answer most setup and billing questions. For anything I can't do, tap 'Talk to a person'." },
