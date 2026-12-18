@@ -213,7 +213,7 @@ export default function Onboarding({ biz, design, designName, session, siteUrl, 
       </StepBox>
 
       {done.length === STEPS.length && (
-        <div className="ob-finish">🎉 You&apos;re all set. Your site is live. We&apos;ll email you when your domain is connected.</div>
+        <div className="ob-finish">🎉 You&apos;re all set. Your site is live{receptionist ? " and your receptionist is on its way" : ""}. We&apos;ll email you when your domain is connected.</div>
       )}
       {msg && <p className="note">{msg}</p>}
 

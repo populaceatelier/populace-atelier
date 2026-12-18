@@ -46,6 +46,7 @@ export default async function Admin({ searchParams }: { searchParams: { msg?: st
               <b>{r.config?.shopName || r.slug}</b> · {r.tier} {r.billing} · {r.status} · {r.phone_number || "no number yet"} ·{" "}
               <span style={{ color: pct >= 100 ? "#9C2F1F" : pct >= 80 ? "#8A6A1F" : "inherit" }}>{Math.round(u.min)} / {r.minutes_included} min ({pct}%)</span> · cost ${u.cost.toFixed(2)}
             </summary>
+            <p className="small"><b>Greeting:</b> {r.config?.greeting}</p>
             <p className="small">Owner cell: {r.config?.ownerCell || "—"} · Alerts: {r.config?.alertMethod} {r.config?.alertContact} · Calendar: {r.config?.calendar} · Forwarding: {r.config?.forwarding} · Voice: {r.config?.voiceLabel || "default"}</p>
             <form method="post" action="/api/admin/provision" className="rs" style={{ marginTop: 10 }}>
               <input type="hidden" name="session" value={r.session_id} />

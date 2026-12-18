@@ -80,6 +80,7 @@ export default function ReceptionistSetup({ session, mode, onDone }: { session: 
       {mode === "live" && (
         <>
           <p className="small">These update your receptionist automatically. Leave a box empty when there&apos;s nothing to say.</p>
+          {Field("Greeting (what it says when it picks up)", "greeting", "Thanks for calling…", true)}
           {Field("Current promotions or deals", "promos", "e.g. 20% off beard trims through December", true)}
           {Field("Holiday or special hours", "holidayHours", "e.g. Open 9–3 on Dec 24.", true)}
           {Field("Announcements", "announcements", "e.g. We now take walk-ins on Saturdays.", true)}
@@ -110,7 +111,7 @@ export default function ReceptionistSetup({ session, mode, onDone }: { session: 
           </div>
 
           <h4>Greeting</h4>
-          {Field("What it says when it picks up", "greeting", "", true)}
+          {Field("What it says when it picks up. Type your own if you like.", "greeting", "Thanks for calling…", true)}
 
           <h4>Your shop</h4>
           {Field("Shop name", "shopName")}
