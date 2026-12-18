@@ -112,7 +112,7 @@ export default function ReceptionistSetup({ session, mode, onDone }: { session: 
           )}
           {c.bookingType === "appointments" && c.bookByPerson !== "no" && (
             <>
-              <p className="rec-explain">List everyone customers can book with by name. Each gets their own calendar, so when a caller asks for someone, the receptionist only offers that person&apos;s open times, and if they have no preference, it offers whoever is free first. Schedules change a lot? Leave days empty or pick &quot;Schedule varies&quot;. Once your calendar is connected, it checks real openings anyway.</p>
+              <p className="rec-explain">List who customers book by name. Days optional.</p>
               {c.staff.map((s, i) => (
                 <div className="rs-row" key={i}>
                   <input value={s.name} placeholder="Name" onChange={(e) => set("staff", c.staff.map((x, j) => j === i ? { ...x, name: e.target.value } : x))} />

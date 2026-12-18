@@ -160,7 +160,7 @@ export default function Proposal({ biz }: { biz: Business }) {
                 <button className="btn ghost" onClick={() => setStaff(Math.min(20, staff + 1))}>+</button>
                 <span className="small">{extraN ? `+$${billing === "yearly" ? extraN * EXTRA_STAFF.yearly + "/yr" : extraN * EXTRA_STAFF.monthly + "/mo"} for extra staff` : "Up to 3 included"}</span>
               </div>
-              <p className="rec-explain"><b>What&apos;s this?</b> Each person customers can book with (a barber, stylist, tech) gets their own calendar, so callers can say &quot;book me with Dre&quot; and the receptionist only offers Dre&apos;s open times. 3 are included. If customers just take whoever&apos;s free, or you&apos;re a restaurant, leave it at 1.</p>
+              <p className="rec-explain"><b>What&apos;s this?</b> One calendar per person customers book by name. 3 included.</p>
               <p className="small">1 location and 1 phone number included. Extra minutes ${EXTRA_MINUTE.toFixed(2)}/min. {billing === "yearly" ? "Yearly is paid upfront for 12 months." : "Cancel any time."}</p>
             </div>
           )}

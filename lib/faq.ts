@@ -86,7 +86,7 @@ const TOPICS: Topic[] = [
   { q: ["set up receptionist", "receptionist setup", "when is receptionist ready", "receptionist next"],
     a: "We email you a short form within 1 business day (services, hours, staff, calendar, who gets alerts). Then we set up your number and do 3 test calls with you." },
   { q: ["calendar", "google calendar", "square", "booksy", "vagaro", "multiple staff", "book for my staff", "how many staff", "staff", "staff on the calendar", "what is staff", "extra staff"],
-    a: "Staff on the calendar means everyone customers can book with by name, like each barber or stylist. Each gets their own calendar, so a caller can ask for a specific person and only hear their open times. 3 are included on every plan; each extra is $10/mo or $110/yr. Restaurants or shops where customers take whoever is free only need 1." },
+    a: "One calendar per person customers book by name, like each barber. 3 included; extra $10/mo or $110/yr each." },
   { q: ["does it make calls", "does it call people", "call people", "outbound calls", "call my customers", "spam call"],
     a: "No. The receptionist only answers incoming calls. It never makes sales calls." },
   { q: ["is my info safe", "privacy", "data", "card safe"],
