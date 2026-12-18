@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import SitePreview from "./SitePreview";
 import { TEMPLATES } from "@/lib/templates";
 import type { Business, PlanId } from "@/lib/types";
+import { REC_PLANS, EXTRA_STAFF, EXTRA_MINUTE, TIERS, tierFor, type RecTier, type RecBilling } from "@/lib/plans";
 
 const DEMO_NUMBER = process.env.NEXT_PUBLIC_DEMO_NUMBER || "(555) 555-0100";
 
@@ -12,13 +13,20 @@ export default function Proposal({ biz }: { biz: Business }) {
   const [plan, setPlan] = useState<PlanId>("monthly");
   const [rec, setRec] = useState(false);
   const [staff, setStaff] = useState(3);
+  const [calls, setCalls] = useState(10);
+  const [tier, setTier] = useState<RecTier>("receptionist");
+  const [billing, setBilling] = useState<RecBilling>("monthly");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
   const [miss, setMiss] = useState(10), [pct, setPct] = useState(50), [price, setPrice] = useState(40);
 
-  const extra = Math.max(0, staff - 3) * 10;
-  const today = plan === "monthly" ? 199 + 49 : 449 + 15;
-  const monthly = (plan === "monthly" ? 49 : 15) + (rec ? 79 + extra : 0);
+  const extraN = Math.max(0, staff - 3);
+  const rp = REC_PLANS[tier];
+  const recToday = !rec ? 0 : billing === "yearly" ? rp.yearly + extraN * EXTRA_STAFF.yearly : rp.monthly + extraN * EXTRA_STAFF.monthly;
+  const today = (plan === "monthly" ? 199 + 49 : 449 + 15) + recToday;
+  const monthly = (plan === "monthly" ? 49 : 15) + (rec && billing === "monthly" ? rp.monthly + extraN * EXTRA_STAFF.monthly : 0);
+  const suggested = tierFor(calls);
+  function setCallsAndTier(n: number) { setCalls(n); const t = tierFor(n); if (t !== "custom") setTier(t); }
   const worth = Math.round(miss * 4.3 * (pct / 100) * price);
   const chosen = useMemo(() => TEMPLATES.find((t) => t.id === pick), [pick]);
 
@@ -29,7 +37,7 @@ export default function Proposal({ biz }: { biz: Business }) {
       const r = await fetch("/api/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ slug: biz.slug, design: pick, plan, receptionist: rec, staff }),
+        body: JSON.stringify({ slug: biz.slug, design: pick, plan, receptionist: rec, staff, tier, billing }),
       });
       const j = await r.json().catch(() => ({ error: `Server error (${r.status}). Please try again.` }));
       if (j.url) window.location.href = j.url; else setMsg(j.error || "Checkout isn't available yet.");
@@ -102,21 +110,52 @@ export default function Proposal({ biz }: { biz: Business }) {
           </div>
           <label className="addon">
             <input type="checkbox" checked={rec} onChange={(e) => setRec(e.target.checked)} />
-            <span><b>Add the AI receptionist, $79/mo.</b> 1 location, 1 number, up to 3 staff calendars.</span>
+            <span><b>Add the AI receptionist.</b> Answers every call 24/7, books into your calendar and texts you. Plans from $79/mo.</span>
           </label>
           {rec && (
-            <div className="staff">
-              Staff on the calendar
-              <button className="btn ghost" onClick={() => setStaff(Math.max(1, staff - 1))}>−</button>
-              <b>{staff}</b>
-              <button className="btn ghost" onClick={() => setStaff(Math.min(20, staff + 1))}>+</button>
-              <span className="small">{extra ? `+$${extra}/mo for extra staff` : "Up to 3 included"}</span>
+            <div className="rec-box">
+              <label className="rec-calls">About how many calls do you get a day?
+                <span className="rec-calls-row">
+                  <input type="range" min={1} max={120} value={calls} onChange={(e) => setCallsAndTier(+e.target.value)} />
+                  <b>{calls >= 120 ? "120+" : calls}</b>
+                </span>
+              </label>
+              {suggested === "custom" ? (
+                <p className="rec-note">Over 100 calls a day? We&apos;ll build a custom plan. Pick Pro for now and we&apos;ll adjust it, or tap Help to talk to us.</p>
+              ) : <p className="small">We suggest <b>{REC_PLANS[suggested].name}</b>. You can pick any plan.</p>}
+
+              <div className="rec-bill">
+                <button className={billing === "monthly" ? "on" : ""} onClick={() => setBilling("monthly")}>Monthly</button>
+                <button className={billing === "yearly" ? "on" : ""} onClick={() => setBilling("yearly")}>Yearly <em>1 month free</em></button>
+              </div>
+              <div className="rec-tiers">
+                {TIERS.map((t) => {
+                  const p = REC_PLANS[t];
+                  return (
+                    <button key={t} className={`rec-tier ${tier === t ? "on" : ""}`} onClick={() => setTier(t)}>
+                      {suggested === t && <span className="rec-badge">Suggested</span>}
+                      <span className="muted">{p.name}</span>
+                      <b>{billing === "yearly" ? `$${p.yearly.toLocaleString()}/yr` : `$${p.monthly}/mo`}</b>
+                      <span className="small">{p.calls}</span>
+                      <span className="small">{p.minutes.toLocaleString()} minutes a month</span>
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="staff">
+                Staff on the calendar
+                <button className="btn ghost" onClick={() => setStaff(Math.max(1, staff - 1))}>−</button>
+                <b>{staff}</b>
+                <button className="btn ghost" onClick={() => setStaff(Math.min(20, staff + 1))}>+</button>
+                <span className="small">{extraN ? `+$${billing === "yearly" ? extraN * EXTRA_STAFF.yearly + "/yr" : extraN * EXTRA_STAFF.monthly + "/mo"} for extra staff` : "Up to 3 included"}</span>
+              </div>
+              <p className="small">1 location and 1 phone number included. Extra minutes ${EXTRA_MINUTE.toFixed(2)}/min. {billing === "yearly" ? "Yearly is paid upfront for 12 months." : "Cancel any time."}</p>
             </div>
           )}
           <div className="chosen">{chosen ? <>You&apos;re buying: <b>the {chosen.name} design</b> for {biz.name}</> : "No design chosen yet. Pick one above."}</div>
           <div className="sum">
-            <div><span className="muted">Due today</span><b>${today}</b></div>
-            <div><span className="muted">Then monthly</span><b>${monthly}</b></div>
+            <div><span className="muted">Due today</span><b>${today.toLocaleString()}</b></div>
+            <div><span className="muted">Then monthly</span><b>${monthly.toLocaleString()}</b></div>
             <button className="btn" disabled={busy} onClick={checkout}>{busy ? "Opening checkout…" : "Continue to checkout"}</button>
           </div>
           {msg && <p className="note">{msg}</p>}

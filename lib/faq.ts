@@ -1,7 +1,7 @@
 // Facts the help assistant uses. Keep in sync with the terms page.
 export const POLICY = `Populace Atelier builds websites and AI receptionists for local businesses.
 Plans: Monthly = $199 setup + $49/mo ($15 hosting + $34 updates & support, 1 free text edit a month). One-time = $449 + $15/mo hosting.
-AI receptionist: $79/mo for 1 location, 1 number, up to 3 staff calendars; $10/mo per extra staff; extra locations 20% off. Answers incoming calls only, books into calendars, texts owner alerts, transfers to a person on request, never takes card numbers by voice (sends a secure text link).
+AI receptionist plans (monthly, or yearly paid upfront with 1 month free): Starter $79/mo or $869/yr, 450 minutes a month (up to ~7 calls a day); Receptionist $229/mo or $2,499/yr, 2,000 minutes (about 20-30 calls a day); Plus $359/mo or $3,949/yr, 3,400 minutes (about 40-50 calls a day); Pro $669/mo or $7,359/yr, 6,800 minutes (about 50-100 calls a day); over 100 calls a day gets a custom quote. Extra minutes $0.12/min. Each plan includes 1 location, 1 number and up to 3 staff calendars; extra staff $10/mo or $110/yr each; extra locations 20% off. The receptionist Answers incoming calls only, books into calendars, texts owner alerts, transfers to a person on request, never takes card numbers by voice (sends a secure text link).
 Changes: text/price $5, swap photos $10, colours/fonts $10, add a section $15, switch to another of your designs $15, new page $19. Fixing wrong info from Google is free.
 Cancel any time: service runs to end of paid period, then site paused 30 days. One-time owners can download their site. Monthly buyout $249.
 Refunds: if something doesn't work and isn't fixed within 7 days of reporting, that charge is refunded; report within 30 days.
@@ -10,22 +10,6 @@ Google listing: business.google.com > Edit profile > Contact > Website > paste l
 Billing changes and card updates: through the billing link in the receipt email, or ask a person.
 Human help: success@populaceatelier.com, reply within 1 business day.`;
 
-const FAQ: { k: string[]; a: string }[] = [
-  { k: ["check info", "check my info", "check the info", "info", "information", "my details", "is it right", "correct"], a: "Open step 2, 'Check your info', on your setup page. It shows your services, prices, hours, phone and address. If it's all right, tap 'Looks right'. If not, tap 'Something's wrong, fix it', change it and Save. Your site updates right away." },
-  { k: ["hours", "open time", "closing"], a: "To change your hours, go to step 2 on your setup page, tap 'Something's wrong, fix it', edit Hours and Save." },
-  { k: ["booking", "bookings", "appointment", "alerts", "notification"], a: "In step 3 of your setup page, choose email or text and enter where booking requests should go, then Save." },
-  { k: ["setup", "set up", "get started", "next step", "what do i do", "how does this work", "steps"], a: "Your setup page has 5 steps: 1) see your site, 2) check your info, 3) choose where bookings go, 4) pick your web address, 5) add the site to Google. About 10 minutes total." },
-  { k: ["wrong", "incorrect", "not right", "fix", "should be", "mistake"], a: "You can fix that yourself for free: in step 2 of your setup page, tap \"Something's wrong, fix it\", change the price or info, and Save. Your site updates right away. If you're not on that page, tap 'Talk to a person' and tell us what to fix." },
-  { k: ["cancel", "stop", "quit"], a: "You can cancel any time. Your site stays live until the end of the period you paid for, then it's paused for 30 days. One-time owners can download their site. Monthly customers can buy their site out for $249." },
-  { k: ["refund", "money back"], a: "If something we built doesn't work and we can't fix it within 7 days of you telling us, we refund that charge. Please report problems within 30 days." },
-  { k: ["changes", "change", "edit", "update"], a: "Wrong info from your Google listing is fixed free. Other changes: text or price $5, swap photos $10, colours or fonts $10, add a section $15, switch design $15, new page $19. Tap 'Talk to a person' to send your change." },
-  { k: ["price", "cost", "how much", "plan", "monthly", "one-time", "onetime"], a: "Monthly is $199 setup + $49/mo (hosting, updates and support). One-time is $449 + $15/mo hosting. The AI receptionist is $79/mo for up to 3 staff, +$10/mo per extra staff." },
-  { k: ["domain", ".com", "web address", "url"], a: "You can use your free link right away, have us buy a domain in your name (you pay only the domain, about $10–20/yr), or connect one you own by copying 2 records we send you." },
-  { k: ["google", "listing", "business profile"], a: "Open business.google.com, tap Edit profile, then Contact, paste your site link into Website, and Save. Google can take a few days to show it." },
-  { k: ["phone", "open", "see my site", "qr"], a: "Open the link in step 1 of your setup page. On a computer, scan the QR code with your phone's camera, or tap 'Text me the link'." },
-  { k: ["receptionist", "calls", "ai phone", "answer"], a: "The receptionist answers your incoming calls 24/7, books into your calendar, texts you after each call and transfers callers to a person when asked. It never takes card numbers by voice." },
-  { k: ["card", "billing", "payment", "invoice", "receipt"], a: "Use the billing link in your receipt email to update your card or see invoices. Or tap 'Talk to a person' and we'll help." },
-];
 
 // ---------- Backup bot (used until the AI key is added, or if the AI is down) ----------
 // Each topic has example questions. A customer's message is compared word-by-word
@@ -84,7 +68,9 @@ const TOPICS: Topic[] = [
   { q: ["no google account", "dont have google", "cant get into google", "claim my business", "someone else made my listing", "not on google"],
     a: "No problem. In step 5, pick the option that fits you. It links to make a free Google account and to claim or add your shop. Or tap 'Help me with Google' and we'll walk you through it." },
   { q: ["how much", "price", "cost", "plans", "monthly plan", "one time plan", "what do i pay"],
-    a: "Monthly is $199 setup + $49/mo (hosting, updates and support). One-time is $449 + $15/mo hosting. The AI receptionist is $79/mo for up to 3 staff, +$10/mo per extra staff." },
+    a: "Website: Monthly is $199 setup + $49/mo, or One-time $449 + $15/mo hosting. AI receptionist plans start at $79/mo (Starter, up to ~7 calls a day), then $229 (20–30 calls a day), $359 (40–50) and $669 (50–100). Pay yearly and get 1 month free." },
+  { q: ["receptionist plans", "which receptionist plan", "how many minutes", "minutes", "busy shop", "restaurant", "lots of calls", "yearly", "annual", "pay for the year", "go over minutes"],
+    a: "Pick by how many calls you get a day: Starter $79/mo (up to ~7, 450 min), Receptionist $229 (20–30, 2,000 min), Plus $359 (40–50, 3,400 min), Pro $669 (50–100, 6,800 min). Over 100 a day gets a custom plan. Extra minutes are 12¢. Yearly gets 1 month free." },
   { q: ["why monthly", "what does 49 cover", "what am i paying for", "hosting fee", "what is the 15"],
     a: "The monthly fee covers hosting (keeping your site online, $15) and on the Monthly plan also updates & support ($34), including 1 free text edit a month." },
   { q: ["cancel", "stop my plan", "end subscription", "quit", "dont want it anymore"],
@@ -100,7 +86,7 @@ const TOPICS: Topic[] = [
   { q: ["set up receptionist", "receptionist setup", "when is receptionist ready", "receptionist next"],
     a: "We email you a short form within 1 business day (services, hours, staff, calendar, who gets alerts). Then we set up your number and do 3 test calls with you." },
   { q: ["calendar", "google calendar", "square", "booksy", "vagaro", "multiple staff", "book for my staff", "how many staff", "staff"],
-    a: "The receptionist can book into each staff member's calendar (Google Calendar and popular booking apps). Up to 3 staff are included; each extra is $10/mo." },
+    a: "The receptionist can book into each staff member's calendar (Google Calendar and popular booking apps). Up to 3 staff are included on every plan; each extra is $10/mo or $110/yr." },
   { q: ["does it make calls", "does it call people", "call people", "outbound calls", "call my customers", "spam call"],
     a: "No. The receptionist only answers incoming calls. It never makes sales calls." },
   { q: ["is my info safe", "privacy", "data", "card safe"],
