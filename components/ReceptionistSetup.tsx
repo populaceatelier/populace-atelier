@@ -16,6 +16,18 @@ export default function ReceptionistSetup({ session, mode, onDone }: { session: 
   const [autofill, setAutofill] = useState<Partial<RecConfig> | null>(null);
   const [cal, setCal] = useState({ apiKey: "", eventTypeId: "" });
   const [calConnected, setCalConnected] = useState(false);
+  const [calTypes, setCalTypes] = useState<{ id: number; title: string; minutes: number | null }[]>([]);
+  const [calMsg, setCalMsg] = useState("");
+  async function findTypes() {
+    setCalMsg("Looking…"); setCalTypes([]);
+    const r = await fetch("/api/cal-event-types", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ session, apiKey: cal.apiKey }) }).catch(() => null);
+    const j = r ? await r.json().catch(() => ({})) : {};
+    if (r?.ok && Array.isArray(j.types)) {
+      setCalTypes(j.types);
+      if (j.types.length === 1) { setCal((o) => ({ ...o, eventTypeId: String(j.types[0].id) })); setCalMsg(`Found "${j.types[0].title}". Now hit Save below.`); }
+      else setCalMsg("Pick the booking link for your receptionist, then hit Save below.");
+    } else setCalMsg(j.error || "Couldn't find your booking links.");
+  }
   const [voices, setVoices] = useState<Voice[]>([]);
   const [msg, setMsg] = useState(""); const [err, setErr] = useState(""); const [busy, setBusy] = useState(false);
   const audio = useRef<HTMLAudioElement | null>(null);
@@ -152,13 +164,23 @@ export default function ReceptionistSetup({ session, mode, onDone }: { session: 
                 <li>Go to <a href="https://app.cal.com/signup" target="_blank" rel="noreferrer">cal.com</a> and sign up free with <b>Continue with {c.calendar === "outlook" ? "Microsoft" : "Google"}</b>. Allow it to see your calendar.</li>
                 <li>Left menu <b>Availability</b>: set your opening hours and Save.</li>
                 <li>Left menu <b>Links → + New</b> (not &quot;Events&quot;): name it &quot;{c.services[0]?.name || "Appointment"}&quot;, pick the length, Continue. Under Location, remove Cal Video and add <b>In person</b> with your address. Save.</li>
-                <li>Still on that event, copy the <b>number at the end of the address bar</b>. That&apos;s your event ID.</li>
-                <li><b>Settings → Developer → API keys → + New</b>, set it to never expire, and copy the key (starts with <code>cal_live_</code>).</li>
+                                <li><b>Settings → Developer → API keys → + New</b>, set it to never expire, and copy the key (starts with <code>cal_live_</code>).</li>
               </ol>
-              <div className="rs-two">
-                <label className="rs-field">Cal.com API key<input type="password" autoComplete="off" value={cal.apiKey} placeholder={calConnected ? "Saved (paste a new one to replace)" : "cal_live_…"} onChange={(e) => setCal({ ...cal, apiKey: e.target.value })} /></label>
-                <label className="rs-field">Event ID<input inputMode="numeric" value={cal.eventTypeId} placeholder="e.g. 1234567" onChange={(e) => setCal({ ...cal, eventTypeId: e.target.value.replace(/\D/g, "") })} /></label>
-              </div>
+              <label className="rs-field">Cal.com API key<input type="password" autoComplete="off" value={cal.apiKey} placeholder={calConnected ? "Saved (paste a new one to replace)" : "cal_live_…"} onChange={(e) => setCal({ ...cal, apiKey: e.target.value })} /></label>
+              <div className="ob-row"><button className="btn tiny ghost" disabled={cal.apiKey.trim().length < 12} onClick={findTypes}>Find my booking links</button></div>
+              {calTypes.length > 1 && (
+                <div className="rs-voices">
+                  {calTypes.map((t) => (
+                    <button key={t.id} className={`rs-voice ${cal.eventTypeId === String(t.id) ? "on" : ""}`} onClick={() => setCal({ ...cal, eventTypeId: String(t.id) })}>
+                      <b>{t.title}</b>{t.minutes ? <span className="small">{t.minutes} min</span> : null}
+                    </button>
+                  ))}
+                </div>
+              )}
+              {calMsg && <p className="small">{calMsg}</p>}
+              <details className="small"><summary>Enter the event ID yourself</summary>
+                <input className="ob-input" inputMode="numeric" value={cal.eventTypeId} placeholder="e.g. 1234567" onChange={(e) => setCal({ ...cal, eventTypeId: e.target.value.replace(/\D/g, "") })} />
+              </details>
             </div>
           )}
           {["square", "booksy", "vagaro", "other"].includes(c.calendar) && (
