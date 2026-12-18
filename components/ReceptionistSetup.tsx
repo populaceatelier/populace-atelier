@@ -151,7 +151,7 @@ export default function ReceptionistSetup({ session, mode, onDone }: { session: 
               <ol className="ob-ol">
                 <li>Go to <a href="https://app.cal.com/signup" target="_blank" rel="noreferrer">cal.com</a> and sign up free with <b>Continue with {c.calendar === "outlook" ? "Microsoft" : "Google"}</b>. Allow it to see your calendar.</li>
                 <li>Left menu <b>Availability</b>: set your opening hours and Save.</li>
-                <li>Left menu <b>Events → + New</b>: name it &quot;{c.services[0]?.name || "Appointment"}&quot;, pick the length, Continue, Save.</li>
+                <li>Left menu <b>Links → + New</b> (not &quot;Events&quot;): name it &quot;{c.services[0]?.name || "Appointment"}&quot;, pick the length, Continue. Under Location, remove Cal Video and add <b>In person</b> with your address. Save.</li>
                 <li>Still on that event, copy the <b>number at the end of the address bar</b>. That&apos;s your event ID.</li>
                 <li><b>Settings → Developer → API keys → + New</b>, set it to never expire, and copy the key (starts with <code>cal_live_</code>).</li>
               </ol>
