@@ -132,3 +132,4 @@ body:has(.live) .top{display:none}
 .rs-voice.on{border-color:var(--brass);box-shadow:0 0 0 1px var(--brass)}
 .rs-pick{all:unset;cursor:pointer;display:flex;flex-direction:column}
 @media (max-width:560px){.rs-two{grid-template-columns:1fr}}
+.rs-auto{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;background:#E8F3EA;border:1px solid #9CCBA8;border-radius:12px;padding:12px 14px;font-size:14px}

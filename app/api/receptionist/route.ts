@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { supabase, getBusiness } from "@/lib/data";
-import { emptyConfig, sanitize, paidReceptionist, type RecConfig } from "@/lib/receptionist";
+import { emptyConfig, sanitize, paidReceptionist, fromBusiness, type RecConfig } from "@/lib/receptionist";
 import { provision, refreshPrompt } from "@/lib/provision";
 
 // GET ?session=… → saved setup. POST {session, config} → save (and update the live receptionist).
@@ -11,8 +11,9 @@ export async function GET(req: Request) {
   const db = supabase();
   const { data } = db ? await db.from("receptionists").select("config,status,phone_number,minutes_included").eq("session_id", session).maybeSingle() : { data: null };
   const biz = await getBusiness(order.slug);
-  const config = (data?.config as RecConfig) || emptyConfig(biz?.name, biz?.address, biz?.trade);
-  return NextResponse.json({ config, status: data?.status || "new", phone: data?.phone_number || "", tier: order.tier, minutes: order.minutes });
+  const autofill = biz ? fromBusiness(biz) : null;
+  const config = (data?.config as RecConfig) || { ...emptyConfig(biz?.name, biz?.address, biz?.trade), ...(autofill || {}) };
+  return NextResponse.json({ config, autofill, status: data?.status || "new", phone: data?.phone_number || "", tier: order.tier, minutes: order.minutes });
 }
 
 export async function POST(req: Request) {

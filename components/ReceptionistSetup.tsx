@@ -13,6 +13,7 @@ const CALENDARS = [["google", "Google Calendar"], ["square", "Square Appointment
 export default function ReceptionistSetup({ session, mode, onDone }: { session: string; mode: "full" | "live"; onDone?: () => void }) {
   const [c, setC] = useState<RecConfig | null>(null);
   const [meta, setMeta] = useState<{ status: string; phone: string; tier: string; minutes: number } | null>(null);
+  const [autofill, setAutofill] = useState<Partial<RecConfig> | null>(null);
   const [voices, setVoices] = useState<Voice[]>([]);
   const [msg, setMsg] = useState(""); const [err, setErr] = useState(""); const [busy, setBusy] = useState(false);
   const audio = useRef<HTMLAudioElement | null>(null);
@@ -20,7 +21,7 @@ export default function ReceptionistSetup({ session, mode, onDone }: { session: 
   useEffect(() => {
     fetch(`/api/receptionist?session=${encodeURIComponent(session)}`).then((r) => r.json()).then((j) => {
       if (j.error) { setErr(j.error); return; }
-      setC(j.config); setMeta({ status: j.status, phone: j.phone, tier: j.tier, minutes: j.minutes });
+      setC(j.config); setAutofill(j.autofill || null); setMeta({ status: j.status, phone: j.phone, tier: j.tier, minutes: j.minutes });
     }).catch(() => setErr("Couldn't load your setup. Please refresh."));
     if (mode === "full") fetch("/api/voices").then((r) => r.json()).then((v) => setVoices(Array.isArray(v) && v.length ? v : FALLBACK_VOICES)).catch(() => setVoices(FALLBACK_VOICES));
   }, [session, mode]);
@@ -60,6 +61,12 @@ export default function ReceptionistSetup({ session, mode, onDone }: { session: 
 
       {mode === "full" && (
         <>
+          {autofill && (
+            <div className="rs-auto">
+              <span><b>We filled this in from your shop's info</b>: name, address, hours, services and prices. Check it, pick a voice, and save.</span>
+              <button className="btn tiny ghost" onClick={() => { setC({ ...c, ...autofill, voiceId: c.voiceId, voiceLabel: c.voiceLabel, greeting: c.greeting || (autofill.greeting as string) }); setMsg("Filled in from your shop's info."); }}>↻ Fill in from my shop&apos;s info</button>
+            </div>
+          )}
           <h4>Voice</h4>
           <div className="rs-voices">
             {voices.map((v, i) => (
@@ -86,17 +93,40 @@ export default function ReceptionistSetup({ session, mode, onDone }: { session: 
             </select>
           </label>
 
-          <h4>Staff</h4>
-          {c.staff.map((s, i) => (
-            <div className="rs-row" key={i}>
-              <input value={s.name} placeholder="Name" onChange={(e) => set("staff", c.staff.map((x, j) => j === i ? { ...x, name: e.target.value } : x))} />
-              <input value={s.days} placeholder="Days they work, e.g. Tue–Fri" onChange={(e) => set("staff", c.staff.map((x, j) => j === i ? { ...x, days: e.target.value } : x))} />
-              <button className="ob-x" aria-label="Remove" onClick={() => set("staff", c.staff.filter((_, j) => j !== i))}>✕</button>
+          <h4>How people book</h4>
+          <label className="rs-field">What do callers usually want?
+            <select value={c.bookingType} onChange={(e) => set("bookingType", e.target.value)}>
+              <option value="appointments">Appointments (barbers, salons, spas, repairs)</option>
+              <option value="reservations">Table reservations (restaurants)</option>
+              <option value="orders">Takeout orders</option>
+              <option value="questions">Mostly questions and messages</option>
+            </select>
+          </label>
+          {c.bookingType === "appointments" && (
+            <div className="rs-field">Do customers book with a specific person?
+              <div className="ob-row">
+                <label className={`ob-pick ${c.bookByPerson !== "no" ? "on" : ""}`}><input type="radio" checked={c.bookByPerson !== "no"} onChange={() => set("bookByPerson", "yes")} /> Yes, they pick who</label>
+                <label className={`ob-pick ${c.bookByPerson === "no" ? "on" : ""}`}><input type="radio" checked={c.bookByPerson === "no"} onChange={() => set("bookByPerson", "no")} /> No, whoever&apos;s free</label>
+              </div>
             </div>
-          ))}
-          <button className="btn tiny ghost" onClick={() => set("staff", [...c.staff, { name: "", days: "" }])}>+ Add staff</button>
+          )}
+          {c.bookingType === "appointments" && c.bookByPerson !== "no" && (
+            <>
+              <p className="small">Schedules change a lot? Leave days empty or pick &quot;Schedule varies&quot;. Once your calendar is connected, it checks real openings anyway.</p>
+              {c.staff.map((s, i) => (
+                <div className="rs-row" key={i}>
+                  <input value={s.name} placeholder="Name" onChange={(e) => set("staff", c.staff.map((x, j) => j === i ? { ...x, name: e.target.value } : x))} />
+                  <input value={s.days} placeholder="Days, e.g. Tue–Fri" list="rs-days" onChange={(e) => set("staff", c.staff.map((x, j) => j === i ? { ...x, days: e.target.value } : x))} />
+                  <button className="ob-x" aria-label="Remove" onClick={() => set("staff", c.staff.filter((_, j) => j !== i))}>✕</button>
+                </div>
+              ))}
+              <datalist id="rs-days"><option value="Schedule varies" /><option value="Mon–Fri" /><option value="Tue–Sat" /><option value="Weekends" /></datalist>
+              <button className="btn tiny ghost" onClick={() => set("staff", [...c.staff, { name: "", days: "" }])}>+ Add staff</button>
+            </>
+          )}
 
-          <h4>Services</h4>
+          <h4>{c.bookingType === "reservations" || c.bookingType === "orders" ? "Menu highlights (optional)" : "Services"}</h4>
+          {c.services.length > 8 && <p className="small">{c.services.length} items loaded from your shop&apos;s info.</p>}
           {c.services.map((s, i) => (
             <div className="rs-row" key={i}>
               <input value={s.name} placeholder="Service" onChange={(e) => set("services", c.services.map((x, j) => j === i ? { ...x, name: e.target.value } : x))} />
