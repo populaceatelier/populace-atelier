@@ -63,3 +63,10 @@ create table if not exists site_edits (
   updated_at timestamptz default now()
 );
 alter table site_edits enable row level security;
+
+-- Let the server's secret key read and write these tables (newer Supabase projects don't grant this by default).
+grant usage on schema public to service_role;
+grant all on all tables in schema public to service_role;
+grant all on all sequences in schema public to service_role;
+alter default privileges in schema public grant all on tables to service_role;
+alter default privileges in schema public grant all on sequences to service_role;
