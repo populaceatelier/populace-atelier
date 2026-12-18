@@ -115,3 +115,8 @@ body:has(.live) .top{display:none}
 .rec-tier b{font-family:"Cormorant Garamond",serif;font-size:24px}.rec-tier.on{border-color:var(--brass);box-shadow:0 0 0 2px var(--brass)}
 .rec-badge{position:absolute;top:-10px;right:10px;background:var(--brass);color:#fff;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px}
 @media (max-width:860px){.rec-tiers{grid-template-columns:1fr 1fr}}
+
+.rec-save{align-self:flex-start;margin-top:4px;background:#E8F3EA;color:#1F6B3A;font-weight:700;font-size:12px;padding:2px 8px;border-radius:999px}
+.rec-why{display:flex;flex-wrap:wrap;gap:6px 18px;margin:12px 0 4px;font-size:14px}.rec-why b{background:linear-gradient(transparent 55%,#F0DDB0 55%)}
+.rec-banner{display:block;width:100%;text-align:left;margin:12px 0;padding:12px 14px;border:1px solid #E8C77A;background:#FBF3DF;border-radius:12px;font:inherit;cursor:pointer}
+.rec-banner b{color:#8A6A1F}.rec-banner.on{background:#E8F3EA;border-color:#9CCBA8;cursor:default}.rec-banner.on b{color:#1F6B3A}

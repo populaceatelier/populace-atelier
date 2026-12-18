@@ -124,6 +124,11 @@ export default function Proposal({ biz }: { biz: Business }) {
                 <p className="rec-note">Over 100 calls a day? We&apos;ll build a custom plan. Pick Pro for now and we&apos;ll adjust it, or tap Help to talk to us.</p>
               ) : <p className="small">We suggest <b>{REC_PLANS[suggested].name}</b>. You can pick any plan.</p>}
 
+              <div className="rec-why">
+                <span>✓ <b>Never miss a booking</b>, even after hours</span>
+                <span>✓ <b>Works 24/7</b> for less than a part-time employee</span>
+                <span>✓ <b>Pays for itself</b> with about {Math.max(1, Math.ceil((billing === "yearly" ? rp.yearly / 12 : rp.monthly) / Math.max(price, 1)))} saved bookings a month</span>
+              </div>
               <div className="rec-bill">
                 <button className={billing === "monthly" ? "on" : ""} onClick={() => setBilling("monthly")}>Monthly</button>
                 <button className={billing === "yearly" ? "on" : ""} onClick={() => setBilling("yearly")}>Yearly <em>1 month free</em></button>
@@ -138,10 +143,16 @@ export default function Proposal({ biz }: { biz: Business }) {
                       <b>{billing === "yearly" ? `$${p.yearly.toLocaleString()}/yr` : `$${p.monthly}/mo`}</b>
                       <span className="small">{p.calls}</span>
                       <span className="small">{p.minutes.toLocaleString()} minutes a month</span>
+                      {billing === "yearly" && <span className="rec-save">Save ${(p.monthly * 12 - p.yearly).toLocaleString()}</span>}
                     </button>
                   );
                 })}
               </div>
+              {billing === "monthly" ? (
+                <button className="rec-banner" onClick={() => setBilling("yearly")}>💰 Switch to yearly and <b>save ${(rp.monthly * 12 - rp.yearly).toLocaleString()}</b> on {rp.name}</button>
+              ) : (
+                <p className="rec-banner on">🎉 You&apos;re <b>saving ${(rp.monthly * 12 - rp.yearly).toLocaleString()}</b> a year with yearly billing</p>
+              )}
               <div className="staff">
                 Staff on the calendar
                 <button className="btn ghost" onClick={() => setStaff(Math.max(1, staff - 1))}>−</button>
