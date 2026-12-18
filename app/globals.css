@@ -100,3 +100,4 @@ body:has(.live) .top{display:none}
 .ob-edit label input{padding:10px;border:1px solid var(--line);border-radius:10px;font:inherit;color:var(--ink)}
 .ob-ok{color:#1F6B3A;font-weight:600}.ob-more{margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
 .ob-more .ob-input{margin:0;flex:1;min-width:220px}
+.hc-back{border:0;background:none;color:var(--muted);font:600 14px "Hanken Grotesk",sans-serif;cursor:pointer;padding:4px 0}

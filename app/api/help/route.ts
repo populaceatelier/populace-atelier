@@ -14,7 +14,9 @@ export async function POST(req: Request) {
     const t = { contact: String(b.contact || "").slice(0, 200), message: String(b.message || "").slice(0, 2000), page: String(b.page || "").slice(0, 300), chat: Array.isArray(b.messages) ? b.messages.slice(-12) : [] };
     if (t.contact.length < 5 || t.message.length < 3) return NextResponse.json({ error: "Add your email or phone and a short message." }, { status: 400 });
     const db = supabase();
-    if (db) await db.from("help_tickets").insert(t);
+    if (!db) return NextResponse.json({ error: "Help desk isn't connected yet." }, { status: 503 });
+    const { error } = await db.from("help_tickets").insert(t);
+    if (error) return NextResponse.json({ error: "Couldn't save your message." }, { status: 500 });
     return NextResponse.json({ ok: true });
   }
 

@@ -27,11 +27,11 @@ export default function HelpChat() {
   }
 
   async function sendTicket() {
-    const last = [...msgs].reverse().find((m) => m.role === "user")?.content || text;
     const r = await fetch("/api/help", { method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ticket: true, contact, message: text || last || "Please contact me", page: location.pathname, messages: msgs }) }).catch(() => null);
-    if (r?.ok) { setSent(true); setTicket(false); setText(""); setMsgs((m) => [...m, { role: "assistant", content: "Sent! A person will reply within 1 business day." }]); }
-    else setMsgs((m) => [...m, { role: "assistant", content: "That didn't send. Please email success@populaceatelier.com." }]);
+      body: JSON.stringify({ ticket: true, contact, message: text, page: location.pathname, messages: msgs }) }).catch(() => null);
+    const j = r ? await r.json().catch(() => ({})) : {};
+    if (r?.ok) { setSent(true); setTicket(false); setText(""); setMsgs((m) => [...m, { role: "assistant", content: "Sent! A person will reply within 1 business day. You can keep asking me questions here." }]); }
+    else setMsgs((m) => [...m, { role: "assistant", content: (j.error || "That didn't send.") + " You can also email success@populaceatelier.com." }]);
   }
 
   return (
@@ -49,7 +49,8 @@ export default function HelpChat() {
                 <p className="small">A person will reply within 1 business day.</p>
                 <input value={contact} onChange={(e) => setContact(e.target.value)} placeholder="Your email or phone" />
                 <textarea value={text} onChange={(e) => setText(e.target.value)} placeholder="What do you need help with?" rows={3} />
-                <button className="btn" onClick={sendTicket}>Send to a person</button>
+                <button className="btn" disabled={contact.trim().length < 5 || text.trim().length < 3} onClick={sendTicket}>Send to a person</button>
+                <button className="hc-back" onClick={() => setTicket(false)}>← Back to chat</button>
               </div>
             )}
             <div ref={end} />
@@ -60,7 +61,7 @@ export default function HelpChat() {
               <button className="btn" disabled={busy}>Send</button>
             </form>
           )}
-          {!ticket && !sent && <button className="hc-human" onClick={() => setTicket(true)}>Talk to a person</button>}
+          {!ticket && !sent && <button className="hc-human" onClick={() => { setTicket(true); setText([...msgs].reverse().find((m) => m.role === "user")?.content || ""); }}>Talk to a person</button>}
         </div>
       )}
     </>
