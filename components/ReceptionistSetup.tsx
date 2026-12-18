@@ -149,10 +149,11 @@ export default function ReceptionistSetup({ session, mode, onDone }: { session: 
               <b>{calConnected ? "✅ Calendar connected" : "Connect your calendar (about 10 min)"}</b>
               {!calConnected && <p className="small">So bookings land straight in your {c.calendar === "outlook" ? "Outlook" : "Google"} calendar and never double-book. Stuck? Tap Help and we&apos;ll do it with you.</p>}
               <ol className="ob-ol">
-                <li>Go to <a href="https://app.cal.com/signup" target="_blank" rel="noreferrer">cal.com</a> and sign up free with your {c.calendar === "outlook" ? "Microsoft" : "Google"} account. Allow it to see your calendar.</li>
-                <li>Create an event type, like &quot;{c.services[0]?.name || "Appointment"}, 30 min&quot;, and set your hours under Availability.</li>
-                <li>Open that event type. The number in the address bar is its <b>event ID</b>.</li>
-                <li>Go to <b>Settings → Developer → API keys → New</b>, then copy the key (it starts with <code>cal_live_</code>).</li>
+                <li>Go to <a href="https://app.cal.com/signup" target="_blank" rel="noreferrer">cal.com</a> and sign up free with <b>Continue with {c.calendar === "outlook" ? "Microsoft" : "Google"}</b>. Allow it to see your calendar.</li>
+                <li>Left menu <b>Availability</b>: set your opening hours and Save.</li>
+                <li>Left menu <b>Events → + New</b>: name it &quot;{c.services[0]?.name || "Appointment"}&quot;, pick the length, Continue, Save.</li>
+                <li>Still on that event, copy the <b>number at the end of the address bar</b>. That&apos;s your event ID.</li>
+                <li><b>Settings → Developer → API keys → + New</b>, set it to never expire, and copy the key (starts with <code>cal_live_</code>).</li>
               </ol>
               <div className="rs-two">
                 <label className="rs-field">Cal.com API key<input type="password" autoComplete="off" value={cal.apiKey} placeholder={calConnected ? "Saved (paste a new one to replace)" : "cal_live_…"} onChange={(e) => setCal({ ...cal, apiKey: e.target.value })} /></label>
