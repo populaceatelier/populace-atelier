@@ -39,6 +39,7 @@ export default async function Admin({ searchParams }: { searchParams: { msg?: st
       {!(recs || []).length && <p className="small">No receptionist setups yet.</p>}
       {((recs || []) as Rec[]).map((raw) => {
         const r = { ...raw, config: withDefaults(raw.config) };
+        const live = !!(r.retell_agent_id || r.phone_number);
         let prompt = "";
         try { prompt = buildPrompt(r.config, !!r.google_email && ["appointments", "reservations"].includes(r.config.bookingType)); } catch (e) { prompt = "Couldn't build the prompt: " + String(e); }
         const u = used.get(r.session_id) || { min: 0, cost: 0 };
@@ -46,7 +47,8 @@ export default async function Admin({ searchParams }: { searchParams: { msg?: st
         return (
           <details key={r.session_id} className="card" style={{ margin: "10px 0" }}>
             <summary style={{ cursor: "pointer" }}>
-              <b>{r.config?.shopName || r.slug}</b> · {r.tier} {r.billing} · {r.status} · {r.phone_number || "no number yet"} ·{" "}
+              {!live && <input type="checkbox" name="sessions" value={r.session_id} form="bulk" aria-label="Select for delete" style={{ marginRight: 8 }} />}
+              <b>{r.config?.shopName || r.slug}</b> <span className="small">({new Date(r.updated_at).toLocaleString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })})</span> · {r.tier} {r.billing} · {r.status} · {r.phone_number || "no number yet"} ·{" "}
               <span style={{ color: pct >= 100 ? "#9C2F1F" : pct >= 80 ? "#8A6A1F" : "inherit" }}>{Math.round(u.min)} / {r.minutes_included} min ({pct}%)</span> · cost ${u.cost.toFixed(2)}
             </summary>
             <p className="small"><b>Greeting:</b> {r.config?.greeting}</p>
@@ -61,19 +63,30 @@ export default async function Admin({ searchParams }: { searchParams: { msg?: st
               {r.retell_agent_id && r.status !== "paused" && <form method="post" action="/api/admin/manage"><input type="hidden" name="session" value={r.session_id} /><input type="hidden" name="action" value="pause" /><button className="btn ghost">Pause</button></form>}
               {r.status === "paused" && <form method="post" action="/api/admin/manage"><input type="hidden" name="session" value={r.session_id} /><input type="hidden" name="action" value="resume" /><button className="btn ghost">Resume</button></form>}
             </div>
-            <details style={{ marginTop: 10 }}><summary className="small" style={{ color: "#9C2F1F" }}>Remove or delete…</summary>
+            <details style={{ marginTop: 10 }}><summary className="small" style={{ color: "#9C2F1F" }}>{live ? "Remove or delete…" : "Delete…"}</summary>
               <form method="post" action="/api/admin/manage" className="rs" style={{ marginTop: 8 }}>
                 <input type="hidden" name="session" value={r.session_id} />
-                <label className="small"><input type="radio" name="action" value="remove" defaultChecked /> Remove from Retell (deletes the agent and releases the number; keeps their answers so you can redo it)</label>
-                <label className="small"><input type="radio" name="action" value="delete" /> Delete everything (also deletes their setup answers)</label>
-                <label className="rs-field">Type DELETE to confirm<input name="confirm" autoComplete="off" /></label>
-                <button className="btn" style={{ background: "#9C2F1F" }}>Confirm</button>
+                {live ? (<>
+                  <label className="small"><input type="radio" name="action" value="remove" defaultChecked /> Remove from Retell only (deletes the agent and number, keeps their answers)</label>
+                  <label className="small"><input type="radio" name="action" value="delete" /> Delete everything (this setup disappears from the list)</label>
+                </>) : (<><input type="hidden" name="action" value="delete" /><p className="small">Deletes this setup from the list, with its bookings and time off.</p></>)}
+                <label className="rs-field">Type DELETE to confirm<input name="confirm" autoComplete="off" placeholder="DELETE" /></label>
+                <button className="btn" style={{ background: "#9C2F1F" }}>{live ? "Confirm" : "Delete this setup"}</button>
               </form>
             </details>
             <details style={{ marginTop: 10 }}><summary className="small">Prompt preview</summary><pre style={{ whiteSpace: "pre-wrap", fontSize: 13 }}>{prompt}</pre></details>
           </details>
         );
       })}
+
+      {(recs || []).length > 0 && (
+        <form id="bulk" method="post" action="/api/admin/manage" className="card" style={{ margin: "14px 0", display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+          <input type="hidden" name="action" value="bulk-delete" />
+          <span className="small">Tick setups above (not live ones), then type DELETE:</span>
+          <input name="confirm" autoComplete="off" placeholder="DELETE" style={{ maxWidth: 120 }} />
+          <button className="btn" style={{ background: "#9C2F1F" }}>Delete selected</button>
+        </form>
+      )}
 
       <h2 style={{ marginTop: 40 }}>Open help tickets</h2>
       {!(tickets || []).length && <p className="small">None.</p>}
