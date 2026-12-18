@@ -11,6 +11,10 @@ Billing changes and card updates: through the billing link in the receipt email,
 Human help: success@populaceatelier.com, reply within 1 business day.`;
 
 const FAQ: { k: string[]; a: string }[] = [
+  { k: ["check info", "check my info", "check the info", "info", "information", "my details", "is it right", "correct"], a: "Open step 2, 'Check your info', on your setup page. It shows your services, prices, hours, phone and address. If it's all right, tap 'Looks right'. If not, tap 'Something's wrong, fix it', change it and Save. Your site updates right away." },
+  { k: ["hours", "open time", "closing"], a: "To change your hours, go to step 2 on your setup page, tap 'Something's wrong, fix it', edit Hours and Save." },
+  { k: ["booking", "bookings", "appointment", "alerts", "notification"], a: "In step 3 of your setup page, choose email or text and enter where booking requests should go, then Save." },
+  { k: ["setup", "set up", "get started", "next step", "what do i do", "how does this work", "steps"], a: "Your setup page has 5 steps: 1) see your site, 2) check your info, 3) choose where bookings go, 4) pick your web address, 5) add the site to Google. About 10 minutes total." },
   { k: ["wrong", "incorrect", "not right", "fix", "should be", "mistake"], a: "You can fix that yourself for free: in step 2 of your setup page, tap \"Something's wrong, fix it\", change the price or info, and Save. Your site updates right away. If you're not on that page, tap 'Talk to a person' and tell us what to fix." },
   { k: ["cancel", "stop", "quit"], a: "You can cancel any time. Your site stays live until the end of the period you paid for, then it's paused for 30 days. One-time owners can download their site. Monthly customers can buy their site out for $249." },
   { k: ["refund", "money back"], a: "If something we built doesn't work and we can't fix it within 7 days of you telling us, we refund that charge. Please report problems within 30 days." },
@@ -23,8 +27,27 @@ const FAQ: { k: string[]; a: string }[] = [
   { k: ["card", "billing", "payment", "invoice", "receipt"], a: "Use the billing link in your receipt email to update your card or see invoices. Or tap 'Talk to a person' and we'll help." },
 ];
 
+// Turns slang and typos into plain words before matching.
+const SLANG: [RegExp, string][] = [
+  [/\bu\b/g, "you"], [/\bur\b/g, "your"], [/\br\b/g, "are"], [/\bwat\b|\bwut\b|\bwhat's\b/g, "what"], [/\bhw\b/g, "how"],
+  [/\bpls\b|\bplz\b/g, "please"], [/\bidk\b/g, "i don't know"], [/\bwebsite\b|\bweb site\b|\bpage\b/g, "site"],
+  [/\bprize\b|\bpricing\b|\bcharge\b|\bpay\b/g, "price"], [/\bwanna\b/g, "want to"], [/\bgonna\b/g, "going to"],
+  [/\bmoney back\b/g, "refund"], [/\bnum\b|\bnumber\b/g, "phone"], [/\bhrs\b/g, "hours"], [/\bfone\b/g, "phone"],
+];
+const clean = (q: string) => SLANG.reduce((s, [r, w]) => s.replace(r, w), " " + q.toLowerCase().replace(/[^a-z0-9$'\s.]/g, " ") + " ");
+
+const SMALL: { k: RegExp; a: string }[] = [
+  { k: /^\s*(hi|hey|hello|yo|sup|wassup|whats up|hola|good (morning|afternoon|evening)|hiya)\b/, a: "Hey! 👋 What can I help with? Seeing your site, fixing your info, prices, your domain, Google, or billing?" },
+  { k: /\b(thanks|thank you|thx|ty|appreciate)\b/, a: "Anytime! Anything else you need?" },
+  { k: /^\s*(bruh|bro|lol|lmao|ok|okay|k|hm+|huh|what|\?+)\s*$/, a: "Haha, no worries. Tell me what you're stuck on and I'll help. Or tap a topic: seeing your site, fixing prices or hours, your web address, Google, or billing." },
+  { k: /\b(who are you|are you (a )?(bot|real|human|ai)|what are you)\b/, a: "I'm the Populace Atelier help assistant, an AI. I can answer most setup and billing questions. For anything I can't do, tap 'Talk to a person'." },
+  { k: /\b(what is this|what do you (guys )?do|what is populace)\b/, a: "Populace Atelier builds websites for local businesses from their own Google photos and reviews, plus an AI receptionist that answers calls and books appointments." },
+];
+
 export function faqAnswer(q: string): string | null {
-  const s = q.toLowerCase();
+  const raw = q.toLowerCase();
+  for (const m of SMALL) if (m.k.test(raw)) return m.a;
+  const s = clean(q);
   let best: { a: string; n: number } | null = null;
   for (const f of FAQ) {
     const n = f.k.filter((k) => s.includes(k)).length;
