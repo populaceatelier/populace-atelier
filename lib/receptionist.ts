@@ -53,7 +53,7 @@ export function zoneFor(address: string) {
 // What we already know about the shop from its proposal (and any fixes the owner made).
 export function fromBusiness(b: { name: string; trade: string; address: string; hours: string; phone: string; services: { name: string; price: string }[] }) {
   const t = (b.trade || "").toLowerCase();
-  const isFood = /restaurant|cafe|café|pizza|bar|grill|diner|bakery|food|kitchen|taco|sushi/.test(t);
+  const isFood = /\b(restaurant|cafe|café|pizza|pizzeria|bar|pub|grill|diner|bakery|food|kitchen|taco|taqueria|sushi|bistro|eatery)s?\b/.test(t);
   return {
     shopName: b.name, trade: b.trade, address: b.address, hours: b.hours,
     timezone: zoneFor(b.address) || "America/New_York",
