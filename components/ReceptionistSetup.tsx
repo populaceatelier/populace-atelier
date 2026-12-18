@@ -103,7 +103,7 @@ export default function ReceptionistSetup({ session, mode, onDone }: { session: 
             </select>
           </label>
           {c.bookingType === "appointments" && (
-            <div className="rs-field">Do customers book with a specific person?
+            <div className="rs-field">Do customers book with a specific person? <span className="small">(e.g. &quot;I want my cut with Marcus&quot;)</span>
               <div className="ob-row">
                 <label className={`ob-pick ${c.bookByPerson !== "no" ? "on" : ""}`}><input type="radio" checked={c.bookByPerson !== "no"} onChange={() => set("bookByPerson", "yes")} /> Yes, they pick who</label>
                 <label className={`ob-pick ${c.bookByPerson === "no" ? "on" : ""}`}><input type="radio" checked={c.bookByPerson === "no"} onChange={() => set("bookByPerson", "no")} /> No, whoever&apos;s free</label>
@@ -112,7 +112,7 @@ export default function ReceptionistSetup({ session, mode, onDone }: { session: 
           )}
           {c.bookingType === "appointments" && c.bookByPerson !== "no" && (
             <>
-              <p className="small">Schedules change a lot? Leave days empty or pick &quot;Schedule varies&quot;. Once your calendar is connected, it checks real openings anyway.</p>
+              <p className="rec-explain">List everyone customers can book with by name. Each gets their own calendar, so when a caller asks for someone, the receptionist only offers that person&apos;s open times, and if they have no preference, it offers whoever is free first. Schedules change a lot? Leave days empty or pick &quot;Schedule varies&quot;. Once your calendar is connected, it checks real openings anyway.</p>
               {c.staff.map((s, i) => (
                 <div className="rs-row" key={i}>
                   <input value={s.name} placeholder="Name" onChange={(e) => set("staff", c.staff.map((x, j) => j === i ? { ...x, name: e.target.value } : x))} />
