@@ -24,7 +24,7 @@ export const SAMPLE: Business = {
   mapsUrl: "https://maps.google.com/?q=Fade+Factory+Dallas",
 };
 
-function supabase() {
+export function supabase() {
   const url = process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!url || !key) return null;

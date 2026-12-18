@@ -26,3 +26,29 @@ create table if not exists unsubscribes (
   created_at timestamptz default now()
 );
 alter table unsubscribes enable row level security;
+
+-- Customer setup answers from the welcome page (safe to re-run this whole file).
+create table if not exists onboarding (
+  session_id    text primary key,   -- Stripe checkout session
+  slug          text,
+  design        text,
+  alert_method  text,               -- email or text
+  alert_contact text,
+  domain_choice text,               -- have, buy, free
+  domain_name   text,
+  steps_done    jsonb default '[]'::jsonb,
+  updated_at    timestamptz default now()
+);
+alter table onboarding enable row level security;
+
+-- Help requests that the AI couldn't solve.
+create table if not exists help_tickets (
+  id         bigint generated always as identity primary key,
+  contact    text,
+  message    text,
+  page       text,
+  chat       jsonb,
+  status     text default 'open',
+  created_at timestamptz default now()
+);
+alter table help_tickets enable row level security;

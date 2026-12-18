@@ -1,24 +1,19 @@
+import HelpChat from "@/components/HelpChat";
 import Stripe from "stripe";
-import Link from "next/link";
-import SitePreview from "@/components/SitePreview";
+import QRCode from "qrcode";
+import Onboarding from "@/components/Onboarding";
 import { getBusiness } from "@/lib/data";
 import { templateById } from "@/lib/templates";
 
 export const dynamic = "force-dynamic";
-
-const WEBSITE_STEPS = [
-  "Open your finished site on your phone and look it over. It's already built with your photos.",
-  "Check that your services, prices and hours are right. Anything wrong? Request a change.",
-  "Choose where booking requests go: your email or your phone.",
-  "Connect your domain (yourbusiness.com). We'll walk you through it.",
-  "Go live, then link the site to your Google Business Profile.",
-];
+export const metadata = { title: "Your setup · Populace Atelier", robots: { index: false } };
 
 export default async function Welcome({ searchParams }: { searchParams: { session_id?: string } }) {
   const key = process.env.STRIPE_SECRET_KEY;
   let slug = "", design = "", plan = "", receptionist = false;
-  if (key && searchParams.session_id) {
-    const s = await new Stripe(key).checkout.sessions.retrieve(searchParams.session_id).catch(() => null);
+  const session = searchParams.session_id || "";
+  if (key && session) {
+    const s = await new Stripe(key).checkout.sessions.retrieve(session).catch(() => null);
     if (s && s.payment_status !== "unpaid") {
       slug = s.metadata?.slug ?? ""; design = s.metadata?.design ?? ""; plan = s.metadata?.plan ?? "";
       receptionist = s.metadata?.receptionist === "yes";
@@ -34,22 +29,20 @@ export default async function Welcome({ searchParams }: { searchParams: { sessio
     );
   }
   const t = templateById(design);
+  const base = process.env.SITE_URL || "https://populaceatelier.com";
+  const siteUrl = `${base}/s/${biz.slug}?d=${t.id}`;
+  const qrSvg = await QRCode.toString(siteUrl, { type: "svg", margin: 1, width: 160, color: { dark: "#141210", light: "#FFFDF8" } });
   return (
     <main>
       <section className="band hero-band"><div className="wrap">
         <p className="eyebrow">You&apos;re in</p>
-        <h1>Unlocked: the {t.name} design for {biz.name}</h1>
-        <p className="lead">{plan === "monthly" ? "Monthly plan" : "One-time plan"}{receptionist ? " plus AI receptionist" : ""}. A receipt and this setup link are in your email.</p>
+        <h1>Welcome, {biz.name}. Let&apos;s get you live.</h1>
+        <p className="lead">{plan === "monthly" ? "Monthly plan" : "One-time plan"} · {t.name} design{receptionist ? " · AI receptionist" : ""}. Five quick steps, about 10 minutes.</p>
       </div></section>
-      <section className="band"><div className="wrap two">
-        <div className="phone"><SitePreview biz={biz} t={t} /></div>
-        <div>
-          <h2>Your setup</h2>
-          <ol className="steps">{WEBSITE_STEPS.map((s) => <li key={s}>{s}</li>)}</ol>
-          {receptionist && <p>Receptionist setup comes next: info sheet, hours, calendar, alerts, call forwarding and test calls.</p>}
-          <p className="small">Stuck? Email success@populaceatelier.com and a person will reply within 1 business day. <Link href="/terms">Terms</Link></p>
-        </div>
+      <section className="band"><div className="wrap">
+        <Onboarding biz={biz} design={t.id} designName={t.name} session={session} siteUrl={siteUrl} qrSvg={qrSvg} receptionist={receptionist} />
       </div></section>
+      <HelpChat />
     </main>
   );
 }

@@ -1,4 +1,5 @@
 "use client";
+import HelpChat from "@/components/HelpChat";
 import { useMemo, useState } from "react";
 import SitePreview from "./SitePreview";
 import { TEMPLATES } from "@/lib/templates";
@@ -126,6 +127,7 @@ export default function Proposal({ biz }: { biz: Business }) {
       <footer className="band foot">
         <div className="wrap small">Populace Atelier · success@populaceatelier.com · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></div>
       </footer>
+      <HelpChat />
     </main>
   );
 }
