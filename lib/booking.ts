@@ -37,6 +37,7 @@ export function matchStaff(c: RecConfig, name?: string) {
 }
 
 async function dayData(ctx: Ctx, date: string) {
+  if (ctx.sessionId === "demo") return { bookings: [] as Booking[], off: [] as { staff: string | null }[], gbusy: [] as { start: number; end: number }[], cap: Math.max(1, parseInt(ctx.c.capacity, 10) || 1) };
   const db = supabase(); if (!db) throw new Error("no db");
   const from = zonedToDate(date, "00:00", ctx.c.timezone), to = zonedToDate(addDays(date, 1), "00:00", ctx.c.timezone);
   const [{ data: bookings }, { data: off }] = await Promise.all([
@@ -133,3 +134,13 @@ export async function cancelBooking(ctx: Ctx, b: Booking) {
 }
 
 export const describe = (ctx: Ctx, b: { start_at: string; staff: string | null }) => { const p = localParts(new Date(b.start_at), ctx.c.timezone); return `${say(p.date, p.time)}${b.staff ? ` with ${b.staff}` : ""}`; };
+
+// The booking settings behind a website (most recently updated setup for that slug).
+export async function ctxForSlug(slug: string): Promise<Ctx | null> {
+  const db = supabase(); if (!db) return null;
+  const { data } = await db.from("receptionists").select("session_id,config,google_refresh,updated_at").eq("slug", slug).not("config", "is", null).order("updated_at", { ascending: false }).limit(1).maybeSingle();
+  if (!data?.config) return null;
+  const c = data.config as RecConfig;
+  if (c.onlineBooking === "no" || (c.bookingType !== "appointments" && c.bookingType !== "reservations")) return null;
+  return { sessionId: data.session_id, c, google: !!data.google_refresh };
+}

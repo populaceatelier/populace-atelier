@@ -19,7 +19,8 @@ function Days({ value, onChange }: { value: number[]; onChange: (v: number[]) =>
 }
 
 // mode "full": first-time setup (step 6). mode "live": the owner's update page.
-export default function ReceptionistSetup({ session, mode, onDone }: { session: string; mode: "full" | "live"; onDone?: () => void }) {
+export default function ReceptionistSetup({ session, mode, onDone }: { session: string; mode: "full" | "live" | "booking"; onDone?: () => void }) {
+  const rec = mode === "full";
   const [c, setC] = useState<RecConfig | null>(null);
   const [meta, setMeta] = useState<{ status: string; phone: string; tier: string; minutes: number; googleEmail: string } | null>(null);
   const [autofill, setAutofill] = useState<Partial<RecConfig> | null>(null);
@@ -27,6 +28,7 @@ export default function ReceptionistSetup({ session, mode, onDone }: { session: 
   const [msg, setMsg] = useState(""); const [err, setErr] = useState(""); const [busy, setBusy] = useState(false);
   const audio = useRef<HTMLAudioElement | null>(null);
   const [calNote, setCalNote] = useState("");
+  const [undo, setUndo] = useState<{ label: string; restore: () => void } | null>(null);
 
   useEffect(() => {
     const q = new URLSearchParams(location.search).get("calendar");
@@ -54,7 +56,7 @@ export default function ReceptionistSetup({ session, mode, onDone }: { session: 
     const r = await fetch("/api/receptionist", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ session, config: c }) }).catch(() => null);
     const j = r ? await r.json().catch(() => ({})) : {};
     setBusy(false);
-    if (r?.ok) { setMsg(j.note || (mode === "full" ? "Saved! We'll set up your receptionist and text you its number within 1 business day." : "Saved! Your receptionist uses this from its next call.")); onDone?.(); }
+    if (r?.ok) { setMsg(j.note || (mode === "booking" ? "Saved! Your Book online button is live once your calendar is connected." : mode === "full" ? "Saved! We'll set up your receptionist and text you its number within 1 business day." : "Saved! Your receptionist uses this from its next call.")); onDone?.(); }
     else setErr(j.error || "Couldn't save. Please try again.");
   }
 
@@ -89,15 +91,20 @@ export default function ReceptionistSetup({ session, mode, onDone }: { session: 
         </>
       )}
 
-      {mode === "full" && (
+      {(mode === "full" || mode === "booking") && (
         <>
+          {rec && <p className="rec-explain">This also powers the <b>Book online</b> button on your website, so phone and web bookings share one calendar.</p>}
           {autofill && (
             <div className="rs-auto">
-              <span><b>We filled this in from your shop&apos;s info.</b> Check it, pick a voice, and save.</span>
+              <span><b>We filled this in from your shop&apos;s info.</b> Check it{rec ? ", pick a voice," : ""} and save.</span>
               <button className="btn tiny ghost" onClick={() => { setC({ ...c, ...autofill, voiceId: c.voiceId, voiceLabel: c.voiceLabel }); setMsg("Filled in from your shop's info."); }}>↻ Fill in again</button>
             </div>
           )}
 
+          {mode === "booking" && (
+            <label className="rs-checks"><span><input type="checkbox" checked={c.onlineBooking !== "no"} onChange={(e) => set("onlineBooking", e.target.checked ? "yes" : "no")} /> Show a <b>Book online</b> button on my website</span></label>
+          )}
+          {rec && <>
           <h4>Voice</h4>
           <div className="rs-voices">
             {voices.map((v, i) => (
@@ -112,6 +119,7 @@ export default function ReceptionistSetup({ session, mode, onDone }: { session: 
 
           <h4>Greeting</h4>
           {Field("What it says when it picks up. Type your own if you like.", "greeting", "Thanks for calling…", true)}
+          </>}
 
           <h4>Your shop</h4>
           {Field("Shop name", "shopName")}
@@ -128,8 +136,8 @@ export default function ReceptionistSetup({ session, mode, onDone }: { session: 
             <select value={c.bookingType} onChange={(e) => set("bookingType", e.target.value)}>
               <option value="appointments">Appointments (barbers, salons, spas, repairs)</option>
               <option value="reservations">Table reservations (restaurants)</option>
-              <option value="orders">Takeout orders</option>
-              <option value="questions">Mostly questions and messages</option>
+              {rec && <option value="orders">Takeout orders</option>}
+              {rec && <option value="questions">Mostly questions and messages</option>}
             </select>
           </label>
           {c.bookingType === "appointments" && (
@@ -150,7 +158,7 @@ export default function ReceptionistSetup({ session, mode, onDone }: { session: 
                   <div className="rs-staff" key={i}>
                     <div className="rs-row">
                       <input value={s.name} placeholder="Name" onChange={(e) => upd({ name: e.target.value })} />
-                      <button className="ob-x" aria-label="Remove" onClick={() => set("staff", c.staff.filter((_, j) => j !== i))}>✕</button>
+                      <button className="ob-x" aria-label="Remove" onClick={() => { const prev = c.staff; set("staff", c.staff.filter((_, j) => j !== i)); setUndo({ label: `Removed ${s.name || "staff member"}`, restore: () => setC((cc) => cc && { ...cc, staff: prev }) }); }}>✕</button>
                     </div>
                     <Days value={sched.days} onChange={(v) => upd({ sched: { ...sched, days: v } })} />
                     <div className="rs-row">
@@ -177,12 +185,12 @@ export default function ReceptionistSetup({ session, mode, onDone }: { session: 
               <input value={s.name} placeholder="Service" onChange={(e) => set("services", c.services.map((x, j) => j === i ? { ...x, name: e.target.value } : x))} />
               <input className="rs-sm" value={s.price} placeholder="$ price" onChange={(e) => set("services", c.services.map((x, j) => j === i ? { ...x, price: e.target.value } : x))} />
               <input className="rs-sm" value={s.minutes} placeholder="min" inputMode="numeric" onChange={(e) => set("services", c.services.map((x, j) => j === i ? { ...x, minutes: e.target.value } : x))} />
-              <button className="ob-x" aria-label="Remove" onClick={() => set("services", c.services.filter((_, j) => j !== i))}>✕</button>
+              <button className="ob-x" aria-label="Remove" onClick={() => { const prev = c.services; set("services", c.services.filter((_, j) => j !== i)); setUndo({ label: `Removed ${s.name || "service"}`, restore: () => setC((cc) => cc && { ...cc, services: prev }) }); }}>✕</button>
             </div>
           ))}
           <button className="btn tiny ghost" onClick={() => set("services", [...c.services, { name: "", price: "", minutes: "" }])}>+ Add service</button>
 
-          <h4>Calendar and calls</h4>
+          <h4>{rec ? "Calendar and calls" : "Calendar"}</h4>
           <label className="rs-field">Where do you keep bookings?
             <select value={c.calendar} onChange={(e) => set("calendar", e.target.value)}>{CALENDARS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
           </label>
@@ -200,8 +208,9 @@ export default function ReceptionistSetup({ session, mode, onDone }: { session: 
           )}
           {c.calendar === "outlook" && books && <p className="rec-explain">Outlook connection is coming soon. Until then, your receptionist takes each booking and alerts you to add it.</p>}
           {["square", "booksy", "vagaro", "other"].includes(c.calendar) && books && (
-            <p className="rec-explain">Your receptionist takes each booking and sends you an instant alert to add it in {CALENDARS.find(([v]) => v === c.calendar)?.[1]}.</p>
+            <p className="rec-explain">{rec ? "Your receptionist takes each booking" : "Online booking needs Google Calendar for now. Until then, customers call to book. We"} {rec ? "and sends you an instant alert to add it in" : "can help you switch from"} {CALENDARS.find(([v]) => v === c.calendar)?.[1]}.</p>
           )}
+          {rec && <>
           <h4>When a caller wants a person</h4>
           <label className="rs-field">Transfer calls to
             <select value={c.transferMode || "desk"} onChange={(e) => set("transferMode", e.target.value)}>
@@ -235,11 +244,13 @@ export default function ReceptionistSetup({ session, mode, onDone }: { session: 
           </label>
           {Field("Area code for your receptionist's number", "areaCode", "e.g. 214")}
           {Field("Anything it should never say or do? (optional)", "neverSay", "e.g. Don't book kids' cuts on Saturdays", true)}
+          </>}
         </>
       )}
 
+      {undo && <div className="rs-undo"><span>{undo.label}</span><button className="btn tiny" onClick={() => { undo.restore(); setUndo(null); }}>Undo</button><button className="ob-x" aria-label="Dismiss" onClick={() => setUndo(null)}>✕</button></div>}
       <div className="ob-row">
-        <button className="btn" disabled={busy} onClick={save}>{busy ? "Saving…" : mode === "full" ? "Save and set up my receptionist ✓" : "Save updates ✓"}</button>
+        <button className="btn" disabled={busy} onClick={save}>{busy ? "Saving…" : mode === "full" ? "Save and set up my receptionist ✓" : mode === "booking" ? "Save online booking ✓" : "Save updates ✓"}</button>
       </div>
       {msg && <p className="ob-ok">{msg}</p>}
       {err && <p className="note">{err}</p>}

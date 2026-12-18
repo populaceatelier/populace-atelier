@@ -34,6 +34,7 @@ export type RecConfig = {
   transferOpenOnly: string;  // yes: only transfer during open hours
   askReason: string;         // yes: ask what it's about and handle it if possible
   carrier: string;           // for forwarding instructions
+  onlineBooking: string;     // yes: show the booking widget on their website
   bookByPerson: string;      // yes or no
   bookingType: string;       // appointments, reservations, orders, questions
 };
@@ -46,7 +47,7 @@ export const emptyConfig = (shopName = "", address = "", trade = ""): RecConfig 
   alertMethod: "text", alertContact: "", forwarding: "all", areaCode: "", promos: "", holidayHours: "", announcements: "", neverSay: "",
   bookByPerson: "yes", bookingType: "appointments",
   openDays: [2, 3, 4, 5, 6], openTime: "09:00", closeTime: "19:00", capacity: "1",
-  deskLine: "", transferMode: "desk", transferOpenOnly: "yes", askReason: "yes", carrier: "",
+  deskLine: "", transferMode: "desk", transferOpenOnly: "yes", askReason: "yes", carrier: "", onlineBooking: "yes",
 });
 
 // Guesses a US time zone from the state in an address ("…, Dallas, TX 75201").
@@ -81,7 +82,7 @@ const clean = (s: unknown, n = 300) => (typeof s === "string" ? s.replace(/[\u00
 // Accepts untrusted form input and returns a safe config.
 export function sanitize(input: Partial<RecConfig>, base: RecConfig): RecConfig {
   const c = { ...base };
-  for (const k of ["shopName","trade","address","timezone","greeting","voiceId","voiceLabel","hours","closed","walkIns","ownerCell","calendar","alertMethod","alertContact","forwarding","areaCode","promos","holidayHours","announcements","neverSay","bookByPerson","bookingType","deskLine","transferMode","transferOpenOnly","askReason","carrier"] as const) {
+  for (const k of ["shopName","trade","address","timezone","greeting","voiceId","voiceLabel","hours","closed","walkIns","ownerCell","calendar","alertMethod","alertContact","forwarding","areaCode","promos","holidayHours","announcements","neverSay","bookByPerson","bookingType","deskLine","transferMode","transferOpenOnly","askReason","carrier","onlineBooking"] as const) {
     if (k in input) (c as Record<string, unknown>)[k] = clean((input as Record<string, unknown>)[k], k === "greeting" || k === "promos" || k === "announcements" || k === "neverSay" ? 600 : 200);
   }
   const hhmm = (v: unknown, d: string) => (typeof v === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(v) ? v : d);
@@ -196,12 +197,14 @@ export function buildTools(c: RecConfig, booking?: { base: string; calendar: boo
   return tools;
 }
 
-// Confirms a Stripe checkout session paid for a receptionist, and returns its order details.
-export async function paidReceptionist(session: string) {
+// Confirms a paid Stripe checkout session (website and/or receptionist) and returns its order details.
+export async function paidOrder(session: string) {
   const key = process.env.STRIPE_SECRET_KEY;
   if (!key || !session) return null;
   const s = await new Stripe(key).checkout.sessions.retrieve(session).catch(() => null);
-  if (!s || s.payment_status === "unpaid" || s.metadata?.receptionist !== "yes") return null;
+  if (!s || s.payment_status === "unpaid" || !s.metadata?.slug) return null;
+  const receptionist = s.metadata?.receptionist === "yes";
   const tier = (s.metadata?.tier || "starter") as RecTier;
-  return { slug: s.metadata?.slug || "", tier, billing: s.metadata?.billing || "monthly", staff: Number(s.metadata?.staff || 3), minutes: REC_PLANS[tier]?.minutes ?? 450 };
+  return { slug: s.metadata.slug, receptionist, tier: receptionist ? tier : null, billing: receptionist ? s.metadata?.billing || "monthly" : null, staff: Number(s.metadata?.staff || 3), minutes: receptionist ? REC_PLANS[tier]?.minutes ?? 450 : 0 };
 }
+export async function paidReceptionist(session: string) { const o = await paidOrder(session); return o?.receptionist ? o : null; }

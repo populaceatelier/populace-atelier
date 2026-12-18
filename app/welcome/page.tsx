@@ -40,7 +40,7 @@ export default async function Welcome({ searchParams }: { searchParams: { sessio
       <section className="band hero-band"><div className="wrap">
         <p className="eyebrow">You&apos;re in</p>
         <h1>Welcome, {biz.name}. Let&apos;s get you live.</h1>
-        <p className="lead">{plan === "monthly" ? "Monthly plan" : "One-time plan"} · {t.name} design{receptionist ? ` · AI receptionist${tier ? " " + tier.charAt(0).toUpperCase() + tier.slice(1) : ""}${billing === "yearly" ? " (yearly)" : ""}` : ""}. {receptionist ? "Seven quick steps, about 20 minutes." : "Five quick steps, about 10 minutes."}</p>
+        <p className="lead">{plan === "monthly" ? "Monthly plan" : "One-time plan"} · {t.name} design{receptionist ? ` · AI receptionist${tier ? " " + tier.charAt(0).toUpperCase() + tier.slice(1) : ""}${billing === "yearly" ? " (yearly)" : ""}` : ""}. {receptionist ? "Seven quick steps, about 20 minutes." : "Six quick steps, about 15 minutes."}</p>
       </div></section>
       <section className="band"><div className="wrap">
         <Onboarding biz={biz} design={t.id} designName={t.name} session={session} siteUrl={siteUrl} qrSvg={qrSvg} receptionist={receptionist} />

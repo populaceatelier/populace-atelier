@@ -1,12 +1,12 @@
 import { NextResponse } from "next/server";
 import { supabase } from "@/lib/data";
-import { paidReceptionist, type RecConfig } from "@/lib/receptionist";
+import { paidOrder, type RecConfig } from "@/lib/receptionist";
 import { describe } from "@/lib/booking";
 import { zonedToDate, addDays } from "@/lib/tz";
 
 // Owner's "Who's off / Close the shop" and upcoming bookings.
 async function ctxFor(session: string) {
-  if (!(await paidReceptionist(session))) return null;
+  if (!(await paidOrder(session))) return null;
   const db = supabase(); if (!db) return null;
   const { data } = await db.from("receptionists").select("config,google_refresh").eq("session_id", session).maybeSingle();
   if (!data?.config) return null;

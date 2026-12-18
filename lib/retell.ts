@@ -27,3 +27,7 @@ export const createAgent = (b: Record<string, unknown>) => call<{ agent_id: stri
 export const updateAgent = (agentId: string, b: Record<string, unknown>) => call<{ agent_id: string }>("PATCH", `/update-agent/${encodeURIComponent(agentId)}`, b);
 export const buyNumber = (area_code: number, inbound_agent_id: string, nickname: string) =>
   call<{ phone_number: string }>("POST", "/create-phone-number", { area_code, inbound_agent_id, nickname });
+export const deleteAgent = (id: string) => call<unknown>("DELETE", `/delete-agent/${encodeURIComponent(id)}`);
+export const deleteLlm = (id: string) => call<unknown>("DELETE", `/delete-retell-llm/${encodeURIComponent(id)}`);
+export const deleteNumber = (n: string) => call<unknown>("DELETE", `/delete-phone-number/${encodeURIComponent(n)}`);
+export const setNumberAgent = (n: string, agentId: string | null) => call<unknown>("PATCH", `/update-phone-number/${encodeURIComponent(n)}`, { inbound_agent_id: agentId });

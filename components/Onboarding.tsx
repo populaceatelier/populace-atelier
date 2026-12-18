@@ -6,11 +6,11 @@ import ForwardingGuide from "./ForwardingGuide";
 
 type Props = { biz: Business; design: string; designName: string; session: string; siteUrl: string; qrSvg: string; receptionist: boolean };
 
-const ALL_STEPS = ["site", "info", "alerts", "domain", "google", "receptionist", "forwarding"] as const;
+const ALL_STEPS = ["site", "info", "alerts", "domain", "google", "receptionist", "forwarding", "booking"] as const;
 type Step = (typeof ALL_STEPS)[number];
 
 export default function Onboarding({ biz, design, designName, session, siteUrl, qrSvg, receptionist }: Props) {
-  const STEPS: readonly Step[] = receptionist ? ALL_STEPS : ALL_STEPS.slice(0, 5);
+  const STEPS: readonly Step[] = receptionist ? ALL_STEPS.slice(0, 7) : [...ALL_STEPS.slice(0, 5), "booking"];
   const key = "pa-onb-" + session;
   const [done, setDone] = useState<Step[]>([]);
   const [open, setOpen] = useState<Step>("site");
@@ -21,6 +21,7 @@ export default function Onboarding({ biz, design, designName, session, siteUrl, 
   const [msg, setMsg] = useState("");
   const [info, setInfo] = useState({ services: biz.services.map((x) => ({ ...x })), hours: biz.hours, phone: biz.phone, address: biz.address });
   const [editing, setEditing] = useState(false);
+  const [undoInfo, setUndoInfo] = useState<{ label: string; prev: { name: string; price: string }[] } | null>(null);
   const [infoMsg, setInfoMsg] = useState("");
   const [savingInfo, setSavingInfo] = useState(false);
   const [extra, setExtra] = useState("");
@@ -114,10 +115,11 @@ export default function Onboarding({ biz, design, designName, session, siteUrl, 
                 <div className="ob-erow" key={i}>
                   <input value={x.name} onChange={(e) => setSvc(i, "name", e.target.value)} placeholder="Service" aria-label="Service name" />
                   <input value={x.price} onChange={(e) => setSvc(i, "price", e.target.value)} placeholder="$0" aria-label="Price" className="ob-price" />
-                  <button className="ob-x" aria-label="Remove" onClick={() => setInfo((o) => ({ ...o, services: o.services.filter((_, j) => j !== i) }))}>✕</button>
+                  <button className="ob-x" aria-label="Remove" onClick={() => { const prev = info.services; setInfo((o) => ({ ...o, services: o.services.filter((_, j) => j !== i) })); setUndoInfo({ label: `Removed ${x.name || "service"}`, prev }); }}>✕</button>
                 </div>
               ))}
               <button className="btn tiny ghost" onClick={() => setInfo((o) => ({ ...o, services: [...o.services, { name: "", price: "" }] }))}>+ Add a service</button>
+              {undoInfo && <div className="rs-undo"><span>{undoInfo.label}</span><button className="btn tiny" onClick={() => { setInfo((o) => ({ ...o, services: undoInfo.prev })); setUndoInfo(null); }}>Undo</button></div>}
               <label>Hours<input value={info.hours} onChange={(e) => setInfo({ ...info, hours: e.target.value })} /></label>
               <label>Phone<input value={info.phone} onChange={(e) => setInfo({ ...info, phone: e.target.value })} inputMode="tel" /></label>
               <label>Address<input value={info.address} onChange={(e) => setInfo({ ...info, address: e.target.value })} /></label>
@@ -223,6 +225,13 @@ export default function Onboarding({ biz, design, designName, session, siteUrl, 
           <p>Pick its voice and tell it about your shop. About 5 minutes.</p>
           <ReceptionistSetup session={session} mode="full" onDone={() => save("receptionist")} />
           <p className="small">Later, update promotions, holiday hours and announcements any time at <a href={`/my-receptionist?session_id=${encodeURIComponent(session)}`}>My receptionist</a>. Bookmark it.</p>
+        </StepBox>
+      )}
+      {!receptionist && (
+        <StepBox open={open} done={done} onOpen={setOpen} id="booking" n={6} title="Turn on online booking">
+          <p>Let customers book on your website. It shows only your real open times and puts each booking in your Google Calendar.</p>
+          <ReceptionistSetup session={session} mode="booking" onDone={() => save("booking")} />
+          <button className="btn ghost" onClick={() => save("booking")}>Skip for now</button>
         </StepBox>
       )}
       {receptionist && (

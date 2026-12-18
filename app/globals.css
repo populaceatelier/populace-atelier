@@ -142,3 +142,19 @@ body:has(.live) .top{display:none}
 .rs-row input[type=time]{flex:0 0 130px}
 .warn-box{background:#FBF3DF;border:1px solid #E8C77A;border-radius:12px;padding:12px 14px;font-size:14px}
 .rs-checks{display:flex;flex-direction:column;gap:6px;font-size:14px}.rs-checks label{display:flex;gap:8px;align-items:center}.big-num{font-size:22px;letter-spacing:.02em}
+
+/* online booking widget */
+.site-btns{display:flex;gap:8px;flex-wrap:wrap}
+.bk{padding:26px 20px 34px;border-top:1px solid rgba(127,127,127,.25)}.bk-title{font-size:28px;margin:0 0 12px}
+.bk-demo{font-size:13px;opacity:.75;margin:0 0 10px}.bk-small{font-size:13px;opacity:.8;margin:4px 0}
+.bk-row,.bk-times{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.bk-chip{border:1px solid rgba(127,127,127,.45);background:transparent;color:inherit;border-radius:999px;padding:8px 12px;font:600 13px "Hanken Grotesk",sans-serif;cursor:pointer}
+.bk-days{display:flex;gap:8px;overflow-x:auto;padding:4px 0 8px;margin:10px 0}
+.bk-day{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:64px;border:1px solid rgba(127,127,127,.45);background:transparent;color:inherit;border-radius:12px;padding:8px;cursor:pointer;font:inherit;font-size:12px}
+.bk-day b{font-size:14px}
+.bk-form{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.bk-form input{padding:12px;border-radius:10px;border:1px solid rgba(127,127,127,.45);font:inherit;background:#fff;color:#111}
+.bk-go{border:0;border-radius:999px;padding:13px;font:700 15px "Hanken Grotesk",sans-serif;cursor:pointer}.bk-go:disabled{opacity:.5}
+.bk-party select{margin-left:8px;padding:8px;border-radius:8px}
+.bk-done{padding:16px;border-radius:12px;border:1px solid rgba(127,127,127,.35)}.bk-err{color:#c0392b;font-weight:600;font-size:14px}
+.rs-undo{position:sticky;bottom:12px;display:flex;gap:10px;align-items:center;justify-content:space-between;background:var(--ink);color:#fff;border-radius:12px;padding:10px 14px;font-size:14px;z-index:5}.rs-undo .btn{background:#fff;color:var(--ink)}.rs-undo .ob-x{color:#fff}

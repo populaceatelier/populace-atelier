@@ -54,6 +54,19 @@ export default async function Admin({ searchParams }: { searchParams: { msg?: st
               <label className="small"><input type="checkbox" name="buy" value="1" defaultChecked={!r.phone_number} disabled={!!r.phone_number} /> Buy their phone number ({r.config?.areaCode || "any"} area code, about $2/mo)</label>
               <button className="btn">{r.retell_agent_id ? "Update in Retell" : "Create in Retell"}</button>
             </form>
+            <div className="ob-row" style={{ marginTop: 10 }}>
+              {r.retell_agent_id && r.status !== "paused" && <form method="post" action="/api/admin/manage"><input type="hidden" name="session" value={r.session_id} /><input type="hidden" name="action" value="pause" /><button className="btn ghost">Pause</button></form>}
+              {r.status === "paused" && <form method="post" action="/api/admin/manage"><input type="hidden" name="session" value={r.session_id} /><input type="hidden" name="action" value="resume" /><button className="btn ghost">Resume</button></form>}
+            </div>
+            <details style={{ marginTop: 10 }}><summary className="small" style={{ color: "#9C2F1F" }}>Remove or delete…</summary>
+              <form method="post" action="/api/admin/manage" className="rs" style={{ marginTop: 8 }}>
+                <input type="hidden" name="session" value={r.session_id} />
+                <label className="small"><input type="radio" name="action" value="remove" defaultChecked /> Remove from Retell (deletes the agent and releases the number; keeps their answers so you can redo it)</label>
+                <label className="small"><input type="radio" name="action" value="delete" /> Delete everything (also deletes their setup answers)</label>
+                <label className="rs-field">Type DELETE to confirm<input name="confirm" autoComplete="off" /></label>
+                <button className="btn" style={{ background: "#9C2F1F" }}>Confirm</button>
+              </form>
+            </details>
             <details style={{ marginTop: 10 }}><summary className="small">Prompt preview</summary><pre style={{ whiteSpace: "pre-wrap", fontSize: 13 }}>{buildPrompt(r.config, !!r.google_email && ["appointments", "reservations"].includes(r.config?.bookingType))}</pre></details>
           </details>
         );

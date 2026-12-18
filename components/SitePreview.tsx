@@ -3,7 +3,7 @@ import type { Template } from "@/lib/templates";
 
 // A real, working mini website for one business in one template.
 // Call, map and booking buttons all work.
-export default function SitePreview({ biz, t }: { biz: Business; t: Template }) {
+export default function SitePreview({ biz, t, bookHref }: { biz: Business; t: Template; bookHref?: string }) {
   const photo = biz.photos[0];
   const tel = "tel:" + biz.phone.replace(/[^\d+]/g, "");
   const heroBg = photo
@@ -15,7 +15,10 @@ export default function SitePreview({ biz, t }: { biz: Business; t: Template }) 
         <div className="site-hero-text" style={{ color: photo || t.heroStyle === "photo-full" ? "#fff" : t.ink }}>
           <p className="site-name" style={{ fontFamily: t.font }}>{biz.name}</p>
           <p className="site-tag">{biz.tagline}</p>
-          <a className="site-btn" href={tel} style={{ background: t.accent, color: t.accentInk }}>Call to book</a>
+          <div className="site-btns">
+            {bookHref && <a className="site-btn" href={bookHref} style={{ background: t.accent, color: t.accentInk }}>Book online</a>}
+            <a className="site-btn" href={tel} style={bookHref ? { background: "transparent", color: "inherit", border: "1px solid currentColor" } : { background: t.accent, color: t.accentInk }}>{bookHref ? "Call us" : "Call to book"}</a>
+          </div>
         </div>
       </div>
       <ul className="site-services">
