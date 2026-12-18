@@ -22,6 +22,13 @@ export default function Onboarding({ biz, design, designName, session, siteUrl, 
   const [savingInfo, setSavingInfo] = useState(false);
   const [extra, setExtra] = useState("");
   const [extraSent, setExtraSent] = useState(false);
+  const [gState, setGState] = useState<"manage" | "noaccess" | "none" | "">("");
+  const [helpSent, setHelpSent] = useState(false);
+  async function askGoogleHelp() {
+    const r = await fetch("/api/help", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ticket: true, contact: alertContact || "see order " + session.slice(-8), message: `[Google listing help for ${biz.name}] Situation: ${gState || "unsure"}`, page: "/welcome" }) }).catch(() => null);
+    if (r?.ok) setHelpSent(true);
+  }
 
   async function saveInfo() {
     setSavingInfo(true); setInfoMsg("");
@@ -60,8 +67,6 @@ export default function Onboarding({ biz, design, designName, session, siteUrl, 
     if (!r || !r.ok) setMsg("Saved on this device. We couldn't reach the server, so we'll confirm by email.");
   }
 
-  const change = (what: string) =>
-    `mailto:success@populaceatelier.com?subject=${encodeURIComponent(`Change request: ${biz.name}`)}&body=${encodeURIComponent(`Business: ${biz.name}\nSite: ${siteUrl}\n\nWhat should change (${what}):\n`)}`;
 
 
   return (
@@ -159,16 +164,50 @@ export default function Onboarding({ biz, design, designName, session, siteUrl, 
       </StepBox>
 
       <StepBox open={open} done={done} onOpen={setOpen} id="google" n={5} title="Add your site to Google">
-        <p>This puts a <b>Website</b> button on your Google listing. It takes about 2 minutes.</p>
-        <ol className="ob-ol">
-          <li>Open <a href="https://business.google.com/" target="_blank" rel="noreferrer">business.google.com</a> and sign in with the Google account that manages your shop.</li>
-          <li>Or search <b>{biz.name}</b> on Google while signed in. Your listing shows an edit panel.</li>
-          <li>Tap <b>Edit profile</b>, then <b>Contact</b>.</li>
-          <li>In <b>Website</b>, paste: <code>{siteUrl}</code> <button className="btn tiny ghost" onClick={() => navigator.clipboard?.writeText(siteUrl)}>Copy</button></li>
-          <li>Tap <b>Save</b>. Google can take a few days to show it.</li>
-        </ol>
-        <p className="small">Don&apos;t manage your Google listing, or can&apos;t get in? <a href={change("help with Google listing")}>Email us</a> and we&apos;ll walk you through it.</p>
-        <button className="btn" onClick={() => save("google")}>Done ✓</button>
+        <p>This puts a <b>Website</b> button on your Google listing, so people who find you on Google Maps can tap straight to your site. Which fits you?</p>
+        <label className={`ob-pick wide ${gState === "manage" ? "on" : ""}`}><input type="radio" checked={gState === "manage"} onChange={() => setGState("manage")} />
+          <span><b>I can sign in to my Google listing.</b></span></label>
+        <label className={`ob-pick wide ${gState === "noaccess" ? "on" : ""}`}><input type="radio" checked={gState === "noaccess"} onChange={() => setGState("noaccess")} />
+          <span><b>My shop is on Google, but I&apos;ve never signed in to it</b> (or someone else set it up).</span></label>
+        <label className={`ob-pick wide ${gState === "none" ? "on" : ""}`}><input type="radio" checked={gState === "none"} onChange={() => setGState("none")} />
+          <span><b>I don&apos;t have a Google account</b>, or my shop isn&apos;t on Google.</span></label>
+
+        {gState === "manage" && (
+          <ol className="ob-ol">
+            <li>Open <a href="https://business.google.com/" target="_blank" rel="noreferrer">business.google.com</a> and sign in with the Google account that manages your shop.</li>
+            <li>Or search <b>{biz.name}</b> on Google while signed in. Your listing shows an edit panel.</li>
+            <li>Tap <b>Edit profile</b>, then <b>Contact</b>.</li>
+            <li>In <b>Website</b>, paste: <code>{siteUrl}</code> <button className="btn tiny ghost" onClick={() => navigator.clipboard?.writeText(siteUrl)}>Copy</button></li>
+            <li>Tap <b>Save</b>. Google can take a few days to show it.</li>
+          </ol>
+        )}
+        {gState === "noaccess" && (
+          <ol className="ob-ol">
+            <li>Sign in to Google (or <a href="https://accounts.google.com/signup" target="_blank" rel="noreferrer">make a free Google account</a> first, about 2 minutes).</li>
+            <li>Open <a href={`https://www.google.com/maps/search/${encodeURIComponent(biz.name + " " + biz.address)}`} target="_blank" rel="noreferrer">your shop on Google Maps</a>.</li>
+            <li>Tap <b>Own this business?</b> or <b>Claim this business</b> on your listing.</li>
+            <li>Follow Google&apos;s steps to prove it&apos;s yours. It&apos;s usually a phone call, text, short video or postcard, and can take a few days.</li>
+            <li>Once you&apos;re in, add your site: <b>Edit profile → Contact → Website</b>, paste <code>{siteUrl}</code> <button className="btn tiny ghost" onClick={() => navigator.clipboard?.writeText(siteUrl)}>Copy</button>, and Save.</li>
+          </ol>
+        )}
+        {gState === "none" && (
+          <ol className="ob-ol">
+            <li><a href="https://accounts.google.com/signup" target="_blank" rel="noreferrer">Make a free Google account</a>. Use an email you&apos;ll keep for the business.</li>
+            <li>Go to <a href="https://business.google.com/create" target="_blank" rel="noreferrer">business.google.com/create</a> and add <b>{biz.name}</b>. If Google finds your shop already listed, choose it and claim it.</li>
+            <li>Enter your address, phone and category, and paste your website: <code>{siteUrl}</code> <button className="btn tiny ghost" onClick={() => navigator.clipboard?.writeText(siteUrl)}>Copy</button></li>
+            <li>Verify it&apos;s your business. Google may call, text, ask for a short video or mail a postcard. It can take a few days.</li>
+          </ol>
+        )}
+
+        <div className="ob-more">
+          <p className="small"><b>Want us to help?</b> We&apos;ll walk you through it by phone or email, free.</p>
+          {helpSent ? <p className="ob-ok">Got it! We&apos;ll reach out within 1 business day.</p> :
+            <button className="btn ghost" onClick={askGoogleHelp}>Help me with Google</button>}
+        </div>
+        <div className="ob-row">
+          <button className="btn" disabled={!gState} onClick={() => save("google")}>{gState === "manage" ? "Done ✓" : "I'll finish this on Google ✓"}</button>
+          <button className="btn ghost" onClick={() => save("google")}>Skip for now</button>
+        </div>
       </StepBox>
 
       {done.length === STEPS.length && (
@@ -184,7 +223,7 @@ export default function Onboarding({ biz, design, designName, session, siteUrl, 
       )}
 
       <p className="small ob-save">Bookmark this page to come back to your setup. The link is also in your receipt email.
-        Stuck? Email <a href="mailto:success@populaceatelier.com">success@populaceatelier.com</a> and a person replies within 1 business day.</p>
+        Stuck? Tap <b>Help</b> in the corner, or email success@populaceatelier.com. A person replies within 1 business day.</p>
     </div>
   );
 }
