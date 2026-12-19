@@ -4,7 +4,7 @@ import CustomerSite from "@/components/CustomerSite";
 import HoverNav from "@/components/HoverNav";
 import { getBusiness, supabase } from "@/lib/data";
 import { isSample } from "@/lib/samples";
-import { templateById } from "@/lib/templates";
+import { templateById, designOrder } from "@/lib/templates";
 
 // The customer's live website: /s/<slug>?d=<design>
 export const dynamic = "force-dynamic";
@@ -21,7 +21,7 @@ export async function generateMetadata({ params }: { params: { slug: string } })
 export default async function LiveSite({ params, searchParams }: { params: { slug: string }; searchParams: { d?: string } }) {
   const biz = await getBusiness(params.slug);
   if (!biz) notFound();
-  const t = templateById(searchParams.d || "classic");
+  const t = templateById(searchParams.d || designOrder(biz.trade)[0]);
   const items = [
     { href: "#top", label: "Home" },
     { href: "#services", label: "Services" },

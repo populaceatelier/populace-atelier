@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import DesignViewer from "./DesignViewer";
 import CallDemo from "./home/CallDemo";
 import { isSample } from "@/lib/samples";
-import { TEMPLATES } from "@/lib/templates";
+import { TEMPLATES, designOrder } from "@/lib/templates";
 import type { Business, PlanId } from "@/lib/types";
 import { REC_PLANS, EXTRA_STAFF, EXTRA_MINUTE, TIERS, SETUP_CALL_PRICE, tierFor, type RecTier, type RecBilling } from "@/lib/plans";
 
@@ -97,11 +97,11 @@ export default function Proposal({ biz }: { biz: Business }) {
           <h2>Your designs</h2>
           <p className="muted" style={{ marginTop: -8 }}>These are real, working websites. Scroll inside each one, switch to phone view, or open it full size.</p>
           <div className="rail dv-rail">
-            {TEMPLATES.map((t) => (
+            {designOrder(biz.trade).map((id) => TEMPLATES.find((x) => x.id === id)!).map((t, i) => (
               <div key={t.id} className={`slide ${pick === t.id ? "sel" : ""}`}>
                 <DesignViewer src={`/s/${biz.slug}?d=${t.id}`} name={biz.name} />
                 <div className="slide-row">
-                  <span><b>{t.name}</b> <span className="small">{t.mood}</span> <a className="small" href={`/s/${biz.slug}?d=${t.id}`} target="_blank" rel="noreferrer">Full size ↗</a></span>
+                  <span>{i === 0 && <span className="px-pick">★ Picked for you</span>} <b>{t.name}</b> <span className="small">{t.mood}</span> <a className="small" href={`/s/${biz.slug}?d=${t.id}`} target="_blank" rel="noreferrer">Full size ↗</a></span>
                   <button className={`btn ${pick === t.id ? "" : "ghost"}`} onClick={() => setPick(t.id)}>
                     {pick === t.id ? "Chosen" : "Choose this one"}
                   </button>

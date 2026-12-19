@@ -8,7 +8,7 @@ const FIELDS = ["places.id", "places.displayName", "places.formattedAddress", "p
 
 export const placesReady = () => !!process.env.GOOGLE_PLACES_API_KEY;
 
-type Place = {
+export type Place = {
   id: string; displayName?: { text: string }; formattedAddress?: string; nationalPhoneNumber?: string; rating?: number; userRatingCount?: number;
   regularOpeningHours?: { weekdayDescriptions?: string[] }; photos?: { name: string }[]; primaryTypeDisplayName?: { text: string }; googleMapsUri?: string;
   reviews?: { rating?: number; text?: { text?: string }; originalText?: { text?: string }; authorAttribution?: { displayName?: string; photoUri?: string } }[];
@@ -54,8 +54,21 @@ const slugify = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[^\w\s
 
 // Finds the business on Google and saves it as a proposal. Returns its slug, or null if not found.
 export async function buildFromGoogle(business: string, city: string, email: string): Promise<{ slug: string; name: string } | null> {
-  const db = supabase(); if (!db) return null;
   const p = await findPlace(business, city); if (!p?.displayName?.text) return null;
+  return buildFromPlace(p, city, email);
+}
+
+// Full details (photos, reviews, hours) for one business by its Google place id.
+export async function placeDetails(id: string): Promise<Place | null> {
+  const key = process.env.GOOGLE_PLACES_API_KEY; if (!key || !/^[\w-]+$/.test(id)) return null;
+  const r = await fetch(`https://places.googleapis.com/v1/places/${id}`, { headers: { "X-Goog-Api-Key": key, "X-Goog-FieldMask": FIELDS.replace(/places\./g, "") }, cache: "no-store" }).catch(() => null);
+  if (!r?.ok) { console.error("place details failed", r?.status); return null; }
+  return r.json().catch(() => null);
+}
+
+// Saves one Google business as a proposal (six designs). Reuses it if it's already built.
+export async function buildFromPlace(p: Place, city: string, email: string): Promise<{ slug: string; name: string } | null> {
+  const db = supabase(); if (!db || !p?.displayName?.text) return null;
   const name = p.displayName.text;
   const cityName = p.addressComponents?.find((c) => c.types.includes("locality"))?.longText || city.split(",")[0];
   const state = p.addressComponents?.find((c) => c.types.includes("administrative_area_level_1"))?.shortText || "";

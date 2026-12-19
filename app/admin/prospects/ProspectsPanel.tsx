@@ -1,0 +1,140 @@
+"use client";
+import { useEffect, useState } from "react";
+
+type Settings = { enabled: boolean; find_websites: boolean; find_receptionist: boolean; draft_emails: boolean; city: string; nearby: string[]; trades: string[]; per_run: number; last_run: string | null; last_report: Report | null };
+type Report = { searched: string[]; found: number; built: number; emails: number; drafts: number; skipped: number; note?: string };
+type Prospect = { id: string; name: string; trade: string; city: string; address: string; phone: string; website: string | null; rating: number | null; review_count: number | null; maps_url: string; kind: string; slug: string | null; email: string | null; status: string; created_at: string };
+type Draft = { id: string; prospect_id: string; channel: string; to_email: string | null; subject: string; body: string; status: string; created_at: string };
+type Data = { settings: Settings; prospects: Prospect[]; drafts: Draft[]; ready: { places: boolean; ai: boolean; address: boolean; tables: boolean } };
+
+const when = (d: string) => new Date(d).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+
+export default function ProspectsPanel() {
+  const [d, setD] = useState<Data | null>(null);
+  const [s, setS] = useState<Settings | null>(null);
+  const [tab, setTab] = useState<"drafts" | "website" | "receptionist">("drafts");
+  const [busy, setBusy] = useState(""); const [msg, setMsg] = useState("");
+  const [newCity, setNewCity] = useState(""); const [newTrade, setNewTrade] = useState("");
+
+  const load = async () => { const r = await fetch("/api/admin/prospects"); if (r.ok) { const j = await r.json(); setD(j); setS(j.settings); } };
+  useEffect(() => { load(); }, []);
+  const post = async (body: object) => { const r = await fetch("/api/admin/prospects", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }); return r.json().catch(() => ({})); };
+  const save = async (next: Settings) => { setS(next); setBusy("save"); const j = await post({ action: "save", settings: next }); setBusy(""); setMsg(j.error ? `Couldn't save: ${j.error}` : "Saved ✓"); setTimeout(() => setMsg(""), 2500); };
+  const run = async () => {
+    setBusy("run"); setMsg("Searching Google… this takes up to a minute.");
+    const r: Report = await post({ action: "run" }); setBusy("");
+    setMsg(r.note ? r.note : `Done: ${r.found} new businesses · ${r.built} got designs · ${r.emails} emails found · ${r.drafts} drafts written`); load();
+  };
+  if (!d || !s) return <p className="small">Loading…</p>;
+  const pById = Object.fromEntries(d.prospects.map((p) => [p.id, p]));
+  const drafts = d.drafts.filter((x) => x.status === "draft");
+  const web = d.prospects.filter((p) => p.kind === "website");
+  const recs = d.prospects.filter((p) => p.kind === "receptionist");
+
+  return (
+    <div className="px">
+      {(!d.ready.tables || !d.ready.places || !d.ready.address) && (
+        <div className="card warn-box" style={{ marginTop: 20 }}>
+          <b>Finish setup:</b>
+          <ul style={{ margin: "8px 0 0" }}>
+            {!d.ready.tables && <li>Run <code>supabase/migration-prospects.sql</code> in Supabase → SQL Editor.</li>}
+            {!d.ready.places && <li>Add <code>GOOGLE_PLACES_API_KEY</code> in Vercel.</li>}
+            {!d.ready.address && <li>Add <code>BUSINESS_ADDRESS</code> in Vercel (your mailing address; the law requires it in marketing emails).</li>}
+            {!d.ready.ai && <li>Optional: <code>ANTHROPIC_API_KEY</code> makes each email personal. Without it, drafts use a solid template.</li>}
+          </ul>
+        </div>
+      )}
+
+      <div className="px-power card">
+        <button className={`px-switch ${s.enabled ? "on" : ""}`} onClick={() => save({ ...s, enabled: !s.enabled })} aria-pressed={s.enabled}><span /></button>
+        <div style={{ flex: 1 }}>
+          <b style={{ fontSize: 20 }}>Prospecting is {s.enabled ? "ON" : "OFF"}</b>
+          <p className="small" style={{ margin: "4px 0 0" }}>{s.enabled ? "Runs by itself once a day. Press Run now any time for more." : "Switch on to run by itself once a day. Run now works either way."}
+            {s.last_run && <> · Last run {when(s.last_run)}{s.last_report ? `: ${s.last_report.found} found, ${s.last_report.drafts} drafts` : ""}</>}</p>
+        </div>
+        <button className="btn" onClick={run} disabled={!!busy}>{busy === "run" ? "Running…" : "Run now"}</button>
+      </div>
+      {msg && <p className="ob-ok" style={{ margin: "10px 0 0" }}>{msg}</p>}
+
+      <div className="px-grid">
+        <div className="card">
+          <h3 style={{ marginTop: 0 }}>Where</h3>
+          <label className="rs-field">Main city<input value={s.city} placeholder="San Antonio, TX" onChange={(e) => setS({ ...s, city: e.target.value })} onBlur={() => save(s)} /></label>
+          <p className="small" style={{ margin: "14px 0 6px" }}>Nearby cities</p>
+          <div className="px-chips">{s.nearby.map((c) => <span key={c} className="px-chip">{c}<button aria-label={`Remove ${c}`} onClick={() => save({ ...s, nearby: s.nearby.filter((x) => x !== c) })}>×</button></span>)}</div>
+          <form className="px-add" onSubmit={(e) => { e.preventDefault(); if (newCity.trim()) { save({ ...s, nearby: [...s.nearby, newCity.trim()] }); setNewCity(""); } }}>
+            <input value={newCity} onChange={(e) => setNewCity(e.target.value)} placeholder="New Braunfels, TX" /><button className="btn ghost">Add</button>
+          </form>
+        </div>
+        <div className="card">
+          <h3 style={{ marginTop: 0 }}>What to look for</h3>
+          <div className="px-chips">{s.trades.map((t) => <span key={t} className="px-chip">{t}<button aria-label={`Remove ${t}`} onClick={() => save({ ...s, trades: s.trades.filter((x) => x !== t) })}>×</button></span>)}</div>
+          <form className="px-add" onSubmit={(e) => { e.preventDefault(); if (newTrade.trim()) { save({ ...s, trades: [...s.trades, newTrade.trim()] }); setNewTrade(""); } }}>
+            <input value={newTrade} onChange={(e) => setNewTrade(e.target.value)} placeholder="lash studio" /><button className="btn ghost">Add</button>
+          </form>
+          <label className="rs-field" style={{ marginTop: 14 }}>New businesses per run (keeps Google costs low)<input type="number" min={1} max={40} value={s.per_run} onChange={(e) => setS({ ...s, per_run: Number(e.target.value) })} onBlur={() => save(s)} /></label>
+        </div>
+        <div className="card">
+          <h3 style={{ marginTop: 0 }}>Jobs</h3>
+          {([["find_websites", "Website finder", "No website → builds their six designs"], ["find_receptionist", "Receptionist finder", "Takes appointments → finds their email"], ["draft_emails", "Email drafter", "Writes a first email or call script for you to send"]] as const).map(([k, t, sub]) => (
+            <label key={k} className="px-job"><button type="button" className={`px-switch sm ${s[k] ? "on" : ""}`} onClick={() => save({ ...s, [k]: !s[k] })} aria-pressed={s[k]}><span /></button><span><b>{t}</b><br /><span className="small">{sub}</span></span></label>
+          ))}
+        </div>
+      </div>
+
+      <div className="px-tabs">
+        <button className={tab === "drafts" ? "on" : ""} onClick={() => setTab("drafts")}>Drafts to send <b>{drafts.length}</b></button>
+        <button className={tab === "website" ? "on" : ""} onClick={() => setTab("website")}>No website · designs built <b>{web.length}</b></button>
+        <button className={tab === "receptionist" ? "on" : ""} onClick={() => setTab("receptionist")}>Receptionist leads <b>{recs.length}</b></button>
+      </div>
+
+      {tab === "drafts" && (drafts.length ? drafts.map((x) => <DraftCard key={x.id} x={x} p={pById[x.prospect_id]} post={post} reload={load} />) : <p className="adm-empty">No drafts waiting. Press Run now to find businesses.</p>)}
+      {tab !== "drafts" && ((tab === "website" ? web : recs).length ? (
+        <div className="card" style={{ padding: 0, overflow: "hidden" }}>
+          {(tab === "website" ? web : recs).map((p) => (
+            <div key={p.id} className="px-row">
+              <div><b>{p.name}</b><br /><span className="small">{p.trade} · {p.city}{p.rating ? ` · ★ ${p.rating} (${p.review_count})` : ""}</span></div>
+              <div className="small">{p.phone && <a href={`tel:${p.phone.replace(/[^\d+]/g, "")}`}>{p.phone}</a>}{p.email && <><br />{p.email}</>}</div>
+              <div className="small">{p.slug ? <a href={`/p/${p.slug}`} target="_blank" rel="noreferrer">Their 6 designs ↗</a> : p.website ? <a href={p.website} target="_blank" rel="noreferrer">Their website ↗</a> : "—"}<br /><a href={p.maps_url} target="_blank" rel="noreferrer">Google ↗</a></div>
+              <div><span className={`px-st ${p.status}`}>{p.status}</span></div>
+              <div style={{ display: "flex", gap: 6 }}>
+                <button className="btn ghost tiny" onClick={async () => { await post({ action: "redraft", prospectId: p.id }); load(); setTab("drafts"); }}>Draft</button>
+                {p.status !== "skipped" && <button className="btn ghost tiny" onClick={async () => { await post({ action: "skip-prospect", prospectId: p.id }); load(); }}>Skip</button>}
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : <p className="adm-empty">Nothing here yet.</p>)}
+    </div>
+  );
+}
+
+function DraftCard({ x, p, post, reload }: { x: Draft; p?: Prospect; post: (b: object) => Promise<unknown>; reload: () => void }) {
+  const [to, setTo] = useState(x.to_email || ""); const [subject, setSubject] = useState(x.subject); const [body, setBody] = useState(x.body); const [copied, setCopied] = useState("");
+  const saveEdit = () => post({ action: "edit-draft", id: x.id, to, subject, body });
+  const copy = async (t: string, what: string) => { try { await navigator.clipboard.writeText(t); setCopied(what); setTimeout(() => setCopied(""), 1800); } catch { /* ignore */ } };
+  const mailto = `mailto:${encodeURIComponent(to)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  return (
+    <div className="card px-draft">
+      <div className="px-dhead">
+        <div><b style={{ fontSize: 18 }}>{p?.name || "Business"}</b> <span className={`px-kind ${p?.kind}`}>{p?.kind === "website" ? "No website" : "Receptionist"}</span><br />
+          <span className="small">{p?.trade} · {p?.city}{p?.rating ? ` · ★ ${p.rating}` : ""}{p?.slug && <> · <a href={`/p/${p.slug}`} target="_blank" rel="noreferrer">their designs ↗</a></>}</span></div>
+        <span className="small">{x.channel === "call" ? "📞 Call script (no email found)" : "✉️ Email"}</span>
+      </div>
+      {x.channel === "call" ? (
+        <p style={{ margin: "10px 0" }}>Call <a href={`tel:${(p?.phone || "").replace(/[^\d+]/g, "")}`}><b>{p?.phone || "no phone listed"}</b></a></p>
+      ) : (
+        <label className="rs-field">To<input value={to} onChange={(e) => setTo(e.target.value)} onBlur={saveEdit} /></label>
+      )}
+      <label className="rs-field">{x.channel === "call" ? "Title" : "Subject"}<input value={subject} onChange={(e) => setSubject(e.target.value)} onBlur={saveEdit} /></label>
+      <label className="rs-field">{x.channel === "call" ? "What to say" : "Email"}<textarea rows={9} value={body} onChange={(e) => setBody(e.target.value)} onBlur={saveEdit} /></label>
+      <div className="px-actions">
+        {x.channel !== "call" && <a className="btn" href={mailto} onClick={saveEdit}>Open in my email</a>}
+        <button className="btn ghost" onClick={() => copy(body, "body")}>{copied === "body" ? "Copied ✓" : "Copy text"}</button>
+        {x.channel !== "call" && <button className="btn ghost" onClick={() => copy(subject, "subject")}>{copied === "subject" ? "Copied ✓" : "Copy subject"}</button>}
+        <button className="btn ghost" onClick={async () => { await post({ action: "draft-status", id: x.id, status: "sent" }); reload(); }}>Mark {x.channel === "call" ? "called" : "sent"} ✓</button>
+        <button className="btn ghost" onClick={async () => { await post({ action: "draft-status", id: x.id, status: "skipped" }); reload(); }}>Skip</button>
+      </div>
+    </div>
+  );
+}

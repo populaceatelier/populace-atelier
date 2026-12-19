@@ -23,3 +23,23 @@ export const TEMPLATES: Template[] = [
 ];
 
 export const templateById = (id: string) => TEMPLATES.find((t) => t.id === id) ?? TEMPLATES[0];
+
+// Which styles suit which kind of business, best first. Used to order the six designs
+// on a proposal (the first one is shown as "Picked for you") and as the default on /s/<slug>.
+export function designOrder(trade: string): string[] {
+  const t = (trade || "").toLowerCase();
+  const pick =
+    /barber/.test(t) ? ["bold", "street", "classic"] :
+    /tattoo|piercing/.test(t) ? ["bold", "classic", "street"] :
+    /nail|lash|brow|wax|beauty|spa|massage|facial|esthetic/.test(t) ? ["calm", "clean", "vintage"] :
+    /salon|hair/.test(t) ? ["clean", "calm", "classic"] :
+    /restaurant|kitchen|grill|bistro|steak|wine|bar|lounge/.test(t) ? ["classic", "vintage", "street"] :
+    /cafe|coffee|bakery|dessert|pizza|taco|diner/.test(t) ? ["vintage", "calm", "bold"] :
+    /auto|car|mechanic|tire|detail|body shop|garage/.test(t) ? ["bold", "clean", "street"] :
+    /pet|groom|vet|dog/.test(t) ? ["vintage", "calm", "clean"] :
+    /dent|clinic|doctor|chiro|physio|medical|therapy/.test(t) ? ["clean", "calm", "street"] :
+    /law|account|insur|real estate|financ/.test(t) ? ["street", "clean", "classic"] :
+    /gym|fitness|yoga|pilates|boxing|martial/.test(t) ? ["bold", "calm", "clean"] :
+    ["clean", "vintage", "classic"];
+  return [...pick, ...TEMPLATES.map((x) => x.id).filter((id) => !pick.includes(id))];
+}
