@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { supabase } from "@/lib/data";
 import { adminAlert } from "@/lib/alerts";
 import { screen } from "@/lib/moderation";
+import { buildFromGoogle, placesReady } from "@/lib/places";
+import { siteUrl } from "@/lib/email";
 
 // "Choose plan" from the home page: a business asks for its free designs. Saved as a help ticket and an admin alert.
 const hits = new Map<string, number[]>();
@@ -21,9 +23,11 @@ export async function POST(req: Request) {
   if (f.business.length < 2 || f.city.length < 2) return NextResponse.json({ error: "Add your business name and city." }, { status: 400 });
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(f.email) && f.phone.replace(/\D/g, "").length < 10) return NextResponse.json({ error: "Add an email or a phone number so we can send your designs." }, { status: 400 });
   for (const v of [f.business, f.name, f.note]) if (v && !screen(v).ok) return NextResponse.json({ error: "Please remove anything offensive and try again." }, { status: 400 });
-  const msg = `New request for designs: ${f.business} (${f.city}). Plan: ${f.plan}. Contact: ${[f.name, f.phone, f.email].filter(Boolean).join(" · ")}${f.note ? `. Note: ${f.note}` : ""}`;
+  // Build their designs right now from Google, if the Places key is set.
+  const built = placesReady() ? await buildFromGoogle(f.business, f.city, f.email).catch(() => null) : null;
+  const msg = `${built ? "Designs built automatically for" : "New request for designs:"} ${f.business} (${f.city}). Plan: ${f.plan}. Contact: ${[f.name, f.phone, f.email].filter(Boolean).join(" · ")}${f.note ? `. Note: ${f.note}` : ""}${built ? `. Their designs: ${siteUrl()}/p/${built.slug}` : ""}`;
   const db = supabase();
   if (db) await db.from("help_tickets").insert({ contact: [f.email, f.phone].filter(Boolean).join(" · "), message: msg, page: "/start" });
   await adminAlert("new_lead", msg).catch(() => {});
-  return NextResponse.json({ ok: true });
+  return NextResponse.json({ ok: true, ...(built ? { url: `/p/${built.slug}`, name: built.name } : {}) });
 }

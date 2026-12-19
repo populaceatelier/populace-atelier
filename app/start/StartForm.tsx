@@ -5,14 +5,18 @@ const PLANS = [["website", "Website · $49/mo"], ["both", "Website + receptionis
 
 export default function StartForm({ plan }: { plan: string }) {
   const [f, setF] = useState({ business: "", city: "", name: "", phone: "", email: "", plan: PLANS.some((p) => p[0] === plan) ? plan : "", note: "", website: "" });
-  const [busy, setBusy] = useState(false); const [err, setErr] = useState(""); const [done, setDone] = useState(false);
+  const [busy, setBusy] = useState(false); const [err, setErr] = useState(""); const [done, setDone] = useState(false); const [ready, setReady] = useState<{ url: string; name: string } | null>(null);
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => setF({ ...f, [k]: e.target.value });
   async function send(e: React.FormEvent) {
     e.preventDefault(); setBusy(true); setErr("");
     const r = await fetch("/api/start", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(f) }).catch(() => null);
     const j = r ? await r.json().catch(() => ({})) : {}; setBusy(false);
-    if (r?.ok) setDone(true); else setErr(j.error || "Couldn't send. Please email success@populaceatelier.com.");
+    if (r?.ok && j.url) { setReady({ url: j.url, name: j.name }); setTimeout(() => { location.href = j.url; }, 1800); } else if (r?.ok) setDone(true); else setErr(j.error || "Couldn't send. Please email success@populaceatelier.com.");
   }
+  if (ready) return (
+    <div className="card st-done"><p className="hm-k">FOUND YOU ON GOOGLE ✓</p><h2>Your six designs for {ready.name} are ready.</h2><p>Opening them now…</p>
+      <p><a className="hm-btn grad glow" href={ready.url}>See my designs →</a></p></div>
+  );
   if (done) return (
     <div className="card"><h2>Got it ✓</h2><p>We&apos;re building your designs. You&apos;ll get a private link at the email or phone you gave us, usually within one business day.</p>
       <p>While you wait, <a href="/p/sample">see a full example</a> or <a href="/#puzzle">solve the puzzle for 10% off</a>.</p></div>
@@ -34,7 +38,7 @@ export default function StartForm({ plan }: { plan: string }) {
       <label className="rs-field">Anything we should know? (optional)<textarea rows={3} value={f.note} onChange={set("note")} placeholder="Your website now, the services you want shown, etc." /></label>
       <input value={f.website} onChange={set("website")} tabIndex={-1} autoComplete="off" aria-hidden="true" style={{ position: "absolute", left: -9999, width: 1, height: 1 }} />
       <p className="small">Email or phone, at least one. We only use it to send your designs. No spam, no sales calls.</p>
-      <button className="hm-btn grad glow" disabled={busy}>{busy ? "Sending…" : "Build my free designs"}</button>
+      <button className="hm-btn grad glow" disabled={busy}>{busy ? "Building your designs…" : "Build my free designs"}</button>
       {err && <p className="note">{err}</p>}
     </form>
   );

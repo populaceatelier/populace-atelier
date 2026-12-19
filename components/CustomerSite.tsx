@@ -3,14 +3,27 @@ import type { Template } from "@/lib/templates";
 import { isSample } from "@/lib/samples";
 import BookingWidget from "./BookingWidget";
 import SiteFx from "./SiteFx";
+import ReviewCarousel from "./ReviewCarousel";
 
 // A business's full website, in one of the six designs. Shown at /s/<slug>?d=<design>,
 // and inside the proposal previews (which load that same page in a frame).
 // Animations: hero words rise in, slow photo zoom, sections reveal on scroll (SiteFx), moving service strip, sliding reviews.
 const LAYOUT: Record<string, "full" | "split" | "editorial"> = { classic: "full", clean: "editorial", bold: "full", vintage: "split", street: "editorial", calm: "split" };
 
+// Extra effects, mixed differently per design so the six feel different.
+type Fx = { slideshow?: boolean; carousel?: boolean; thanks?: boolean; linkStrip?: boolean; photoStrip?: boolean };
+const FX: Record<string, Fx> = {
+  classic: { slideshow: true, carousel: true, thanks: true },
+  clean: { photoStrip: true, linkStrip: true },
+  bold: { slideshow: true, linkStrip: true, carousel: true },
+  vintage: { carousel: true, thanks: true, photoStrip: true },
+  street: { slideshow: true, thanks: true, linkStrip: true },
+  calm: { carousel: true, photoStrip: true },
+};
+
 export default function CustomerSite({ biz, t }: { biz: Business; t: Template }) {
   const layout = LAYOUT[t.id] || "full";
+  const fx = FX[t.id] || {};
   const photos = biz.photos.filter(Boolean);
   const hero = photos[0];
   const gallery = photos.slice(1, 9);
@@ -21,6 +34,7 @@ export default function CustomerSite({ biz, t }: { biz: Business; t: Template })
   const vars = { "--bg": t.bg, "--ink": t.ink, "--ac": t.accent === t.bg ? t.ink : t.accent, "--aci": t.accent === t.bg ? t.bg : t.accentInk, "--font": t.font } as React.CSSProperties;
   const stars = (n: number) => "★".repeat(Math.max(1, Math.min(5, Math.round(n || 5))));
   const trade = biz.trade.toLowerCase();
+  const links = [{ label: "Book online", href: "#book" }, { label: "Google reviews", href: biz.mapsUrl || "#reviews" }, { label: "Call us", href: tel }, { label: "Directions", href: biz.mapsUrl || "#visit" }];
   const kicker = /restaurant|cafe|kitchen|bar|grill/.test(trade) ? "On the menu" : "Services";
 
   return (
@@ -33,7 +47,9 @@ export default function CustomerSite({ biz, t }: { biz: Business; t: Template })
       </header>
 
       <section id="top" className="cs-hero">
-        {hero && <div className="cs-hero-img" aria-hidden="true"><div style={{ backgroundImage: `url(${hero})` }} /></div>}
+        {hero && <div className={`cs-hero-img ${fx.slideshow && photos.length >= 3 ? "show" : ""}`} aria-hidden="true">
+          {(fx.slideshow && photos.length >= 3 ? [...photos, ...photos].slice(0, 4) : [hero]).map((p, i, all) => <div key={i} style={{ backgroundImage: `url(${p})`, animationDelay: all.length > 1 ? `0s, ${i * 6 - 1}s` : undefined }} />)}
+        </div>}
         {!hero && <div className="cs-hero-glow" aria-hidden="true" />}
         <div className="cs-hero-in">
           {biz.rating ? <p className="cs-pill cs-up" style={{ animationDelay: ".05s" }}><span className="cs-stars">{stars(biz.rating)}</span> {biz.rating} on Google{biz.reviewCount ? ` · ${biz.reviewCount} reviews` : ""}</p> : null}
@@ -79,9 +95,12 @@ export default function CustomerSite({ biz, t }: { biz: Business; t: Template })
       {gallery.length > 0 && (
         <section id="gallery" className="cs-sec">
           <div className="cs-head" data-r><p className="cs-k">Gallery</p><h2>Take a look inside</h2></div>
+          {fx.photoStrip && gallery.length >= 3 ? (
+            <div className="cs-pstrip"><div>{[...gallery, ...gallery].map((p, i) => <img key={i} src={p} alt={i < gallery.length ? `${biz.name} photo ${i + 2}` : ""} aria-hidden={i >= gallery.length} loading="lazy" />)}</div></div>
+          ) : (
           <div className={`cs-gallery n${Math.min(gallery.length, 6)}`}>
             {gallery.slice(0, 6).map((p, i) => <figure key={p} data-r style={{ transitionDelay: `${i * 80}ms` }}><img src={p} alt={`${biz.name} photo ${i + 2}`} loading="lazy" /></figure>)}
-          </div>
+          </div>)}
         </section>
       )}
 
@@ -92,6 +111,7 @@ export default function CustomerSite({ biz, t }: { biz: Business; t: Template })
       {reviews.length > 0 && (
         <section id="reviews" className="cs-sec cs-revsec">
           <div className="cs-head" data-r><p className="cs-k">Reviews</p><h2>What customers say</h2>{sample && <p className="cs-note">Example reviews for this sample site.</p>}</div>
+          {fx.carousel ? <ReviewCarousel reviews={reviews} bg={gallery[2] || gallery[0] || hero} google={!sample} /> :
           <div className="cs-revs"><div style={{ animationDuration: `${Math.max(24, reviews.length * 8)}s` }}>
             {[...reviews, ...reviews].map((r, i) => (
               <figure key={i} className="cs-rev" aria-hidden={i >= reviews.length}>
@@ -100,7 +120,7 @@ export default function CustomerSite({ biz, t }: { biz: Business; t: Template })
                 <figcaption>{r.author}{sample ? "" : " · Google review"}</figcaption>
               </figure>
             ))}
-          </div></div>
+          </div></div>}
         </section>
       )}
 
@@ -115,7 +135,9 @@ export default function CustomerSite({ biz, t }: { biz: Business; t: Template })
         <div data-r>
           <p className="cs-k">Visit</p>
           <h2>Come see us</h2>
-          <p className="cs-big">{biz.hours}</p>
+          {biz.hours.includes(" · ") && biz.hours.split(" · ").length > 3
+            ? <ul className="cs-hours">{biz.hours.split(" · ").map((h) => { const [d, ...rest] = h.split(" "); return <li key={h}><b>{d}</b><span>{rest.join(" ")}</span></li>; })}</ul>
+            : <p className="cs-big">{biz.hours}</p>}
           <p><a href={biz.mapsUrl} target="_blank" rel="noreferrer">{biz.address}</a></p>
           <p><a href={tel}>{biz.phone}</a></p>
           <div className="cs-ctas"><a href="#book" className="cs-btn">Book online</a><a href={biz.mapsUrl} target="_blank" rel="noreferrer" className="cs-btn ghost">Directions</a></div>
@@ -124,6 +146,13 @@ export default function CustomerSite({ biz, t }: { biz: Business; t: Template })
           <iframe title={`Map to ${biz.name}`} loading="lazy" referrerPolicy="no-referrer-when-downgrade" src={`https://www.google.com/maps?q=${encodeURIComponent(biz.address)}&output=embed`} />
         </div>
       </section>
+
+      {fx.linkStrip && (
+        <div className="cs-links" aria-label="Quick links"><div>{[0, 1].map((k) => <span key={k} aria-hidden={k === 1}>
+          {links.map((l) => <a key={l.label + k} href={l.href} tabIndex={k ? -1 : undefined} {...(l.href.startsWith("http") ? { target: "_blank", rel: "noreferrer" } : {})}>{l.label}</a>)}
+        </span>)}</div></div>
+      )}
+      {fx.thanks && <div className="cs-thanks"><span aria-hidden="true" className="f1">✦</span><span aria-hidden="true" className="f2">❦</span><p>Thank you for visiting us!</p><span aria-hidden="true" className="f3">❦</span><span aria-hidden="true" className="f4">✦</span></div>}
 
       <footer className="cs-foot">
         <span className="cs-logo">{biz.name}</span>

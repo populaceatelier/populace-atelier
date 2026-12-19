@@ -13,7 +13,7 @@ export type Business = {
   tagline: string;
   services: Service[];
   photos: string[]; // image URLs from their Google listing or reviews
-  reviews: { author: string; text: string; stars: number }[];
+  reviews: { author: string; text: string; stars: number; photo?: string }[];
   mapsUrl: string;
 };
 
