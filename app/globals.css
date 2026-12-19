@@ -201,3 +201,8 @@ body:has(.live) .top{display:none}
 .pz-win h2{color:#F2E9DA}.pz-win .small{color:#CFC4B0}.pz-win .btn.ghost{color:#F2E9DA;border-color:#F2E9DA}
 .pz-code{font:inherit;font-size:40px;font-weight:800;letter-spacing:.12em;background:#D4AE62;color:#141210;border:0;border-radius:14px;padding:14px 28px;cursor:pointer}
 .pz-teaser{display:inline-flex;gap:8px;align-items:center;font-size:15px;color:var(--ink);text-decoration:none;border:1px dashed var(--brass);border-radius:999px;padding:8px 14px;background:#FFFDF8}
+.pz-band{background:#EFE6D3}
+.pz-wrap{max-width:760px}
+.pz-offer{display:flex;gap:22px;align-items:center}
+.pz-badge{flex:none;width:120px;height:120px;border-radius:50%;background:#141210;color:#D4AE62;display:grid;place-items:center;font-weight:800;font-size:24px;text-align:center;line-height:1;transform:rotate(-8deg);box-shadow:0 0 0 6px #D4AE62}
+@media (max-width:600px){.pz-offer{flex-direction:column;align-items:flex-start}.pz-badge{width:96px;height:96px;font-size:20px}}

@@ -196,7 +196,7 @@ export default function Proposal({ biz }: { biz: Business }) {
           {saved !== "saved" && <p className="small">Want to think it over? <button className="linkish" onClick={saveForLater}>Save these designs to your account</button> and come back anytime.</p>}
           {msg && <p className="note">{msg}</p>}
           <p className="small">Have a discount code? Enter it at checkout. Refunds: if it doesn&apos;t work and we can&apos;t fix it within 7 days. See our <a href="/terms">terms</a> and <a href="/disclaimer">disclaimer</a>.</p>
-          <p className="small">🧩 Want 10% off? <a href="/puzzle" target="_blank" rel="noreferrer">Solve our 3-riddle puzzle</a> for a code.</p>
+          <p className="small">🧩 <b>10% off any order:</b> <a href="/puzzle" target="_blank" rel="noreferrer">solve our 3-riddle puzzle</a> for a code.</p>
         </div>
       </section>
 

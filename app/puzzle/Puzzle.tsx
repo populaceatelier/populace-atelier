@@ -26,9 +26,9 @@ export default function Puzzle() {
   if (code) return (
     <div className="pz-win">
       <p className="eyebrow">You solved it 🎉</p>
-      <h2>Here&apos;s 10% off</h2>
+      <h2>10% off any order</h2>
       <button className="pz-code" onClick={() => { navigator.clipboard?.writeText(code).then(() => setCopied(true)).catch(() => {}); }}>{code}</button>
-      <p className="small">{copied ? "Copied! " : "Tap to copy. "}Enter it in the <b>Add promotion code</b> box at checkout for 10% off your first payment.</p>
+      <p className="small">{copied ? "Copied! " : "Tap to copy. "}At checkout, tap <b>Add promotion code</b> and enter it for 10% off your order, any plan, any price.</p>
       <p><a className="btn" href="/p/sample" style={{ background: "#D4AE62", color: "#141210" }}>See a sample</a> <a className="btn ghost" href="/features">What it does</a></p>
     </div>
   );
@@ -38,7 +38,7 @@ export default function Puzzle() {
       <div className="pz-steps">{RIDDLES.map((_, i) => <span key={i} className={i < step ? "done" : i === step ? "on" : ""}>{i < step ? "✓" : i + 1}</span>)}</div>
       <p className="eyebrow">Riddle {step + 1} of 3</p>
       <h2 className="pz-q">{RIDDLES[step].q}</h2>
-      <input value={answers[step]} onChange={(e) => { const a = [...answers]; a[step] = e.target.value; setAnswers(a); }} placeholder="Your answer" autoComplete="off" autoFocus maxLength={40} />
+      <input value={answers[step]} onChange={(e) => { const a = [...answers]; a[step] = e.target.value; setAnswers(a); }} placeholder="Your answer" autoComplete="off" maxLength={40} />
       <div className="ob-row">
         <button className="btn" disabled={busy || !answers[step].trim()}>{busy ? "Checking…" : "Check"}</button>
         <button type="button" className="btn ghost" onClick={() => setHint(true)}>Hint</button>
