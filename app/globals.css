@@ -404,3 +404,75 @@ body:has(.hm){background:#0A0908}
 .hm-revs-note{margin:-22px auto 28px;padding:0 48px;font-size:13px;color:#7A6F60}
 @media (max-width:760px){.hm-revs-note{padding:0 16px}}
 @media (prefers-reduced-motion:reduce){.site-revs{animation:none!important}.site-revs-view{overflow-x:auto}}
+/* photo hero with slow zoom, gallery fade-in */
+.site-hero{position:relative;overflow:hidden}
+.site-hero.has-photo{background:#000}
+.site-hero-img{position:absolute;inset:0;background-size:cover;background-position:center;animation:site-kb 18s ease-in-out infinite alternate}
+.site-hero-img::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.15),rgba(0,0,0,.68))}
+.site-hero-text{position:relative;z-index:1}
+@keyframes site-kb{from{transform:scale(1)}to{transform:scale(1.12) translate(-2%,-1%)}}
+.site-strip img{animation:sv-in .9s cubic-bezier(.2,.7,.2,1) both}.site-strip img:nth-child(2){animation-delay:.12s}.site-strip img:nth-child(3){animation-delay:.24s}
+@supports (animation-timeline:view()){.site-strip img{animation-timeline:view();animation-range:entry 0% entry 60%;animation-duration:auto}}
+@media (prefers-reduced-motion:reduce){.site-hero-img,.site-strip img{animation:none!important}}
+/* readable buttons/links on dark proposal header */
+.hero-band .btn.ghost{color:#F2E9DA;border-color:#CFC4B0}
+.hero-band a.small,.hero-band .small a,.hero-band .small{color:#E8DEC9}
+.hero-band a.small{font-size:15px;text-decoration:underline;text-underline-offset:3px}
+
+/* ===== Dec 19: every Populace page in the new home-page style ===== */
+body{font-family:Manrope,"Hanken Grotesk",system-ui,Arial,sans-serif}
+main h1,main h2,main h3{font-family:Manrope,Arial,sans-serif;font-weight:800;letter-spacing:-.03em}
+main h1{font-size:clamp(38px,6vw,72px);line-height:1.02}
+main h2{font-size:clamp(28px,3.6vw,44px);line-height:1.08}
+main h3{font-size:22px;letter-spacing:-.02em}
+/* header */
+.top{background:#0A0908;border-bottom:1px solid #1f1b16;position:sticky;top:0;z-index:50}
+.top .top-row{height:68px}
+.mark{font-family:Manrope,Arial,sans-serif;font-weight:800;font-size:21px;color:#F2E9DA;letter-spacing:-.01em}
+.mark i{font-family:"Cormorant Garamond",serif;font-size:25px;color:#D4AE62}
+.top .nav a{color:#CFC4B0}.top .nav a:hover{color:#F2E9DA}
+.top .nav a.btn{background:linear-gradient(135deg,#F3D592,#B8872F);color:#141210;font-weight:800}
+/* dark hero band with rising text and a gold-to-light headline */
+.hero-band{background:radial-gradient(ellipse at 75% 0%,#2a2116 0%,#0A0908 60%);padding:90px 0 120px}
+.hero-band h1{background:linear-gradient(180deg,#8a8175 0%,#F2E9DA 75%);-webkit-background-clip:text;background-clip:text;color:transparent;max-width:1000px}
+.hero-band .eyebrow{display:inline-flex;align-items:center;gap:10px;color:#D4AE62;border:1px solid #3A332B;border-radius:999px;padding:7px 14px;letter-spacing:.14em;font-weight:700}
+.hero-band .eyebrow::before{content:"";width:8px;height:8px;border-radius:50%;background:#D4AE62;animation:hm-ring 1.6s ease-out infinite}
+.hero-band .lead{color:#B9B0A0}
+.hero-band .wrap>*{animation:hm-rise .9s cubic-bezier(.2,.7,.2,1) both}
+.hero-band .wrap>*:nth-child(2){animation-delay:.1s}.hero-band .wrap>*:nth-child(3){animation-delay:.2s}.hero-band .wrap>*:nth-child(n+4){animation-delay:.3s}
+.hero-band .btn{background:linear-gradient(135deg,#F3D592,#B8872F);color:#141210;font-weight:800}
+/* sections stack over the hero like cards */
+.hero-band+.band,.hero-band+section{position:relative;margin-top:-40px;border-radius:40px 40px 0 0;background:var(--bg);box-shadow:0 -30px 60px rgba(0,0,0,.35)}
+.band{padding:80px 0}
+.band.alt{position:relative;background:#fff;border-radius:40px 40px 0 0;margin-top:-40px;border:0;box-shadow:0 -24px 50px rgba(0,0,0,.06)}
+/* buttons */
+.btn{padding:14px 26px;font-weight:700;transition:transform .25s,box-shadow .25s}
+.btn:not(:disabled):hover{transform:translateY(-2px);box-shadow:0 10px 30px rgba(20,18,16,.18)}
+.hero-band .btn:not(:disabled):hover{box-shadow:0 0 40px rgba(212,174,98,.55)}
+.btn.ghost{border-width:1.5px}
+/* cards lift on hover */
+.card,.plan,.addon{border-radius:24px;transition:transform .4s cubic-bezier(.2,.7,.2,1),box-shadow .4s,border-color .2s}
+@media (hover:hover){.feat .card:hover,.plan:hover,.hm-chip:hover{transform:translateY(-4px);box-shadow:0 20px 40px rgba(20,18,16,.10)}}
+.plan.on{border-color:#D4AE62;box-shadow:0 0 0 2px #D4AE62,0 18px 40px rgba(169,132,60,.18)}
+.plan b{font-family:Manrope,Arial,sans-serif;font-weight:800;letter-spacing:-.02em}
+.sum b,.big,.an-big{font-family:Manrope,Arial,sans-serif;font-weight:800;letter-spacing:-.02em}
+.phone{border-radius:34px;border-width:9px;box-shadow:0 24px 50px rgba(20,18,16,.18)}
+.slide{border-radius:40px;transition:transform .4s cubic-bezier(.2,.7,.2,1)}
+@media (hover:hover){.slide:hover{transform:translateY(-6px)}}
+.slide.sel{border-color:#D4AE62}
+/* timeline on How setup works */
+.tl{border-left:2px solid #E2D8C5}
+.tl li:before{background:#D4AE62;box-shadow:0 0 0 5px #F6EBD2}
+.tl b{font-size:20px;font-weight:800}
+.feat .ico{display:inline-grid;place-items:center;width:52px;height:52px;border-radius:16px;background:#141210;font-size:24px}
+/* sections fade up as you scroll */
+@supports (animation-timeline:view()){
+  main .band:not(.hero-band):not(.foot) .wrap>*,.tl li,.feat>.card{animation:sv-in linear both;animation-timeline:view();animation-range:entry 0% entry 35%}
+}
+/* footer */
+.foot{background:#0A0908;color:#8F877B;border-top:0;padding:36px 0}
+.foot.band{margin-top:0}.foot a{color:#CFC4B0}.foot .small{color:#8F877B}
+@media (max-width:760px){.hero-band{padding:56px 0 90px}.band{padding:56px 0}.hero-band+.band,.hero-band+section,.band.alt{border-radius:28px 28px 0 0;margin-top:-28px}}
+@media (prefers-reduced-motion:reduce){.hero-band .wrap>*,.tl li,.feat>.card,main .band .wrap>*{animation:none!important}}
+.hero-band .btn.ghost{background:transparent;color:#F2E9DA;border:1.5px solid #CFC4B0}
+.hero-band .btn.ghost:disabled{opacity:.85}

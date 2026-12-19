@@ -17,7 +17,8 @@ export default function SitePreview({ biz, t, bookHref, live, children }: { biz:
   const line = `1px solid ${t.ink}22`;
   return (
     <div className="site" style={{ background: t.bg, color: t.ink }}>
-      <div id={id("top")} className={`site-hero ${t.heroStyle}`} style={heroBg}>
+      <div id={id("top")} className={`site-hero ${t.heroStyle} ${photo ? "has-photo" : ""}`} style={photo ? undefined : heroBg}>
+        {photo && <div className="site-hero-img" aria-hidden="true" style={{ backgroundImage: `url(${photo})` }} />}
         <div className="site-hero-text sv-in" style={{ color: photo ? "#fff" : t.ink }}>
           {biz.rating ? <p className="site-rate">★ {biz.rating}{biz.reviewCount ? ` · ${biz.reviewCount} reviews` : ""}</p> : null}
           <p className="site-name" style={{ fontFamily: t.font }}>{biz.name}</p>
@@ -73,6 +74,7 @@ export default function SitePreview({ biz, t, bookHref, live, children }: { biz:
         <p><a href={biz.mapsUrl} target="_blank" rel="noreferrer" style={{ color: "inherit" }}>{biz.address}</a></p>
         <p><a href={tel} style={{ color: "inherit" }}>{biz.phone}</a></p>
         {fromGoogle && (biz.photos.length > 0 || reviews.length > 0) && <p className="site-credit">Photos and reviews from Google.</p>}
+        {!fromGoogle && biz.photos.length > 0 && <p className="site-credit">Example photos from Unsplash.</p>}
       </section>
     </div>
   );

@@ -2,7 +2,7 @@ import type { Business } from "./types";
 
 // Made-up example businesses, one per trade, so visitors can see a full proposal
 // (six designs + working online booking demo) for a business like theirs.
-// Slugs all start with "sample". Booking on these is a demo: nothing gets booked.
+// Example photos are free-to-use Unsplash photos (unsplash.com/license). Slugs all start with "sample". Booking on these is a demo: nothing gets booked.
 type Sample = Business & { demoStaff: { name: string; days: number[]; start: string; end: string }[]; minutes: Record<string, number> };
 
 const phone = process.env.NEXT_PUBLIC_DEMO_NUMBER || "(214) 555-0147";
@@ -13,7 +13,7 @@ export const SAMPLES: Record<string, Sample> = {
     slug: "sample", name: "Crown & Blade Barbers", trade: "Barbershop", city: "Dallas, TX", address: "123 Main St, Dallas, TX", phone,
     hours: "Tue–Sat 9am–7pm", rating: 4.9, reviewCount: 212, tagline: "Classic cuts. Sharp fades. No waiting.",
     services: [{ name: "Haircut", price: "$35" }, { name: "Skin fade", price: "$40" }, { name: "Beard trim", price: "$20" }, { name: "Cut + beard", price: "$50" }],
-    photos: [], mapsUrl: maps("Crown & Blade Barbers Dallas"),
+    photos: ["https://images.unsplash.com/photo-1503951914875-452162b0f3f1?auto=format&fit=crop&w=1200&q=70", "https://images.unsplash.com/photo-1585747860715-2ba37e788b70?auto=format&fit=crop&w=1200&q=70", "https://images.unsplash.com/photo-1621605815971-fbc98d665033?auto=format&fit=crop&w=1200&q=70", "https://images.unsplash.com/photo-1599351431202-1e0f0137899a?auto=format&fit=crop&w=1200&q=70"], mapsUrl: maps("Crown & Blade Barbers Dallas"),
     reviews: [
       { author: "Sample customer", text: "Best fade in town and they actually run on time.", stars: 5 },
       { author: "Sample customer", text: "Booked online at midnight, walked in the next day, done in 30 minutes.", stars: 5 },
@@ -26,7 +26,7 @@ export const SAMPLES: Record<string, Sample> = {
     slug: "sample-auto", name: "Ironside Auto Care", trade: "Auto repair", city: "San Antonio, TX", address: "48 Commerce St, San Antonio, TX", phone,
     hours: "Mon–Fri 8am–6pm · Sat 9am–2pm", rating: 4.8, reviewCount: 341, tagline: "Honest repairs. Same-day oil changes.",
     services: [{ name: "Oil change", price: "$59" }, { name: "Brake inspection", price: "Free" }, { name: "Tire rotation", price: "$29" }, { name: "Check engine diagnostic", price: "$89" }],
-    photos: [], mapsUrl: maps("Ironside Auto Care San Antonio"),
+    photos: ["https://images.unsplash.com/photo-1615906655593-ad0386982a0f?auto=format&fit=crop&w=1200&q=70", "https://images.unsplash.com/photo-1487754180451-c456f719a1fc?auto=format&fit=crop&w=1200&q=70", "https://images.unsplash.com/photo-1632733711679-529326f6db12?auto=format&fit=crop&w=1200&q=70", "https://images.unsplash.com/photo-1727893119356-1702fe921cf9?auto=format&fit=crop&w=1200&q=70"], mapsUrl: maps("Ironside Auto Care San Antonio"),
     reviews: [
       { author: "Sample customer", text: "Told me exactly what was wrong and didn't upsell me. Rare.", stars: 5 },
       { author: "Sample customer", text: "Booked an oil change online and was out in 40 minutes.", stars: 5 },
@@ -39,7 +39,7 @@ export const SAMPLES: Record<string, Sample> = {
     slug: "sample-nails", name: "Lumen Nail Studio", trade: "Nail salon", city: "Austin, TX", address: "900 S Congress Ave, Austin, TX", phone,
     hours: "Mon–Sat 10am–8pm · Sun 11am–5pm", rating: 4.9, reviewCount: 188, tagline: "Clean, calm, and always on time.",
     services: [{ name: "Gel manicure", price: "$45" }, { name: "Spa pedicure", price: "$55" }, { name: "Full set", price: "$65" }, { name: "Fill", price: "$45" }],
-    photos: [], mapsUrl: maps("Lumen Nail Studio Austin"),
+    photos: ["https://images.unsplash.com/photo-1632345031435-8727f6897d53?auto=format&fit=crop&w=1200&q=70", "https://images.unsplash.com/photo-1619607146034-5a05296c8f9a?auto=format&fit=crop&w=1200&q=70", "https://images.unsplash.com/photo-1604654894610-df63bc536371?auto=format&fit=crop&w=1200&q=70", "https://images.unsplash.com/photo-1610992015762-45dca7fa3a85?auto=format&fit=crop&w=1200&q=70"], mapsUrl: maps("Lumen Nail Studio Austin"),
     reviews: [
       { author: "Sample customer", text: "My gel lasted three full weeks. Booking online is so easy.", stars: 5 },
       { author: "Sample customer", text: "Spotless studio and the nicest techs.", stars: 5 },
@@ -52,7 +52,7 @@ export const SAMPLES: Record<string, Sample> = {
     slug: "sample-restaurant", name: "Olive & Ember Kitchen", trade: "Restaurant", city: "Houston, TX", address: "2210 Westheimer Rd, Houston, TX", phone,
     hours: "Tue–Sun 5pm–10pm", rating: 4.7, reviewCount: 526, tagline: "Wood-fired dinners, made from scratch.",
     services: [{ name: "Wood-fired flatbread", price: "$16" }, { name: "Ember steak", price: "$38" }, { name: "Seasonal pasta", price: "$24" }, { name: "Olive oil cake", price: "$11" }],
-    photos: [], mapsUrl: maps("Olive & Ember Kitchen Houston"),
+    photos: ["https://images.unsplash.com/photo-1706011465964-7a226eea129a?auto=format&fit=crop&w=1200&q=70", "https://images.unsplash.com/photo-1743615357582-375c0400064d?auto=format&fit=crop&w=1200&q=70", "https://images.unsplash.com/photo-1646656352194-7db15ee021bf?auto=format&fit=crop&w=1200&q=70", "https://images.unsplash.com/photo-1781479185752-1dbdcfcc168f?auto=format&fit=crop&w=1200&q=70"], mapsUrl: maps("Olive & Ember Kitchen Houston"),
     reviews: [
       { author: "Sample customer", text: "Reserved a table for six online in seconds. Food was incredible.", stars: 5 },
       { author: "Sample customer", text: "The steak alone is worth the drive.", stars: 5 },
@@ -64,7 +64,7 @@ export const SAMPLES: Record<string, Sample> = {
     slug: "sample-pets", name: "Happy Tails Grooming", trade: "Pet grooming", city: "Fort Worth, TX", address: "512 Magnolia Ave, Fort Worth, TX", phone,
     hours: "Mon–Sat 8am–5pm", rating: 4.9, reviewCount: 143, tagline: "Gentle grooming for every size of pup.",
     services: [{ name: "Bath & brush", price: "$45" }, { name: "Full groom", price: "$75" }, { name: "Nail trim", price: "$15" }, { name: "Puppy first groom", price: "$40" }],
-    photos: [], mapsUrl: maps("Happy Tails Grooming Fort Worth"),
+    photos: ["https://images.unsplash.com/photo-1719464454959-9cf304ef4774?auto=format&fit=crop&w=1200&q=70", "https://images.unsplash.com/photo-1772437883387-8076cf660c65?auto=format&fit=crop&w=1200&q=70", "https://images.unsplash.com/photo-1534361960057-19889db9621e?auto=format&fit=crop&w=1200&q=70", "https://images.unsplash.com/photo-1537151608828-ea2b11777ee8?auto=format&fit=crop&w=1200&q=70"], mapsUrl: maps("Happy Tails Grooming Fort Worth"),
     reviews: [
       { author: "Sample customer", text: "My nervous rescue actually likes going here now.", stars: 5 },
       { author: "Sample customer", text: "Booked online, got a text when he was ready. Perfect.", stars: 5 },
