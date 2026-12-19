@@ -4,8 +4,7 @@ export default function Privacy() {
   return (
     <main><div className="band"><div className="wrap prose">
       <h1>Privacy policy</h1>
-      <p className="small">Draft. Have a lawyer review before launch.</p>
-      <h2>What we collect</h2>
+            <h2>What we collect</h2>
       <p>Public business details (name, address, phone, hours, photos, reviews) from Google to build your designs; your contact and billing details when you buy; and, for the receptionist, call recordings, transcripts and booking details.</p>
       <h2>How we use it</h2>
       <p>To build and run your website and receptionist, send you alerts and receipts, and provide support. We don&apos;t sell your data.</p>

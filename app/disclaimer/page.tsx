@@ -6,7 +6,7 @@ export default function Disclaimer() {
     <main>
       <div className="band"><div className="wrap prose">
         <h1>Disclaimer</h1>
-        <p className="small">Draft. Have a lawyer review before launch. Our full <a href="/terms">Terms of service</a> also apply.</p>
+        <p className="small">Our full <a href="/terms">Terms of service</a> also apply.</p>
 
         <h2>The AI receptionist is software</h2>
         <p>Your receptionist is an AI. It can mishear, misunderstand or give a wrong answer, and phone lines, internet and outside services (like Google Calendar and phone carriers) can go down. It doesn&apos;t replace staff for anything urgent. Check your bookings and call alerts, and keep a working front desk line or cell on file so callers can reach a person.</p>
