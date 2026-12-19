@@ -10,7 +10,7 @@ import { siteUrl } from "./email";
 
 export type Settings = {
   enabled: boolean; find_websites: boolean; find_receptionist: boolean; draft_emails: boolean;
-  city: string; nearby: string[]; trades: string[]; per_run: number; cursor: number;
+  city: string; nearby: string[]; trades: string[]; per_run: number; per_day: number; cursor: number;
   last_run: string | null; last_report: Report | null;
 };
 export type Report = { searched: string[]; found: number; built: number; emails: number; drafts: number; skipped: number; note?: string };
@@ -25,7 +25,7 @@ const SEARCH_FIELDS = ["places.id", "places.displayName", "places.formattedAddre
 
 export async function getSettings(): Promise<Settings> {
   const db = supabase();
-  const base: Settings = { enabled: false, find_websites: true, find_receptionist: true, draft_emails: true, city: "", nearby: [], trades: DEFAULT_TRADES, per_run: 15, cursor: 0, last_run: null, last_report: null };
+  const base: Settings = { enabled: false, find_websites: true, find_receptionist: true, draft_emails: true, city: "", nearby: [], trades: DEFAULT_TRADES, per_run: 15, per_day: 60, cursor: 0, last_run: null, last_report: null };
   if (!db) return base;
   const { data } = await db.from("prospect_settings").select("*").eq("id", 1).maybeSingle();
   return data ? { ...base, ...data, nearby: data.nearby || [], trades: data.trades?.length ? data.trades : DEFAULT_TRADES } : base;
@@ -39,6 +39,7 @@ export async function saveSettings(s: Partial<Settings>) {
   if (Array.isArray(s.nearby)) clean.nearby = s.nearby.map((x) => String(x).trim().slice(0, 80)).filter(Boolean).slice(0, 15);
   if (Array.isArray(s.trades)) clean.trades = s.trades.map((x) => String(x).trim().slice(0, 40)).filter(Boolean).slice(0, 20);
   if (typeof s.per_run === "number") clean.per_run = Math.max(1, Math.min(40, Math.round(s.per_run)));
+  if (typeof s.per_day === "number") clean.per_day = Math.max(1, Math.min(500, Math.round(s.per_day)));
   const { error } = await db.from("prospect_settings").upsert(clean);
   return error ? { error: error.message } : { ok: true };
 }
@@ -120,9 +121,15 @@ export async function runProspecting(force = false): Promise<Report> {
   if (!s.city) return { ...report, note: "Set a city first." };
   const cities = [s.city, ...s.nearby];
   const combos = cities.flatMap((c) => s.trades.map((t) => `${t} in ${c}`));
-  let cursor = s.cursor % combos.length, budget = s.per_run;
+  // Daily limit keeps Google costs predictable even when the manager runs every 15 minutes.
+  const dayStart = new Date(new Date().toLocaleString("en-US", { timeZone: "America/New_York" })); dayStart.setHours(0, 0, 0, 0);
+  const offset = Date.now() - Date.parse(new Date().toLocaleString("en-US", { timeZone: "America/New_York" }));
+  const { count: today } = await db.from("prospects").select("id", { count: "exact", head: true }).gte("created_at", new Date(dayStart.getTime() + offset).toISOString());
+  const left = s.per_day - (today || 0);
+  if (left <= 0) return { ...report, note: `Daily limit reached (${s.per_day} new businesses today). Resumes tomorrow.` };
+  let cursor = s.cursor % combos.length, budget = Math.min(s.per_run, left);
   // Rule: mostly businesses we can email. Ones without an email still count, but only up to ~30% of a run.
-  let noEmailLeft = Math.max(1, Math.round(s.per_run * RULES.noEmailShare));
+  let noEmailLeft = Math.max(1, Math.round(budget * RULES.noEmailShare));
   const start = Date.now();
 
   for (let i = 0; i < combos.length && budget > 0 && Date.now() - start < 40_000; i++) {

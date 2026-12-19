@@ -7,6 +7,7 @@ import { localParts, say } from "@/lib/tz";
 import { adminAlert, notifyOwner } from "@/lib/alerts";
 import { sendText, textingReady } from "@/lib/sms";
 import { billLastMonth } from "@/lib/overage";
+import { beat } from "@/lib/manager";
 
 export const maxDuration = 60;
 // Runs once a day (Vercel Cron, see vercel.json):
@@ -92,5 +93,6 @@ export async function GET(req: Request) {
   }
   // Last month's extra minutes (each shop at most once per month).
   const overage = await billLastMonth().catch((e) => { console.error("overage", e); return { charged: 0, review: 0 }; });
+  await beat("daily", true, `Checked ${report.checked} shops · ${report.clashes} clashes · ${report.broken} calendar problems`);
   return NextResponse.json({ ok: true, ...report, overage });
 }

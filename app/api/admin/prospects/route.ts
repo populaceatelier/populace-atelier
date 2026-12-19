@@ -3,6 +3,7 @@ import { isAdmin } from "@/lib/admin";
 import { supabase } from "@/lib/data";
 import { getSettings, saveSettings, runProspecting, draftFor } from "@/lib/prospect";
 import { placesReady } from "@/lib/places";
+import { managerCheck } from "@/lib/manager";
 
 export const maxDuration = 60;
 export const dynamic = "force-dynamic";
@@ -15,7 +16,8 @@ export async function GET() {
     db.from("prospects").select("*").order("created_at", { ascending: false }).limit(300),
     db.from("email_drafts").select("*").order("created_at", { ascending: false }).limit(300),
   ]) : [{ data: [], error: null }, { data: [] }];
-  return NextResponse.json({ settings, prospects: prospects || [], drafts: drafts || [], ready: { places: placesReady(), ai: !!process.env.ANTHROPIC_API_KEY, address: !!process.env.BUSINESS_ADDRESS, tables: !error } });
+  const manager = await managerCheck().catch(() => []);
+  return NextResponse.json({ manager, settings, prospects: prospects || [], drafts: drafts || [], ready: { places: placesReady(), ai: !!process.env.ANTHROPIC_API_KEY, address: !!process.env.BUSINESS_ADDRESS, tables: !error } });
 }
 
 export async function POST(req: Request) {

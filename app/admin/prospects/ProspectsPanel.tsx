@@ -1,11 +1,12 @@
 "use client";
 import { useEffect, useState } from "react";
 
-type Settings = { enabled: boolean; find_websites: boolean; find_receptionist: boolean; draft_emails: boolean; city: string; nearby: string[]; trades: string[]; per_run: number; last_run: string | null; last_report: Report | null };
+type Settings = { enabled: boolean; find_websites: boolean; find_receptionist: boolean; draft_emails: boolean; city: string; nearby: string[]; trades: string[]; per_run: number; per_day: number; last_run: string | null; last_report: Report | null };
 type Report = { searched: string[]; found: number; built: number; emails: number; drafts: number; skipped: number; note?: string };
 type Prospect = { id: string; name: string; trade: string; city: string; address: string; phone: string; website: string | null; rating: number | null; review_count: number | null; maps_url: string; kind: string; slug: string | null; email: string | null; status: string; created_at: string };
 type Draft = { id: string; prospect_id: string; channel: string; to_email: string | null; subject: string; body: string; status: string; created_at: string };
-type Data = { settings: Settings; prospects: Prospect[]; drafts: Draft[]; ready: { places: boolean; ai: boolean; address: boolean; tables: boolean } };
+type Check = { name: string; level: "ok" | "warn" | "bad"; detail: string };
+type Data = { manager: Check[]; settings: Settings; prospects: Prospect[]; drafts: Draft[]; ready: { places: boolean; ai: boolean; address: boolean; tables: boolean } };
 
 const when = (d: string) => new Date(d).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 
@@ -45,6 +46,13 @@ export default function ProspectsPanel() {
         </div>
       )}
 
+      <div className="card px-mgr">
+        <div className="px-mgr-h"><span className={`px-mgr-orb ${d.manager.some((c) => c.level === "bad") ? "bad" : d.manager.some((c) => c.level === "warn") ? "warn" : "ok"}`} /><div><b style={{ fontSize: 18 }}>Manager check</b><br /><span className="small">Checks every job daily and emails you if something needs attention.</span></div>
+          <button className="btn ghost tiny" style={{ marginLeft: "auto" }} onClick={load}>Re-check</button></div>
+        {d.manager.some((c) => c.name === "Manager" && c.level !== "ok") && <p className="small" style={{ margin: "12px 0 0" }}><b>Put the manager on a 15-minute schedule (free, one time):</b> make a free account at cron-job.org → Create cronjob → URL <code>https://populaceatelier.com/api/cron/manager</code> → every 15 minutes → Advanced → Headers: <code>Authorization</code> = <code>Bearer</code> + a space + your CRON_SECRET from Vercel → Save.</p>}
+        <div className="px-mgr-list">{d.manager.map((c) => <div key={c.name} className={`px-mgr-i ${c.level}`}><span>{c.level === "ok" ? "✓" : c.level === "warn" ? "!" : "✕"}</span><div><b>{c.name}</b><br /><span className="small">{c.detail}</span></div></div>)}</div>
+      </div>
+
       <div className="px-power card">
         <button className={`px-switch ${s.enabled ? "on" : ""}`} onClick={() => save({ ...s, enabled: !s.enabled })} aria-pressed={s.enabled}><span /></button>
         <div style={{ flex: 1 }}>
@@ -72,7 +80,8 @@ export default function ProspectsPanel() {
           <form className="px-add" onSubmit={(e) => { e.preventDefault(); if (newTrade.trim()) { save({ ...s, trades: [...s.trades, newTrade.trim()] }); setNewTrade(""); } }}>
             <input value={newTrade} onChange={(e) => setNewTrade(e.target.value)} placeholder="lash studio" /><button className="btn ghost">Add</button>
           </form>
-          <label className="rs-field" style={{ marginTop: 14 }}>New businesses per run (keeps Google costs low)<input type="number" min={1} max={40} value={s.per_run} onChange={(e) => setS({ ...s, per_run: Number(e.target.value) })} onBlur={() => save(s)} /></label>
+          <label className="rs-field" style={{ marginTop: 14 }}>Max new businesses per day (Google cost cap)<input type="number" min={1} max={500} value={s.per_day} onChange={(e) => setS({ ...s, per_day: Number(e.target.value) })} onBlur={() => save(s)} /></label>
+          <label className="rs-field" style={{ marginTop: 10 }}>New businesses per run<input type="number" min={1} max={40} value={s.per_run} onChange={(e) => setS({ ...s, per_run: Number(e.target.value) })} onBlur={() => save(s)} /></label>
         </div>
         <div className="card">
           <h3 style={{ marginTop: 0 }}>Jobs</h3>

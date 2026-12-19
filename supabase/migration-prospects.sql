@@ -9,6 +9,7 @@ create table if not exists prospect_settings (
   nearby text[] default '{}',
   trades text[] default '{}',
   per_run int default 15,
+  per_day int default 60,
   cursor int default 0,
   last_run timestamptz,
   last_report jsonb,
@@ -38,3 +39,14 @@ alter table prospect_settings enable row level security;
 alter table prospects enable row level security;
 alter table email_drafts enable row level security;
 grant all on prospect_settings, prospects, email_drafts to service_role;
+
+-- Manager: each automatic job writes a heartbeat here so the manager can tell it ran.
+create table if not exists job_runs (
+  job text primary key,
+  ran_at timestamptz default now(),
+  ok boolean default true,
+  detail text
+);
+alter table job_runs enable row level security;
+grant all on job_runs to service_role;
+alter table prospect_settings add column if not exists per_day int default 60;
