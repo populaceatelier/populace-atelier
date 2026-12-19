@@ -189,3 +189,6 @@ body:has(.live) .top{display:none}
 .tl{list-style:none;padding:0;margin:24px 0;border-left:2px solid var(--brass)}
 .tl li{position:relative;padding:0 0 26px 26px}.tl li:before{content:"";position:absolute;left:-8px;top:4px;width:14px;height:14px;border-radius:50%;background:var(--brass)}
 .tl b{display:block;font-size:18px}.tl .when{color:var(--brass);font-weight:700;font-size:13px;text-transform:uppercase;letter-spacing:.06em}
+.seg{display:flex;gap:4px;background:var(--line);padding:4px;border-radius:999px}
+.seg button{flex:1;border:0;background:transparent;padding:9px 12px;border-radius:999px;font:inherit;font-size:14px;cursor:pointer;color:var(--ink)}
+.seg button.on{background:var(--ink);color:#fff}

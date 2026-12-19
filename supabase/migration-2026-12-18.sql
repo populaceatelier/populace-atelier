@@ -73,3 +73,9 @@ alter table bookings add column if not exists notified_at timestamptz;   -- when
 
 grant all on all tables in schema public to service_role;
 grant all on all sequences in schema public to service_role;
+
+-- Email + password sign-in (only a scrypt hash is stored) and lockout after wrong tries.
+alter table accounts add column if not exists password_hash text;
+alter table accounts add column if not exists failed_logins integer default 0;
+alter table accounts add column if not exists locked_until timestamptz;
+grant all on all tables in schema public to service_role;

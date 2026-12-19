@@ -1,11 +1,12 @@
 import { redirect } from "next/navigation";
 import { getUser } from "@/lib/auth";
 import { supabase, getBusiness } from "@/lib/data";
+import SetPassword from "./SetPassword";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "My account · Populace Atelier", robots: { index: false } };
 
-export default async function Account() {
+export default async function Account({ searchParams }: { searchParams: { billing?: string } }) {
   const email = getUser();
   if (!email) redirect("/login?next=/account");
   const db = supabase();
@@ -23,6 +24,7 @@ export default async function Account() {
       <div className="an-head"><h1>My account</h1>
         <form method="post" action="/api/auth/logout"><button className="btn tiny ghost">Sign out</button></form></div>
       <p className="small">Signed in as {email}</p>
+      {searchParams.billing && <p className="note">{searchParams.billing}</p>}
 
       <h2>What you&apos;ve bought</h2>
       {!(orders || []).length && <p className="small">Nothing yet. Bought with a different email? Sign in with that one.</p>}
@@ -37,6 +39,14 @@ export default async function Account() {
         </div>
       ))}
 
+      {(orders || []).length > 0 && (
+        <div className="card" style={{ margin: "16px 0" }}>
+          <b>Billing and plans</b>
+          <p className="small">Change your card, download receipts, switch plans or cancel. Opens our secure billing page (Stripe).</p>
+          <form method="post" action="/api/billing-portal"><button className="btn">Manage billing</button></form>
+        </div>
+      )}
+
       <h2 style={{ marginTop: 36 }}>Saved designs</h2>
       {!(saved || []).filter((s) => !bought.has(s.slug)).length && <p className="small">Designs you save show up here so you can come back and decide later.</p>}
       {(saved || []).filter((s) => !bought.has(s.slug)).map((s) => (
@@ -45,6 +55,8 @@ export default async function Account() {
           <div className="ob-row" style={{ marginTop: 10 }}><a className="btn" href={`/p/${s.slug}`}>See designs and pricing</a></div>
         </div>
       ))}
+      <h2 style={{ marginTop: 36 }}>Password</h2>
+      <SetPassword />
     </div></main>
   );
 }

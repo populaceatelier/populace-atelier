@@ -24,3 +24,18 @@ export const codeHash = (email: string, code: string) => createHash("sha256").up
 export const sameHash = (a: string, b: string) => a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
 // Only allow redirects back into our own site.
 export const safeNext = (n: unknown) => (typeof n === "string" && /^\/(?!\/)[\w\-./?=&%#]*$/.test(n) ? n : "/account");
+
+// Passwords: scrypt with a random salt per account. Only the hash is stored.
+import { scryptSync, randomBytes } from "crypto";
+export function hashPassword(pw: string) {
+  const salt = randomBytes(16);
+  return `scrypt$${salt.toString("base64")}$${scryptSync(pw, salt, 64).toString("base64")}`;
+}
+export function checkPassword(pw: string, stored: string | null | undefined) {
+  const [kind, salt, hash] = (stored || "").split("$");
+  if (kind !== "scrypt" || !salt || !hash) return false;
+  const a = scryptSync(pw, Buffer.from(salt, "base64"), 64), b = Buffer.from(hash, "base64");
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+export const passwordProblem = (pw: unknown) =>
+  typeof pw !== "string" || pw.length < 8 ? "Use at least 8 characters." : pw.length > 200 ? "That's too long." : /^(.)\1+$/.test(pw) || /^(password|12345678|qwerty)/i.test(pw) ? "Pick a harder password." : "";
