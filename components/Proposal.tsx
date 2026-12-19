@@ -2,8 +2,7 @@
 import LegalFooter from "./LegalFooter";
 import HelpChat from "@/components/HelpChat";
 import { useEffect, useMemo, useState } from "react";
-import SitePreview from "./SitePreview";
-import BookingWidget from "./BookingWidget";
+import DesignViewer from "./DesignViewer";
 import { isSample } from "@/lib/samples";
 import { TEMPLATES } from "@/lib/templates";
 import type { Business, PlanId } from "@/lib/types";
@@ -73,10 +72,11 @@ export default function Proposal({ biz }: { biz: Business }) {
       <section className="band" id="designs">
         <div className="wrap">
           <h2>Your designs</h2>
-          <div className="rail">
+          <p className="muted" style={{ marginTop: -8 }}>These are real, working websites. Scroll inside each one, switch to phone view, or open it full size.</p>
+          <div className="rail dv-rail">
             {TEMPLATES.map((t) => (
               <div key={t.id} className={`slide ${pick === t.id ? "sel" : ""}`}>
-                <div className="phone"><SitePreview biz={biz} t={t} bookHref={`#book-${t.id}`}><BookingWidget slug={biz.slug} t={t} phone={biz.phone} anchor={`book-${t.id}`} /></SitePreview></div>
+                <DesignViewer src={`/s/${biz.slug}?d=${t.id}`} name={biz.name} />
                 <div className="slide-row">
                   <span><b>{t.name}</b> <a className="small" href={`/s/${biz.slug}?d=${t.id}`} target="_blank" rel="noreferrer">Full size ↗</a></span>
                   <button className={`btn ${pick === t.id ? "" : "ghost"}`} onClick={() => setPick(t.id)}>

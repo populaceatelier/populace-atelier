@@ -1,7 +1,6 @@
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import SitePreview from "@/components/SitePreview";
-import BookingWidget from "@/components/BookingWidget";
+import CustomerSite from "@/components/CustomerSite";
 import HoverNav from "@/components/HoverNav";
 import { getBusiness, supabase } from "@/lib/data";
 import { isSample } from "@/lib/samples";
@@ -27,7 +26,7 @@ export default async function LiveSite({ params, searchParams }: { params: { slu
     { href: "#top", label: "Home" },
     { href: "#services", label: "Services" },
     { href: "#book", label: "Book online", hot: true },
-    ...(biz.photos.length > 1 ? [{ href: "#photos", label: "Photos" }] : []),
+    ...(biz.photos.length > 1 ? [{ href: "#gallery", label: "Gallery" }] : []),
     ...(biz.reviews?.length ? [{ href: "#reviews", label: "Reviews" }] : []),
     { href: "#visit", label: "Hours & location" },
   ];
@@ -35,9 +34,7 @@ export default async function LiveSite({ params, searchParams }: { params: { slu
     <div className="live" style={{ background: t.bg }}>
       <HoverNav brand={<span style={{ fontFamily: t.font }}>{biz.name}</span>} items={items}
         theme={{ bg: t.bg, ink: t.ink, muted: t.ink + "AA", accent: t.accent === t.bg ? t.ink : t.accent, line: t.ink + "22" }} />
-      <div className="live-inner">
-        <SitePreview biz={biz} t={t} bookHref="#book" live><BookingWidget slug={biz.slug} t={t} phone={biz.phone} /></SitePreview>
-      </div>
+      <CustomerSite biz={biz} t={t} />
     </div>
   );
 }
