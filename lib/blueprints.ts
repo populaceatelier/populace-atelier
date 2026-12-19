@@ -34,6 +34,28 @@ export function category(trade: string, name = ""): Category {
 const base = { nav: "bar", story: false, stats: true, band: true, booking: "side", slideshow: false, serviceStrip: true, linkStrip: false, thanks: false } as const;
 const ORDER_STD: Blueprint["order"] = ["services", "stats", "gallery", "band", "reviews", "booking"];
 
+// Each business gets its own mix: the same seed (its slug) always gives the same choices,
+// so two barbershops never look identical. Luxe and Minimal stay fixed; each design keeps its own top section.
+function hash(s: string) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+export function blueprintFor(templateId: string, cat: Category, seed: string): Blueprint {
+  const bp = blueprint(templateId, cat);
+  if (templateId === "classic" || templateId === "clean" || !seed) return bp;
+  const h = hash(seed + templateId);
+  const pickOf = <T,>(list: T[], shift: number) => list[(h >>> shift) % list.length];
+  const galleries: Blueprint["gallery"][] = ["grid", "strip", "polaroid"];
+  const reviewsOpts: Blueprint["reviews"][] = ["carousel", "quote", "marquee"];
+  // Services style: restaurants keep their menu list; others can vary between list styles that suit them.
+  const svc: Blueprint["services"][] = cat === "food" ? ["menu"] : cat === "barber" ? ["menu", "tiles", "list"] : cat === "beauty" || cat === "health" ? ["list", "cards", "menu"] : ["tiles", "list", "cards"];
+  const out: Blueprint = { ...bp, gallery: pickOf(galleries, 3), reviews: pickOf(reviewsOpts, 7), services: pickOf(svc, 11), story: bp.story || ((h >>> 15) & 1) === 1, band: ((h >>> 17) & 3) !== 0 && bp.band };
+  // Shuffle the middle sections a little (services stay near the top, booking stays last).
+  const mid = out.order.filter((k) => k !== "services" && k !== "booking" && k !== "stats");
+  if (out.story && !mid.includes("story")) mid.push("story");
+  for (let i = mid.length - 1; i > 0; i--) { const j = (h >>> (i * 3)) % (i + 1); [mid[i], mid[j]] = [mid[j], mid[i]]; }
+  const first = (h >>> 20) & 1 && out.story ? ["story", "services"] : ["services"];
+  out.order = [...first, ...(bp.stats ? ["stats"] : []), ...mid.filter((k) => !first.includes(k)), "booking"] as Blueprint["order"];
+  return out;
+}
+
 export function blueprint(templateId: string, cat: Category): Blueprint {
   switch (templateId) {
     // Fixed (you liked these as they are).

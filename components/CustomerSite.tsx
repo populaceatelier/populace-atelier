@@ -1,7 +1,7 @@
 import type { Business } from "@/lib/types";
 import type { Template } from "@/lib/templates";
 import { isSample } from "@/lib/samples";
-import { blueprint, category, type Blueprint } from "@/lib/blueprints";
+import { blueprintFor, category, type Blueprint } from "@/lib/blueprints";
 import BookingWidget from "./BookingWidget";
 import SiteFx from "./SiteFx";
 import ReviewCarousel from "./ReviewCarousel";
@@ -30,7 +30,8 @@ export default function CustomerSite({ biz, t, page = "home", base = `/s/${biz.s
   const P = (p: SitePage) => `${base}${p === "home" ? "" : "/" + p}${qs}`;
   const home = page === "home";
   const cat = category(biz.trade, biz.name);
-  const bp = blueprint(t.id, cat);
+  // Example businesses keep their fixed layouts; real businesses get their own mix.
+  const bp = blueprintFor(t.id, cat, isSample(biz.slug) ? "" : biz.slug);
   const photos = biz.photos.filter(Boolean);
   const hero = hi(photos[0]);
   const gallery = photos.slice(1, 9);
