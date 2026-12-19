@@ -5,7 +5,7 @@ export default function Terms() {
       <h1>Terms of service</h1>
       <p className="small">Draft. Have a lawyer review before launch.</p>
       <h2>Plans</h2>
-      <p>Monthly: $199 setup, then $49 a month ($15 hosting + $34 updates and support), with one free text edit each month. One-time: $449 for the site, then $15 a month for hosting. AI receptionist, monthly or yearly (12 months paid upfront, 1 month free): Starter $79/mo or $869/yr with 450 minutes a month; Receptionist $229/mo or $2,499/yr with 2,000 minutes; Plus $359/mo or $3,949/yr with 3,400 minutes; Pro $669/mo or $7,199/yr with 6,800 minutes. Unused minutes don't roll over. Extra minutes are $0.12 each, billed after the month. Every plan includes 1 location, 1 number and up to 3 staff; extra staff $10/mo or $110/yr each; extra locations 20% off. Over 100 calls a day: custom quote. Automatic booking works with Google Calendar and Outlook (through Cal.com); with other booking apps, the receptionist takes the details and alerts you to add the booking.</p>
+      <p>Monthly: $199 setup, then $49 a month ($15 hosting + $34 updates and support), with one free text edit each month. One-time: $449 for the site, then $15 a month for hosting. AI receptionist, monthly or yearly (12 months paid upfront, 1 month free): Starter $79/mo or $869/yr with 450 minutes a month; Receptionist $229/mo or $2,499/yr with 2,000 minutes; Plus $359/mo or $3,949/yr with 3,400 minutes; Pro $669/mo or $7,199/yr with 6,800 minutes. Unused minutes don't roll over. Extra minutes are $0.12 each, billed after the month. Every plan includes 1 location, 1 number and up to 3 staff; extra staff $10/mo or $110/yr each; extra locations 20% off. Over 100 calls a day: custom quote. Automatic booking works with Google Calendar (Outlook coming soon); with other booking apps, the receptionist takes the details and alerts you to add the booking.</p>
       <h2>Cancelling</h2>
       <p>You can cancel any time. Service runs to the end of the period you paid for (yearly receptionist plans are not refunded for unused months), then the site is paused for 30 days before removal. One-time owners can download their site files. Monthly customers can buy out their site for $249.</p>
       <h2>Changes</h2>
@@ -13,7 +13,9 @@ export default function Terms() {
       <h2>Refunds</h2>
       <p>If something we built doesn&apos;t work and we can&apos;t fix it within 7 days of you reporting it, we refund that charge. Problems must be reported within 30 days of the charge.</p>
       <h2>AI receptionist</h2>
-      <p>The receptionist answers incoming calls only. It never takes card numbers by voice; payments go through a secure text link. Callers can ask for a person at any time.</p>
+      <p>The receptionist answers incoming calls only. It never takes card numbers by voice. Callers can ask for a person at any time, and upset callers or complaints are passed to your front desk line (or your cell) right away.</p>
+      <h2>If your receptionist is paused or cancelled</h2>
+      <p>If your plan ends or payment stops, we pause your receptionist. While paused, calls to its number are passed straight to the front desk line or cell you gave us, so callers can still reach you. We email you how to turn off call forwarding on your main number. You are responsible for turning off forwarding and for keeping a number on file where calls can reach you. After 30 days paused, we may release the receptionist&apos;s number, and calls still forwarded to it will no longer connect.</p>
       <h2>Contact</h2>
       <p>success@populaceatelier.com. We reply within 1 business day.</p>
     </div></main>

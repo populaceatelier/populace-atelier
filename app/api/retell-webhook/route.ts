@@ -13,7 +13,8 @@ export async function POST(req: Request) {
 
   const start = Number(call.start_timestamp) || 0, end = Number(call.end_timestamp) || 0;
   const seconds = Math.max(0, Math.round((Number(call.duration_ms) || (end && start ? end - start : 0)) / 1000));
-  const { data: rec } = await db.from("receptionists").select("session_id,minutes_included,warned_80_at").eq("retell_agent_id", call.agent_id).maybeSingle();
+  const aid = String(call.agent_id || "").replace(/[^\w-]/g, "");
+  const { data: rec } = aid ? await db.from("receptionists").select("session_id,minutes_included,warned_80_at").or(`retell_agent_id.eq.${aid},pause_agent_id.eq.${aid}`).limit(1).maybeSingle() : { data: null };
   // Call just started: log it right away (the setup page's forwarding check looks for it).
   if (b.event === "call_started") {
     await db.from("calls").upsert({ call_id: String(call.call_id).slice(0, 100), agent_id: String(call.agent_id || "").slice(0, 100), session_id: rec?.session_id ?? null,

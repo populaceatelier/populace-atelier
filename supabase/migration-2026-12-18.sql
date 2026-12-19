@@ -62,6 +62,10 @@ create table if not exists saved_proposals (
 );
 alter table saved_proposals enable row level security;
 
+-- Paused receptionists pass calls straight to the shop through a small "connect only" agent.
+alter table receptionists add column if not exists pause_agent_id text;
+alter table receptionists add column if not exists pause_llm_id text;
+
 -- Calendar health and booking clashes.
 alter table receptionists add column if not exists google_broken_at timestamptz;
 alter table bookings add column if not exists source text default 'phone';

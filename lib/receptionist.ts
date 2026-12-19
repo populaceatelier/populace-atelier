@@ -127,6 +127,7 @@ function transferRules(c: RecConfig) {
   const lines: string[] = [];
   if (c.askReason !== "no") lines.push("- If they ask for a person, the owner, a manager, or press 0: first ask, kindly, what it's about. If it's something you can do (booking, changing or cancelling a booking, hours, prices, services, directions), just help them. Only transfer if they still want a person, or it's something you can't handle (a complaint, a special request, a problem with a past visit).");
   else lines.push("- If they ask for a person, the owner, a manager, or press 0, transfer them.");
+  lines.push("- If the caller is upset, complaining, or says it's urgent or an emergency: don't try to fix it or ask more questions. Say \"I'm sorry about that, let me get someone for you,\" and transfer right away (even if they didn't ask for a person).");
   if (c.transferOpenOnly !== "no") lines.push("- Only transfer while the shop is open: call check_open first. If it's closed, take a message instead.");
   if (mode === "desk" && desk) lines.push("- To transfer, say \"Sure, one moment while I get someone,\" then use transfer_to_front_desk." + (owner ? " If nobody picks up and it's urgent, try transfer_to_owner. Otherwise take a message." : " If nobody picks up, take a message."));
   else lines.push("- To transfer, say \"Sure, one moment,\" then use transfer_to_owner. If nobody picks up, take a message.");

@@ -2,6 +2,11 @@ import { NextResponse } from "next/server";
 import { isAdmin } from "@/lib/admin";
 import { supabase } from "@/lib/data";
 import { deleteAgent, deleteLlm, deleteNumber, setNumberAgent } from "@/lib/retell";
+import { pauseToShop, removePauseAgent } from "@/lib/provision";
+import { notifyOwner } from "@/lib/alerts";
+
+// How to turn call forwarding off, by phone company (same codes as setup step 7).
+const OFF: Record<string, string> = { verizon: "*73", att: "##21#", tmobile: "##21#", landline: "*73" };
 
 // Admin only: pause, resume, remove from Retell, or delete a setup. Destructive actions need "DELETE" typed.
 export async function POST(req: Request) {
@@ -35,10 +40,21 @@ export async function POST(req: Request) {
   if (!r) return go("Error: setup not found");
   try {
     if (action === "pause") {
-      if (r.phone_number) await setNumberAgent(r.phone_number, null);
-      await db.from("receptionists").update({ status: "paused" }).eq("session_id", session);
+      // Callers are passed straight to the shop instead of hearing nothing, and the owner is told how to undo forwarding.
+      const target = r.phone_number ? await pauseToShop(session) : "";
+      if (!r.phone_number) await db.from("receptionists").update({ status: "paused" }).eq("session_id", session);
       const alertId = Number(f.get("alert")); if (alertId) await db.from("alerts").update({ resolved_at: new Date().toISOString() }).eq("id", alertId);
-      return go("Paused. Calls to their AI number won't be answered until you resume.");
+      const c = (r.config || {}) as { carrier?: string; shopName?: string };
+      const off = OFF[c.carrier || ""];
+      const pretty = (n: string) => n.replace(/^\+1(\d{3})(\d{3})(\d{4})$/, "($1) $2-$3");
+      const emailed = r.phone_number ? await notifyOwner(session, "Your AI receptionist is paused: please turn off call forwarding", [
+        `Your AI receptionist for ${c.shopName || "your shop"} is paused, so it's no longer answering or booking.`,
+        target ? `So you don't miss anyone, calls are being passed to ${pretty(target)} for now.` : "Calls forwarded to it can't reach you right now, so please do the step below today.",
+        off ? `To get calls ringing on your shop phone again, dial ${off} from your shop phone and wait for the tone. That's it.`
+            : "To get calls ringing on your shop phone again, turn off call forwarding on your main number (in your phone system's settings, or ask your phone company to \"turn off call forwarding\").",
+        "Want it back on? Just reply to this email.",
+      ]) : false;
+      return go(`Paused.${target ? ` Calls now go straight to ${pretty(target)}.` : r.phone_number ? " No shop number on file, so callers hear a short 'try again later' message: call the owner." : ""}${emailed ? " Owner emailed how to turn off forwarding." : r.phone_number ? " (Couldn't email the owner: tell them to turn off call forwarding.)" : ""}`);
     }
     if (action === "resume") {
       if (r.phone_number && r.retell_agent_id) await setNumberAgent(r.phone_number, r.retell_agent_id);
@@ -50,6 +66,7 @@ export async function POST(req: Request) {
       if (r.phone_number) await deleteNumber(r.phone_number).catch(() => {});
       if (r.retell_agent_id) await deleteAgent(r.retell_agent_id).catch(() => {});
       if (r.retell_llm_id) await deleteLlm(r.retell_llm_id).catch(() => {});
+      await removePauseAgent(r);
       if (action === "delete") {
         const { error } = await db.from("receptionists").delete().eq("session_id", session);
         if (error) return go("Error: couldn't delete (" + error.message + ")");
@@ -57,7 +74,7 @@ export async function POST(req: Request) {
         await db.from("time_off").delete().eq("session_id", session);
         return go(`Deleted ${r.config?.shopName || "the setup"}.`);
       }
-      const { error } = await db.from("receptionists").update({ retell_agent_id: null, retell_llm_id: null, phone_number: null, status: "submitted" }).eq("session_id", session);
+      const { error } = await db.from("receptionists").update({ retell_agent_id: null, retell_llm_id: null, pause_agent_id: null, pause_llm_id: null, phone_number: null, status: "submitted" }).eq("session_id", session);
       if (error) return go("Error: " + error.message);
       return go("Removed from Retell (agent and number). Their answers are kept, so you can Create in Retell again.");
     }
