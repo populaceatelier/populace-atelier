@@ -64,6 +64,7 @@ export default async function Admin({ searchParams }: { searchParams: { msg?: st
         <a href="/admin/analytics" className="on">📈 Analytics</a>
         <a href={`/admin?tests=${showTests ? "0" : "1"}`}>{showTests ? "Hide test orders" : "Show test orders"}</a>
       </div></div>
+      <form method="post" action="/api/admin/stripe-setup" style={{ margin: "6px 0 12px" }}><button className="btn tiny ghost">Set up Stripe prices ({live ? "live" : "test"} mode)</button> <span className="small">Creates any missing products and prices the checkout needs. Safe to press twice.</span></form>
       {searchParams.msg && <p className={searchParams.msg.startsWith("Error") ? "note" : "ob-ok"}>{searchParams.msg}</p>}
       {!live && <p className="small">You&apos;re on Stripe test keys, so test orders show (tagged TEST). Once you switch to live keys, they&apos;re hidden automatically.</p>}
 
