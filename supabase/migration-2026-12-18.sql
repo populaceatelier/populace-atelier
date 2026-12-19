@@ -79,3 +79,9 @@ alter table accounts add column if not exists password_hash text;
 alter table accounts add column if not exists failed_logins integer default 0;
 alter table accounts add column if not exists locked_until timestamptz;
 grant all on all tables in schema public to service_role;
+
+-- Extra-minute billing: one row per shop per month, so nobody is ever charged twice.
+create table if not exists overage_charges (session_id text not null, month text not null, minutes integer, amount_cents integer, status text, stripe_invoice text, created_at timestamptz default now(), primary key (session_id, month));
+alter table overage_charges enable row level security;
+alter table receptionists add column if not exists warned_100_at timestamptz;
+grant all on all tables in schema public to service_role;

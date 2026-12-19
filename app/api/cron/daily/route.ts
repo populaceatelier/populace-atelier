@@ -6,6 +6,7 @@ import { suggest, serviceMinutes, describe, type Ctx } from "@/lib/booking";
 import { localParts, say } from "@/lib/tz";
 import { adminAlert, notifyOwner } from "@/lib/alerts";
 import { sendText, textingReady } from "@/lib/sms";
+import { billLastMonth } from "@/lib/overage";
 
 export const maxDuration = 60;
 // Runs once a day (Vercel Cron, see vercel.json):
@@ -89,5 +90,7 @@ export async function GET(req: Request) {
   for (let i = 0; i < rows.length; i += 8) {
     await Promise.all(rows.slice(i, i + 8).map((r) => checkShop(r).catch((e) => console.error("cron shop", r.session_id, e))));
   }
-  return NextResponse.json({ ok: true, ...report });
+  // Last month's extra minutes (each shop at most once per month).
+  const overage = await billLastMonth().catch((e) => { console.error("overage", e); return { charged: 0, review: 0 }; });
+  return NextResponse.json({ ok: true, ...report, overage });
 }
