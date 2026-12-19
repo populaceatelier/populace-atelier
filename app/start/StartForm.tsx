@@ -11,10 +11,10 @@ export default function StartForm({ plan }: { plan: string }) {
     e.preventDefault(); setBusy(true); setErr("");
     const r = await fetch("/api/start", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(f) }).catch(() => null);
     const j = r ? await r.json().catch(() => ({})) : {}; setBusy(false);
-    if (r?.ok && j.url) { setReady({ url: j.url, name: j.name }); setTimeout(() => { location.href = j.url; }, 1800); } else if (r?.ok) setDone(true); else setErr(j.error || "Couldn't send. Please email success@populaceatelier.com.");
+    if (r?.ok && j.url) { const url = j.url + (f.plan ? `?plan=${f.plan}` : "") + (f.plan === "receptionist" ? "#plans" : ""); setReady({ url, name: j.name }); setTimeout(() => { location.href = url; }, 1800); } else if (r?.ok) setDone(true); else setErr(j.error || "Couldn't send. Please email success@populaceatelier.com.");
   }
   if (ready) return (
-    <div className="card st-done"><p className="hm-k">FOUND YOU ON GOOGLE ✓</p><h2>Your six designs for {ready.name} are ready.</h2><p>Opening them now…</p>
+    <div className="card st-done"><p className="hm-k">FOUND YOU ON GOOGLE ✓</p><h2>{f.plan === "receptionist" ? `${ready.name} is loaded. Let’s set up your receptionist.` : `Your six designs for ${ready.name} are ready.`}</h2><p>Opening them now…</p>
       <p><a className="hm-btn grad glow" href={ready.url}>See my designs →</a></p></div>
   );
   if (done) return (
@@ -38,7 +38,7 @@ export default function StartForm({ plan }: { plan: string }) {
       <label className="rs-field">Anything we should know? (optional)<textarea rows={3} value={f.note} onChange={set("note")} placeholder="Your website now, the services you want shown, etc." /></label>
       <input value={f.website} onChange={set("website")} tabIndex={-1} autoComplete="off" aria-hidden="true" style={{ position: "absolute", left: -9999, width: 1, height: 1 }} />
       <p className="small">Email or phone, at least one. We only use it to send your designs. No spam, no sales calls.</p>
-      <button className="hm-btn grad glow" disabled={busy}>{busy ? "Building your designs…" : "Build my free designs"}</button>
+      <button className="hm-btn grad glow" disabled={busy}>{busy ? (f.plan === "receptionist" ? "Finding your business…" : "Building your designs…") : f.plan === "receptionist" ? "Set up my receptionist" : "Build my free designs"}</button>
       {err && <p className="note">{err}</p>}
     </form>
   );

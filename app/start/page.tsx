@@ -5,6 +5,29 @@ import LegalFooter from "@/components/LegalFooter";
 export const metadata = { title: "Get your free designs · Populace Atelier", description: "Tell us your business and we'll build six website designs for you, free." };
 
 export default function Start({ searchParams }: { searchParams: { plan?: string } }) {
+  const recOnly = searchParams.plan === "receptionist";
+  if (recOnly) return (
+    <main>
+      <section className="band hero-band"><div className="wrap" style={{ maxWidth: 760 }}>
+        <p className="eyebrow">AI receptionist · No setup fee</p>
+        <h1>Never miss a call again.</h1>
+        <p className="lead">Tell us your business. We load your hours, services and phone from Google{placesReady() ? " in about 10 seconds" : ""}, then you pick a plan. Your receptionist answers within a day.</p>
+      </div></section>
+      <section className="band"><div className="wrap st-wrap">
+        <StartForm plan="receptionist" />
+        <aside className="st-side">
+          <p className="hm-k">WHAT HAPPENS NEXT</p>
+          <ol>
+            <li><b>We load your business</b><span>Hours, services and phone number, straight from Google.</span></li>
+            <li><b>Pick your plan</b><span>From $79/mo, based on how busy your phone is. No setup fee.</span></li>
+            <li><b>Answering within a day</b><span>It books into your calendar and texts you after every call.</span></li>
+          </ol>
+          <p className="small">Hear it first: call the demo at <a href="tel:2525166095">(252) 516-6095</a>.</p>
+        </aside>
+      </div></section>
+      <LegalFooter />
+    </main>
+  );
   return (
     <main>
       <section className="band hero-band"><div className="wrap" style={{ maxWidth: 760 }}>

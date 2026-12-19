@@ -24,6 +24,13 @@ export default function Proposal({ biz }: { biz: Business }) {
   const [pick, setPick] = useState<string | null>(null);
   const [plan, setPlan] = useState<PlanId>("monthly");
   const [rec, setRec] = useState(false);
+  const [recView, setRecView] = useState(false);
+  useEffect(() => {
+    const want = new URLSearchParams(location.search).get("plan");
+    if (want === "receptionist") { setPlan("none"); setRec(true); setRecView(true); }
+    else if (want === "both") setRec(true);
+    else if (want === "own") setPlan("onetime");
+  }, []);
   const [staff, setStaff] = useState(3);
   const [calls, setCalls] = useState(10);
   const [tier, setTier] = useState<RecTier>("receptionist");
@@ -73,13 +80,19 @@ export default function Proposal({ biz }: { biz: Business }) {
       <section className="band hero-band">
         <div className="wrap">
           <p className="eyebrow">Made for {biz.name}</p>
+          {recView ? <>
+            <h1>{biz.name}&apos;s AI receptionist is ready to set up.</h1>
+            <p className="lead">It answers every call as {biz.name}, books into your calendar and texts you after each call. Pick your plan below. No setup fee.</p>
+          </> : <>
           <h1>We built {biz.name} six websites. Pick the one that feels like you.</h1>
           <p className="lead">Each design uses your own photos, reviews, services and hours. Choose one, try the receptionist, and you can be live today.</p>
+          </>}
           <p><button className="btn ghost" onClick={saveForLater} disabled={saved !== ""}>{saved === "saved" ? "✓ Saved to your account" : saved === "saving" ? "Saving…" : "Not ready? Save for later"}</button> <a className="small" href="/features">See everything it can do</a></p>
         </div>
       </section>
 
-      <section className="band" id="designs">
+      {recView && <section className="band"><div className="wrap"><p className="muted">Want a website too? <button className="linkish" onClick={() => { setRecView(false); setPlan("monthly"); setTimeout(() => document.getElementById("designs")?.scrollIntoView({ behavior: "smooth" }), 50); }}>See the six websites we built for {biz.name} →</button></p></div></section>}
+      {!recView && <section className="band" id="designs">
         <div className="wrap">
           <h2>Your designs</h2>
           <p className="muted" style={{ marginTop: -8 }}>These are real, working websites. Scroll inside each one, switch to phone view, or open it full size.</p>
@@ -97,7 +110,7 @@ export default function Proposal({ biz }: { biz: Business }) {
             ))}
           </div>
         </div>
-      </section>
+      </section>}
 
       <section className="band pp-dark">
         <div className="wrap pp-rec">
