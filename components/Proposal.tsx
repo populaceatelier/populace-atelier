@@ -3,12 +3,22 @@ import LegalFooter from "./LegalFooter";
 import HelpChat from "@/components/HelpChat";
 import { useEffect, useMemo, useState } from "react";
 import DesignViewer from "./DesignViewer";
+import CallDemo from "./home/CallDemo";
 import { isSample } from "@/lib/samples";
 import { TEMPLATES } from "@/lib/templates";
 import type { Business, PlanId } from "@/lib/types";
 import { REC_PLANS, EXTRA_STAFF, EXTRA_MINUTE, TIERS, SETUP_CALL_PRICE, tierFor, type RecTier, type RecBilling } from "@/lib/plans";
 
-const DEMO_NUMBER = process.env.NEXT_PUBLIC_DEMO_NUMBER || "(555) 555-0100";
+const DEMO_NUMBER = process.env.NEXT_PUBLIC_DEMO_NUMBER || "(252) 516-6095";
+
+// The example call on a proposal, worded for this business (a table for restaurants, an appointment for everyone else).
+function callLines(biz: Business) {
+  const food = /restaurant|cafe|café|kitchen|grill|bistro|pizza|bar|diner|eatery/i.test(biz.trade + " " + biz.name);
+  const first = biz.name.split(" ").slice(0, 3).join(" ");
+  return food
+    ? { lines: [`Thanks for calling ${first}! How can I help?`, "Do you have a table for 4 tomorrow night?", "We do! 7:00 or 8:15. Which works?", "7:00. It's Marcus.", "You're all set, Marcus! Table for 4, tomorrow at 7."], cal: "Table for 4 · Marcus · 7:00 PM", text: "New reservation: Marcus, party of 4, tomorrow 7:00." }
+    : { lines: [`Thanks for calling ${first}! How can I help?`, "Do you have anything open tomorrow afternoon?", "We do! 2:30 or 4:00. Which works?", "2:30. It's Marcus.", "You're booked, Marcus! Tomorrow at 2:30."], cal: "Marcus · Tomorrow 2:30 PM", text: "New booking: Marcus, tomorrow at 2:30." };
+}
 
 export default function Proposal({ biz }: { biz: Business }) {
   const [pick, setPick] = useState<string | null>(null);
@@ -78,7 +88,7 @@ export default function Proposal({ biz }: { biz: Business }) {
               <div key={t.id} className={`slide ${pick === t.id ? "sel" : ""}`}>
                 <DesignViewer src={`/s/${biz.slug}?d=${t.id}`} name={biz.name} />
                 <div className="slide-row">
-                  <span><b>{t.name}</b> <a className="small" href={`/s/${biz.slug}?d=${t.id}`} target="_blank" rel="noreferrer">Full size ↗</a></span>
+                  <span><b>{t.name}</b> <span className="small">{t.mood}</span> <a className="small" href={`/s/${biz.slug}?d=${t.id}`} target="_blank" rel="noreferrer">Full size ↗</a></span>
                   <button className={`btn ${pick === t.id ? "" : "ghost"}`} onClick={() => setPick(t.id)}>
                     {pick === t.id ? "Chosen" : "Choose this one"}
                   </button>
@@ -89,13 +99,14 @@ export default function Proposal({ biz }: { biz: Business }) {
         </div>
       </section>
 
-      <section className="band alt">
-        <div className="wrap two">
+      <section className="band pp-dark">
+        <div className="wrap pp-rec">
+          <CallDemo name={biz.name} {...callLines(biz)} />
           <div>
-            <h2>Your AI receptionist</h2>
-            <p>It answers every incoming call 24/7, books into your calendar, texts callers a confirmation, and alerts you after each call. It never makes sales calls.</p>
-            <p><b>Call it now:</b> <a href={`tel:${DEMO_NUMBER.replace(/[^\d+]/g, "")}`}>{DEMO_NUMBER}</a></p>
-          </div>
+            <p className="hm-k gold">YOUR AI RECEPTIONIST</p>
+            <h2>Answers at 11:47 PM. <span>Books while you sleep.</span></h2>
+            <p className="pp-lead">It answers every call as {biz.name}, books into your calendar, texts callers a confirmation and alerts you after each call. Need a real person? It transfers to your front desk. It never makes sales calls.</p>
+            <p><a className="hm-btn grad glow" href={`tel:${DEMO_NUMBER.replace(/[^\d+]/g, "")}`}>Call the demo: {DEMO_NUMBER}</a></p>
           <div className="card">
             <h3>Is it worth it for you?</h3>
             <label>Calls you miss per week <input type="number" min={0} value={miss} onChange={(e) => setMiss(+e.target.value || 0)} /></label>
@@ -103,10 +114,11 @@ export default function Proposal({ biz }: { biz: Business }) {
             <label>Average visit price ($) <input type="number" min={0} value={price} onChange={(e) => setPrice(+e.target.value || 0)} /></label>
             <p className="big">${worth.toLocaleString()} <span>a month in saved bookings (your estimate)</span></p>
           </div>
+          </div>
         </div>
       </section>
 
-      <section className="band" id="plans">
+      <section className="band pp-plans" id="plans">
         <div className="wrap">
           <h2>Choose your plan</h2>
           <div className="plans">

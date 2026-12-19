@@ -3,6 +3,7 @@
 export type Template = {
   id: string;
   name: string;
+  mood: string; // the feeling this style gives, shown on proposals
   bg: string;
   ink: string;
   accent: string;
@@ -11,13 +12,14 @@ export type Template = {
   heroStyle: "photo-top" | "photo-full" | "split";
 };
 
+// Six styles, each built around a feeling rather than a color. Ids stay the same (saved orders use them).
 export const TEMPLATES: Template[] = [
-  { id: "classic", name: "Classic", bg: "#141210", ink: "#F2E9DA", accent: "#C8A24A", accentInk: "#141210", font: "'Playfair Display', Georgia, serif", heroStyle: "photo-full" },
-  { id: "clean", name: "Clean", bg: "#FFFFFF", ink: "#111111", accent: "#111111", accentInk: "#FFFFFF", font: "'Hanken Grotesk', Arial, sans-serif", heroStyle: "photo-top" },
-  { id: "bold", name: "Bold", bg: "#FFE600", ink: "#111111", accent: "#111111", accentInk: "#FFE600", font: "'Oswald', Arial, sans-serif", heroStyle: "split" },
-  { id: "vintage", name: "Vintage", bg: "#F3E6D0", ink: "#3B2414", accent: "#9C2F1F", accentInk: "#F3E6D0", font: "'DM Serif Display', Georgia, serif", heroStyle: "photo-top" },
-  { id: "street", name: "Street", bg: "#1D2B4F", ink: "#FFFFFF", accent: "#FF5A36", accentInk: "#FFFFFF", font: "'Oswald', Arial, sans-serif", heroStyle: "photo-full" },
-  { id: "calm", name: "Calm", bg: "#E7EFE9", ink: "#1F3A2C", accent: "#1F3A2C", accentInk: "#E7EFE9", font: "'Hanken Grotesk', Arial, sans-serif", heroStyle: "split" },
+  { id: "classic", name: "Luxe", mood: "Dark, upscale, candle-lit", bg: "#0F0E0D", ink: "#F3EDE3", accent: "#C9A86A", accentInk: "#0F0E0D", font: "'Playfair Display', Georgia, serif", heroStyle: "photo-full" },
+  { id: "clean", name: "Minimal", mood: "Clean, bright, gallery-like", bg: "#FAFAF7", ink: "#151515", accent: "#151515", accentInk: "#FAFAF7", font: "Manrope, Arial, sans-serif", heroStyle: "photo-top" },
+  { id: "bold", name: "Bold", mood: "Confident, modern, high-energy", bg: "#141517", ink: "#F5F5F2", accent: "#FF7A45", accentInk: "#141517", font: "Oswald, Arial, sans-serif", heroStyle: "photo-full" },
+  { id: "vintage", name: "Warm", mood: "Cozy, handmade, welcoming", bg: "#F4EEE5", ink: "#2B2420", accent: "#B4532A", accentInk: "#FFF8F0", font: "'DM Serif Display', Georgia, serif", heroStyle: "split" },
+  { id: "street", name: "Heritage", mood: "Classic, trusted, established", bg: "#13251E", ink: "#F1EADB", accent: "#C8A15A", accentInk: "#13251E", font: "'Cormorant Garamond', Georgia, serif", heroStyle: "photo-top" },
+  { id: "calm", name: "Calm", mood: "Soft, airy, relaxing", bg: "#EEF1EC", ink: "#1E2B24", accent: "#4F6F5A", accentInk: "#F4F7F2", font: "'Hanken Grotesk', Arial, sans-serif", heroStyle: "split" },
 ];
 
 export const templateById = (id: string) => TEMPLATES.find((t) => t.id === id) ?? TEMPLATES[0];

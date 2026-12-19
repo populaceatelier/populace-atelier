@@ -7,7 +7,7 @@ import SiteFx from "./SiteFx";
 // A business's full website, in one of the six designs. Shown at /s/<slug>?d=<design>,
 // and inside the proposal previews (which load that same page in a frame).
 // Animations: hero words rise in, slow photo zoom, sections reveal on scroll (SiteFx), moving service strip, sliding reviews.
-const LAYOUT: Record<string, "full" | "split" | "editorial"> = { classic: "full", clean: "editorial", bold: "split", vintage: "editorial", street: "full", calm: "split" };
+const LAYOUT: Record<string, "full" | "split" | "editorial"> = { classic: "full", clean: "editorial", bold: "full", vintage: "split", street: "editorial", calm: "split" };
 
 export default function CustomerSite({ biz, t }: { biz: Business; t: Template }) {
   const layout = LAYOUT[t.id] || "full";

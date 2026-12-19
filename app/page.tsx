@@ -2,6 +2,7 @@ import Link from "next/link";
 import Puzzle from "./puzzle/Puzzle";
 import HoverNav from "@/components/HoverNav";
 import VideoButton from "@/components/home/VideoButton";
+import CallDemo from "@/components/home/CallDemo";
 import { TEMPLATES } from "@/lib/templates";
 import { SAMPLE_LIST } from "@/lib/samples";
 
@@ -93,16 +94,7 @@ export default function Home() {
 
       <section id="demo" className="hm-sec dark">
         <div className="hm-wrap hm-demo">
-          <div className="hm-phone" aria-label="Example call, shown as an animation">
-            <div className="hm-phone-top"><p className="s">Incoming call · 11:47 PM</p><p className="b">Crown &amp; Blade Barbers</p><div className="hm-wave" aria-hidden="true"><i /><i /><i /><i /><i /></div></div>
-            <p className="ai c1"><b>AI:</b> Thanks for calling Crown &amp; Blade! How can I help?</p>
-            <p className="me c2">Can I get a fade tomorrow afternoon?</p>
-            <p className="ai c3"><b>AI:</b> Sure! Dre has 2:30 or 4:00. Which works?</p>
-            <p className="me c4">2:30. It&apos;s Marcus.</p>
-            <p className="ai c5"><b>AI:</b> You&apos;re booked, Marcus! Skin fade with Dre, tomorrow at 2:30.</p>
-            <div className="hm-cal c6"><b>✓ Added to Google Calendar</b><br />Skin fade · Dre · Sat 2:30 PM</div>
-            <div className="hm-text c7"><b>Text to owner</b><br />New booking: Marcus, skin fade, Sat 2:30 with Dre.</div>
-          </div>
+          <CallDemo name="Crown & Blade Barbers" lines={["Thanks for calling Crown & Blade! How can I help?", "Can I get a fade tomorrow afternoon?", "Sure! Dre has 2:30 or 4:00. Which works?", "2:30. It's Marcus.", "You're booked, Marcus! Skin fade with Dre, tomorrow at 2:30."]} cal="Skin fade · Dre · Sat 2:30 PM" text="New booking: Marcus, skin fade, Sat 2:30 with Dre." />
           <div>
             <p className="hm-k gold">THE AI RECEPTIONIST</p>
             <h2 className="hm-h2">Answers at 11:47 PM.<br /><span>Books while you sleep.</span></h2>

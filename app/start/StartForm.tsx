@@ -18,7 +18,7 @@ export default function StartForm({ plan }: { plan: string }) {
       <p>While you wait, <a href="/p/sample">see a full example</a> or <a href="/#puzzle">solve the puzzle for 10% off</a>.</p></div>
   );
   return (
-    <form onSubmit={send} className="rs card">
+    <form onSubmit={send} className="rs card st-form">
       <div className="rs-two">
         <label className="rs-field">Business name<input value={f.business} onChange={set("business")} required autoComplete="organization" /></label>
         <label className="rs-field">City and state<input value={f.city} onChange={set("city")} required placeholder="San Antonio, TX" /></label>
@@ -34,7 +34,7 @@ export default function StartForm({ plan }: { plan: string }) {
       <label className="rs-field">Anything we should know? (optional)<textarea rows={3} value={f.note} onChange={set("note")} placeholder="Your website now, the services you want shown, etc." /></label>
       <input value={f.website} onChange={set("website")} tabIndex={-1} autoComplete="off" aria-hidden="true" style={{ position: "absolute", left: -9999, width: 1, height: 1 }} />
       <p className="small">Email or phone, at least one. We only use it to send your designs. No spam, no sales calls.</p>
-      <button className="btn" disabled={busy}>{busy ? "Sending…" : "Build my free designs"}</button>
+      <button className="hm-btn grad glow" disabled={busy}>{busy ? "Sending…" : "Build my free designs"}</button>
       {err && <p className="note">{err}</p>}
     </form>
   );

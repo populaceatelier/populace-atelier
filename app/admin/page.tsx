@@ -84,7 +84,7 @@ export default async function Admin({ searchParams }: { searchParams: { msg?: st
 
       <div className="wrap adm-body">
       {shownAlerts.length > 0 && <>
-        <h2 style={{ marginTop: 30 }}>Alerts</h2>
+        <h2 className="adm-sec">Alerts <span>{shownAlerts.length}</span></h2>
         {shownAlerts.map((a) => {
           const r = a.session_id ? recBy.get(a.session_id) : null;
           const canPause = r && r.retell_agent_id && r.status !== "paused";
@@ -102,8 +102,8 @@ export default async function Admin({ searchParams }: { searchParams: { msg?: st
         })}
       </>}
 
-      <h2 style={{ marginTop: 30 }}>Receptionists</h2>
-      {!recs.length && <p className="small">No receptionist setups yet.</p>}
+      <h2 className="adm-sec">Receptionists <span>{recs.length}</span></h2>
+      {!recs.length && <p className="adm-empty">No receptionist setups yet. New ones show up here after a customer finishes step 6.</p>}
       {recs.map((raw) => {
         const r = { ...raw, config: withDefaults(raw.config) };
         const isLive = !!(r.retell_agent_id || r.phone_number);
@@ -167,8 +167,8 @@ export default async function Admin({ searchParams }: { searchParams: { msg?: st
         </form>
       )}
 
-      <h2 style={{ marginTop: 40 }}>Open help tickets</h2>
-      {!tickets.length && <p className="small">None.</p>}
+      <h2 className="adm-sec">Open help tickets <span>{tickets.length}</span></h2>
+      {!tickets.length && <p className="adm-empty">No open help tickets. You&apos;re all caught up ✓</p>}
       {tickets.map((t) => (
         <div key={t.id} className="card" style={{ margin: "8px 0" }}><p className="small">{t.created_at ? when(t.created_at) : ""} · {t.contact} · {t.page}</p><p>{t.message}</p></div>
       ))}
