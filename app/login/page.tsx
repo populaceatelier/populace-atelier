@@ -10,7 +10,7 @@ export default function Login({ searchParams }: { searchParams: { next?: string;
   if (getUser()) redirect(next);
   return (
     <main className="band"><div className="wrap" style={{ maxWidth: 480 }}>
-      <h1>Sign in</h1>
+      <h1>Sign in or create an account</h1>
       <p className="lead">See your designs, finish your setup, and manage your receptionist.</p>
       <LoginForm next={next} error={searchParams.error} />
     </div></main>
