@@ -2,16 +2,16 @@
 import { useState } from "react";
 
 const RIDDLES = [
-  { q: "I pick up every call, I never sleep, and I never take a lunch break. What am I?", hint: "Every shop has one at the front desk… ours is AI." },
-  { q: "I'm open 24/7. I show your photos, your prices and your hours, and I never forget a single one. What am I?", hint: "You're looking at one right now." },
-  { q: "Unscramble this: K · O · O · G · B · N · I", hint: "What customers do when they want a time slot." },
+  { q: "I pick up every call, I never sleep, and I never take a lunch break. What am I?", hints: ["It's the person at the front desk who answers the phone… but ours is AI.", "It starts with R and ends in \"-ist\": R E C E P _ _ _ _ _ _ _ (12 letters)."] },
+  { q: "I'm open 24/7. I show your photos, your prices and your hours, and I never forget a single one. What am I?", hints: ["You're looking at one right now.", "W E B _ _ _ _ (7 letters)."] },
+  { q: "Unscramble this: K · O · O · G · B · N · I", hints: ["It's what customers do when they want a time slot. It's also on our \"Book online\" button.", "B O O K _ _ _ (7 letters, ends in -ING)."] },
 ];
 
 export default function Puzzle() {
   const [answers, setAnswers] = useState(["", "", ""]);
   const [step, setStep] = useState(0);
   const [code, setCode] = useState(""); const [msg, setMsg] = useState(""); const [busy, setBusy] = useState(false);
-  const [hint, setHint] = useState(false); const [copied, setCopied] = useState(false);
+  const [hint, setHint] = useState(0); const [copied, setCopied] = useState(false);
 
   async function check(e: React.FormEvent) {
     e.preventDefault(); setBusy(true); setMsg("");
@@ -19,7 +19,7 @@ export default function Puzzle() {
     const j = r ? await r.json().catch(() => ({})) : {}; setBusy(false);
     if (!r?.ok) { setMsg(j.error || "Something went wrong. Try again."); return; }
     if (j.code) { setCode(j.code); return; }
-    if (j.solved > step) { setStep(j.solved); setHint(false); }
+    if (j.solved > step) { setStep(j.solved); setHint(0); }
     else setMsg(["Not quite. Try again!", "Close… give it another shot.", "Nope! Think about it a little more."][Math.floor(Math.random() * 3)]);
   }
 
@@ -41,9 +41,9 @@ export default function Puzzle() {
       <input value={answers[step]} onChange={(e) => { const a = [...answers]; a[step] = e.target.value; setAnswers(a); }} placeholder="Your answer" autoComplete="off" maxLength={40} />
       <div className="ob-row">
         <button className="btn" disabled={busy || !answers[step].trim()}>{busy ? "Checking…" : "Check"}</button>
-        <button type="button" className="btn ghost" onClick={() => setHint(true)}>Hint</button>
+        {hint < 2 && <button type="button" className="btn ghost" onClick={() => setHint(hint + 1)}>{hint === 0 ? "Hint" : "Another hint"}</button>}
       </div>
-      {hint && <p className="small">💡 {RIDDLES[step].hint}</p>}
+      {RIDDLES[step].hints.slice(0, hint).map((h, i) => <p key={i} className="small">💡 Hint {i + 1}: {h}</p>)}
       {msg && <p className="note">{msg}</p>}
     </form>
   );
