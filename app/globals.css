@@ -692,3 +692,8 @@ body:has(.cs){background:var(--cs-bg,#000)}
 .st-done{padding:34px;border-radius:28px;background:#fff}
 @media (max-width:820px){.rc{padding:40px 14px 36px;border-radius:20px}.rc-card{flex-basis:88%}.rc-arrow{display:none}.cs-pstrip img{height:220px}}
 @media (prefers-reduced-motion:reduce){.cs-hero-img.show>div{animation:none}.cs-hero-img.show>div:not(:first-child){display:none}}
+
+/* service strip: quiet version (no color block) */
+.cs-strip{background:transparent!important;color:var(--ink)!important;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:14px 0!important;font-size:clamp(15px,1.4vw,18px)!important;letter-spacing:.04em}
+.cs-strip b{font-weight:500!important;opacity:.75;margin-right:22px!important}.cs-strip i{color:var(--ac);opacity:1!important;margin-left:18px!important;font-size:.8em}
+.cs-strip>div{animation-duration:45s!important}

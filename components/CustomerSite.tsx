@@ -11,13 +11,13 @@ import ReviewCarousel from "./ReviewCarousel";
 const LAYOUT: Record<string, "full" | "split" | "editorial"> = { classic: "full", clean: "editorial", bold: "full", vintage: "split", street: "editorial", calm: "split" };
 
 // Extra effects, mixed differently per design so the six feel different.
-type Fx = { slideshow?: boolean; carousel?: boolean; thanks?: boolean; linkStrip?: boolean; photoStrip?: boolean };
+type Fx = { serviceStrip?: boolean; slideshow?: boolean; carousel?: boolean; thanks?: boolean; linkStrip?: boolean; photoStrip?: boolean };
 const FX: Record<string, Fx> = {
   classic: { slideshow: true, carousel: true, thanks: true },
-  clean: { photoStrip: true, linkStrip: true },
+  clean: { photoStrip: true, linkStrip: true, serviceStrip: true },
   bold: { slideshow: true, linkStrip: true, carousel: true },
   vintage: { carousel: true, thanks: true, photoStrip: true },
-  street: { slideshow: true, thanks: true, linkStrip: true },
+  street: { slideshow: true, thanks: true, linkStrip: true, serviceStrip: true },
   calm: { carousel: true, photoStrip: true },
 };
 
@@ -69,7 +69,7 @@ export default function CustomerSite({ biz, t }: { biz: Business; t: Template })
         <a href="#services" className="cs-scroll" aria-label="Scroll down"><span /></a>
       </section>
 
-      <div className="cs-strip" aria-hidden="true"><div>{[0, 1, 2, 3].map((k) => <span key={k}>{biz.services.map((s) => <b key={s.name + k}>{s.name} <i>✦</i> </b>)}</span>)}</div></div>
+      {fx.serviceStrip && (<div className="cs-strip" aria-hidden="true"><div>{[0, 1, 2, 3].map((k) => <span key={k}>{biz.services.map((s) => <b key={s.name + k}>{s.name} <i>✦</i> </b>)}</span>)}</div></div>)}
 
       <section id="services" className="cs-sec">
         <div className="cs-head" data-r><p className="cs-k">{kicker}</p><h2>What we do best</h2></div>
