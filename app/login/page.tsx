@@ -1,12 +1,12 @@
 import { redirect } from "next/navigation";
-import { getUser, safeNext } from "@/lib/auth";
+import { getUser, afterLogin } from "@/lib/auth";
 import LoginForm from "./LoginForm";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Sign in · Populace Atelier", robots: { index: false } };
 
 export default function Login({ searchParams }: { searchParams: { next?: string; error?: string } }) {
-  const next = safeNext(searchParams.next);
+  const next = afterLogin(searchParams.next);
   if (getUser()) redirect(next);
   return (
     <main className="band"><div className="wrap" style={{ maxWidth: 480 }}>

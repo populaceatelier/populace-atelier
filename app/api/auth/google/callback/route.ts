@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { supabase } from "@/lib/data";
-import { normEmail, userCookie, safeNext } from "@/lib/auth";
+import { normEmail, userCookie, afterLogin } from "@/lib/auth";
 
 export async function GET(req: Request) {
   const u = new URL(req.url); const site = process.env.SITE_URL || u.origin;
@@ -16,7 +16,7 @@ export async function GET(req: Request) {
   const email = normEmail(claims.email);
   if (!r?.ok || !email || claims.email_verified === false) return fail();
   const db = supabase(); if (db) await db.from("accounts").upsert({ email, last_login: new Date().toISOString() }, { onConflict: "email" });
-  const res = NextResponse.redirect(new URL(safeNext(next), req.url));
+  const res = NextResponse.redirect(new URL(afterLogin(next), req.url));
   const c = userCookie(email); res.cookies.set(c.name, c.value, c.options);
   res.cookies.set("pa_oauth", "", { path: "/", maxAge: 0 });
   return res;

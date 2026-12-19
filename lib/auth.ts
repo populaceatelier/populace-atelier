@@ -23,7 +23,9 @@ export const clearUser = { name: COOKIE, value: "", options: { path: "/", maxAge
 export const codeHash = (email: string, code: string) => createHash("sha256").update(`${email}:${code}:${process.env.TOKEN_KEY || process.env.RETELL_WEBHOOK_TOKEN || ""}`).digest("hex");
 export const sameHash = (a: string, b: string) => a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
 // Only allow redirects back into our own site.
-export const safeNext = (n: unknown) => (typeof n === "string" && /^\/(?!\/)[\w\-./?=&%#]*$/.test(n) ? n : "/account");
+export const safeNext = (n: unknown) => (typeof n === "string" && /^\/(?!\/)[\w\-./?=&%#]*$/.test(n) ? n : "/");
+// After signing in or up: home page, unless they were in the middle of something (saving designs, setup, their receptionist).
+export const afterLogin = (n: unknown) => { const x = safeNext(n); return /^\/(p|welcome|my-receptionist|staff)(\/|\?|$)/.test(x) ? x : "/"; };
 
 // Passwords: scrypt with a random salt per account. Only the hash is stored.
 import { scryptSync, randomBytes } from "crypto";

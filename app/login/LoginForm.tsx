@@ -18,8 +18,6 @@ export default function LoginForm({ next, error }: { next: string; error?: strin
     return !!r?.ok;
   }
   const withPw = mode === "signup" || forgot;
-  // New accounts land on the home page, unless they were in the middle of something (saving designs, setup).
-  const afterSignup = /^\/(p|welcome|my-receptionist|staff)(\/|\?|$)/.test(next) ? next : "/";
   const emailField = <label className="rs-field">Email<input type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" required /></label>;
 
   return (
@@ -58,7 +56,7 @@ export default function LoginForm({ next, error }: { next: string; error?: strin
       )}
 
       {(mode === "signup" || mode === "code") && sent && (
-        <form className="rs" onSubmit={async (e) => { e.preventDefault(); if (await post("/api/auth/verify", { email, code, ...(withPw ? { password: pw } : {}) })) location.href = mode === "signup" ? afterSignup : next; }}>
+        <form className="rs" onSubmit={async (e) => { e.preventDefault(); if (await post("/api/auth/verify", { email, code, ...(withPw ? { password: pw } : {}) })) location.href = next; }}>
           <p className="small">We sent a 6-digit code to <b>{email}</b>. Check spam if you don&apos;t see it.</p>
           <label className="rs-field">Code<input value={code} onChange={(e) => setCode(e.target.value)} inputMode="numeric" autoComplete="one-time-code" maxLength={6} required /></label>
           <button className="btn" disabled={busy}>{busy ? "Checking…" : mode === "signup" ? "Confirm and create account" : forgot ? "Confirm and save password" : "Sign in"}</button>
