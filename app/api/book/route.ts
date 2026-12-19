@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { ctxForSlug, openSlots, book, matchStaff, serviceMinutes, type Ctx } from "@/lib/booking";
-import { getBusiness } from "@/lib/data";
+import { getBusiness, supabase } from "@/lib/data";
+import { SAMPLES, isSample } from "@/lib/samples";
 import { emptyConfig, fromBusiness } from "@/lib/receptionist";
 import { localParts, addDays, say } from "@/lib/tz";
 
@@ -11,21 +12,34 @@ function limited(ip: string, max: number) {
   list.push(now); hits.set(ip, list); return list.length > max;
 }
 
+// Example businesses and prospects who haven't bought yet get a demo: the widget works, nothing is booked.
 async function load(slug: string): Promise<{ ctx: Ctx; demo: boolean } | null> {
-  if (slug === "sample") {
-    const biz = await getBusiness("sample"); if (!biz) return null;
+  if (isSample(slug)) {
+    const s = SAMPLES[slug]; const biz = await getBusiness(slug); if (!biz) return null;
     const c = { ...emptyConfig(), ...fromBusiness(biz), timezone: "America/Chicago",
-      staff: [{ name: "Marcus", days: "", sched: { days: [2, 3, 4, 5, 6], start: "09:00", end: "19:00" } }, { name: "Dre", days: "", sched: { days: [2, 3, 4, 5], start: "10:00", end: "18:00" } }, { name: "Tony", days: "", sched: { days: [4, 5, 6], start: "09:00", end: "17:00" } }],
-      services: biz.services.map((s) => ({ ...s, minutes: /beard trim/i.test(s.name) ? "15" : /\+|and/i.test(s.name) ? "60" : "30" })) };
+      staff: s.demoStaff.map((p) => ({ name: p.name, days: "", sched: { days: p.days, start: p.start, end: p.end } })),
+      services: biz.services.map((x) => ({ ...x, minutes: String(s.minutes[x.name] || 30) })) };
+    if (s.demoStaff.length) { c.openDays = Array.from(new Set(s.demoStaff.flatMap((p) => p.days))).sort(); c.openTime = s.demoStaff.map((p) => p.start).sort()[0]; c.closeTime = s.demoStaff.map((p) => p.end).sort().reverse()[0]; }
+    else { c.openDays = [0, 2, 3, 4, 5, 6]; c.openTime = "17:00"; c.closeTime = "22:00"; c.capacity = "8"; }
     return { ctx: { sessionId: "demo", c, google: false }, demo: true };
   }
-  const ctx = await ctxForSlug(slug); return ctx ? { ctx, demo: false } : null;
+  const ctx = await ctxForSlug(slug); if (ctx) return { ctx, demo: false };
+  // A prospect's proposal: show the demo only if nobody has bought for this business yet.
+  const db = supabase(); const biz = await getBusiness(slug);
+  if (!db || !biz) return null;
+  const [{ data: o, error: oe }, { data: r, error: re }] = await Promise.all([
+    db.from("orders").select("session_id").eq("slug", slug).limit(1),
+    db.from("receptionists").select("session_id").eq("slug", slug).limit(1),
+  ]);
+  if (oe || re || !o || !r || o.length || r.length) return null; // any doubt: no demo
+  const c = { ...emptyConfig(), ...fromBusiness(biz), staff: [] };
+  return { ctx: { sessionId: "demo", c, google: false }, demo: true };
 }
 
 export async function GET(req: Request) {
   const u = new URL(req.url); const slug = u.searchParams.get("slug") || "";
   const ip = req.headers.get("x-forwarded-for")?.split(",")[0] || "x";
-  if (limited(ip, 60)) return NextResponse.json({ error: "Too many requests. Please wait a minute." }, { status: 429 });
+  if (limited(ip, 120)) return NextResponse.json({ error: "Too many requests. Please wait a minute." }, { status: 429 });
   const x = await load(slug);
   if (!x) return NextResponse.json({ enabled: false });
   const c = x.ctx.c;

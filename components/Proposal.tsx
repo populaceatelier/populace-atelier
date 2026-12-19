@@ -3,6 +3,8 @@ import LegalFooter from "./LegalFooter";
 import HelpChat from "@/components/HelpChat";
 import { useEffect, useMemo, useState } from "react";
 import SitePreview from "./SitePreview";
+import BookingWidget from "./BookingWidget";
+import { isSample } from "@/lib/samples";
 import { TEMPLATES } from "@/lib/templates";
 import type { Business, PlanId } from "@/lib/types";
 import { REC_PLANS, EXTRA_STAFF, EXTRA_MINUTE, TIERS, SETUP_CALL_PRICE, tierFor, type RecTier, type RecBilling } from "@/lib/plans";
@@ -74,9 +76,9 @@ export default function Proposal({ biz }: { biz: Business }) {
           <div className="rail">
             {TEMPLATES.map((t) => (
               <div key={t.id} className={`slide ${pick === t.id ? "sel" : ""}`}>
-                <div className="phone"><SitePreview biz={biz} t={t} /></div>
+                <div className="phone"><SitePreview biz={biz} t={t} bookHref={`#book-${t.id}`}><BookingWidget slug={biz.slug} t={t} phone={biz.phone} anchor={`book-${t.id}`} /></SitePreview></div>
                 <div className="slide-row">
-                  <b>{t.name}</b>
+                  <span><b>{t.name}</b> <a className="small" href={`/s/${biz.slug}?d=${t.id}`} target="_blank" rel="noreferrer">Full size ↗</a></span>
                   <button className={`btn ${pick === t.id ? "" : "ghost"}`} onClick={() => setPick(t.id)}>
                     {pick === t.id ? "Chosen" : "Choose this one"}
                   </button>
@@ -191,7 +193,9 @@ export default function Proposal({ biz }: { biz: Business }) {
           <div className="sum">
             <div><span className="muted">Due today</span><b>${today.toLocaleString()}</b></div>
             <div><span className="muted">Then monthly</span><b>${monthly.toLocaleString()}</b></div>
-            <button className="btn" disabled={busy} onClick={checkout}>{busy ? "Opening checkout…" : "Continue to checkout"}</button>
+            {isSample(biz.slug) && !process.env.NEXT_PUBLIC_ALLOW_SAMPLE_CHECKOUT
+              ? <a className="btn" href={`/start?plan=${recOnly ? "receptionist" : plan === "onetime" ? "own" : recOn ? "both" : "website"}`}>This is an example. Get free designs for your business →</a>
+              : <button className="btn" disabled={busy} onClick={checkout}>{busy ? "Opening checkout…" : "Continue to checkout"}</button>}
           </div>
           {saved !== "saved" && <p className="small">Want to think it over? <button className="linkish" onClick={saveForLater}>Save these designs to your account</button> and come back anytime.</p>}
           {msg && <p className="note">{msg}</p>}

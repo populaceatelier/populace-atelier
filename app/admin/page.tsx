@@ -59,8 +59,9 @@ export default async function Admin({ searchParams }: { searchParams: { msg?: st
   const tile = (n: number | string, label: string, warn = false) => <div className={`card an-tile ${warn ? "warn" : ""}`}><b>{n}</b><span className="small">{label}</span></div>;
 
   return (
-    <main className="band"><div className="wrap">
-      <div className="an-head"><h1>Admin</h1><div className="an-range">
+    <main className="adm">
+      <section className="adm-top"><div className="wrap">
+      <div className="an-head"><div><p className="adm-k">POPULACE ATELIER</p><h1>Admin</h1></div><div className="an-range">
         <a href="/admin/analytics" className="on">📈 Analytics</a>
         <a href={`/admin?tests=${showTests ? "0" : "1"}`}>{showTests ? "Hide test orders" : "Show test orders"}</a>
       </div></div>
@@ -68,7 +69,7 @@ export default async function Admin({ searchParams }: { searchParams: { msg?: st
       {searchParams.msg && <p className={searchParams.msg.startsWith("Error") ? "note" : "ob-ok"}>{searchParams.msg}</p>}
       {!live && <p className="small">You&apos;re on Stripe test keys, so test orders show (tagged TEST). Once you switch to live keys, they&apos;re hidden automatically.</p>}
 
-      <h2>Today</h2>
+      <h2 className="adm-h">Today</h2>
       <div className="an-tiles">
         {tile(`${salesToday.length} · ${sum(salesToday)}`, "sales today")}
         {tile(`${salesWeek.length} · ${sum(salesWeek)}`, "sales last 7 days")}
@@ -79,7 +80,9 @@ export default async function Admin({ searchParams }: { searchParams: { msg?: st
         {tile(broken.length, "calendars disconnected", broken.length > 0)}
         {tile(clashes.filter((c) => keep(c.session_id)).length, "booking clashes", clashes.length > 0)}
       </div>
+      </div></section>
 
+      <div className="wrap adm-body">
       {shownAlerts.length > 0 && <>
         <h2 style={{ marginTop: 30 }}>Alerts</h2>
         {shownAlerts.map((a) => {

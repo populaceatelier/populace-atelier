@@ -1,4 +1,5 @@
 import Stripe from "stripe";
+import { isSample } from "@/lib/samples";
 import { NextResponse } from "next/server";
 import { getBusiness } from "@/lib/data";
 import { TEMPLATES } from "@/lib/templates";
@@ -20,6 +21,8 @@ export async function POST(req: Request) {
   };
   const biz = slug ? await getBusiness(slug) : null;
   if (!biz) return NextResponse.json({ error: "We couldn't find that business." }, { status: 404 });
+  // Example businesses can't be bought (set ALLOW_SAMPLE_CHECKOUT=1 in Vercel to test checkout on them).
+  if (isSample(biz.slug) && process.env.ALLOW_SAMPLE_CHECKOUT !== "1") return NextResponse.json({ error: "This is an example business. Ask for free designs for your own business at populaceatelier.com/start." }, { status: 400 });
   if (plan !== "monthly" && plan !== "onetime" && plan !== "none") return NextResponse.json({ error: "Pick a plan." }, { status: 400 });
   if (plan === "none" && !receptionist) return NextResponse.json({ error: "Pick a receptionist plan." }, { status: 400 });
   if (plan !== "none" && (!design || !TEMPLATES.some((t) => t.id === design))) return NextResponse.json({ error: "Pick a design first." }, { status: 400 });

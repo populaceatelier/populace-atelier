@@ -1,28 +1,10 @@
 import { createClient } from "@supabase/supabase-js";
 import type { Business } from "./types";
 
-// Sample business used until Supabase is connected, and at /p/sample.
-export const SAMPLE: Business = {
-  slug: "sample",
-  name: "Crown & Blade Barbers",
-  trade: "Barbershop",
-  city: "Dallas, TX",
-  address: "123 Main St, Dallas, TX",
-  phone: process.env.NEXT_PUBLIC_DEMO_NUMBER || "(214) 555-0147",
-  hours: "Tue–Sat 9am–7pm",
-  rating: 4.9,
-  reviewCount: 212,
-  tagline: "Classic cuts. Sharp fades. No waiting.",
-  services: [
-    { name: "Haircut", price: "$35" },
-    { name: "Skin fade", price: "$40" },
-    { name: "Beard trim", price: "$20" },
-    { name: "Cut + beard", price: "$50" },
-  ],
-  photos: [],
-  reviews: [],
-  mapsUrl: "https://maps.google.com/?q=Crown+%26+Blade+Barbers+Dallas",
-};
+import { sampleBusiness } from "./samples";
+
+// Example businesses (/p/sample, /p/sample-auto, …) live in lib/samples.ts.
+export const SAMPLE = sampleBusiness("sample")!;
 
 export function supabase() {
   const url = process.env.SUPABASE_URL;
@@ -48,7 +30,7 @@ export async function getBusiness(slug: string): Promise<Business | null> {
 }
 
 async function getBase(slug: string): Promise<Business | null> {
-  if (slug === "sample") return SAMPLE;
+  const sample = sampleBusiness(slug); if (sample) return sample;
   const db = supabase();
   if (!db) return null;
   const { data, error } = await db.from("businesses").select("*").eq("slug", slug).maybeSingle();

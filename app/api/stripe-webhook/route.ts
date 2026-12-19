@@ -1,4 +1,5 @@
 import Stripe from "stripe";
+import { isSample, sampleBusiness } from "@/lib/samples";
 import { NextResponse } from "next/server";
 import { supabase } from "@/lib/data";
 import { sendEmail, siteUrl } from "@/lib/email";
@@ -20,7 +21,7 @@ async function findOrder(db: NonNullable<ReturnType<typeof supabase>>, opts: { s
 async function shopName(db: NonNullable<ReturnType<typeof supabase>>, o: { session_id: string; slug: string } | null) {
   if (!o) return "Unknown shop";
   const { data } = await db.from("receptionists").select("config,status,retell_agent_id").eq("session_id", o.session_id).maybeSingle();
-  const { data: b } = o.slug === "sample" ? { data: { name: "Crown & Blade Barbers (sample)" } } : await db.from("businesses").select("name").eq("slug", o.slug).maybeSingle();
+  const { data: b } = isSample(o.slug) ? { data: { name: (sampleBusiness(o.slug)?.name || "Example") + " (sample)" } } : await db.from("businesses").select("name").eq("slug", o.slug).maybeSingle();
   return { name: (data?.config as { shopName?: string } | null)?.shopName || b?.name || o.slug, recOn: !!data?.retell_agent_id && data?.status !== "paused" };
 }
 
