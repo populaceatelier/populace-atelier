@@ -42,8 +42,7 @@ export default function CustomerSite({ biz, t }: { biz: Business; t: Template })
   const sample = isSample(biz.slug);
   const words = biz.name.split(" ");
   const sf = surfaces(t);
-  const tDeep = { ...t, bg: sf.dark, ink: sf.light, accent: sf.d.ac, accentInk: sf.d.aci };
-  const vars = { "--light": sf.light, "--dark": sf.dark, "--acP": sf.p.ac, "--aciP": sf.p.aci, "--acD": sf.d.ac, "--aciD": sf.d.aci, "--bg": t.bg, "--ink": t.ink, "--ac": t.accent === t.bg ? t.ink : t.accent, "--aci": t.accent === t.bg ? t.bg : t.accentInk, "--font": t.font } as React.CSSProperties;
+  const vars = { "--ac0": t.accent === t.bg ? t.ink : t.accent, "--aci0": t.accent === t.bg ? t.bg : t.accentInk, "--light": sf.light, "--dark": sf.dark, "--acP": sf.p.ac, "--aciP": sf.p.aci, "--acD": sf.d.ac, "--aciD": sf.d.aci, "--bg": t.bg, "--ink": t.ink, "--ac": t.accent === t.bg ? t.ink : t.accent, "--aci": t.accent === t.bg ? t.bg : t.accentInk, "--font": t.font } as React.CSSProperties;
   const stars = (n: number) => "★".repeat(Math.max(1, Math.min(5, Math.round(n || 5))));
   const trade = biz.trade.toLowerCase();
   const links = [{ label: "Book online", href: "#book" }, { label: "Google reviews", href: biz.mapsUrl || "#reviews" }, { label: "Call us", href: tel }, { label: "Directions", href: biz.mapsUrl || "#visit" }];
@@ -146,7 +145,7 @@ export default function CustomerSite({ biz, t }: { biz: Business; t: Template })
       <section className="cs-sec cs-booksec">
         <div className="cs-bookwrap" data-r>
           {hero && <div className="cs-bookimg" style={{ backgroundImage: `url(${gallery[1] || hero})` }} aria-hidden="true" />}
-          <div className="cs-bookcard"><BookingWidget slug={biz.slug} t={tDeep} phone={biz.phone} /></div>
+          <div className="cs-bookcard"><BookingWidget slug={biz.slug} t={t} phone={biz.phone} /></div>
         </div>
       </section>
       </div>
