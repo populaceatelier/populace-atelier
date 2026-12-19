@@ -873,3 +873,68 @@ body:has(.cs){background:var(--cs-bg,#000)}
   .cs-storypic{height:280px}
 }
 @media (prefers-reduced-motion:reduce){.cs-badge svg,.cs-mosaic div,.cs-archpic div{animation:none!important}.cs-quote{animation:none!important}.cs-quote:not(:first-child){display:none}.cs-quote:first-child{opacity:1}}
+/* customer sites: sub-pages */
+.cs-more{text-align:center;margin:34px 0 0}.cs-more a{display:inline-block;font-weight:800;text-decoration:none;border:1.5px solid currentColor;border-radius:999px;padding:13px 24px;transition:background .25s,color .25s}
+.cs-more a:hover{background:var(--ac);color:var(--aci)!important;border-color:var(--ac)}
+.cs-nav nav a.on{opacity:1;text-decoration:underline;text-underline-offset:6px;text-decoration-color:var(--ac)}
+.cs-pagehead{position:relative;min-height:440px;display:flex;align-items:flex-end;padding:140px clamp(20px,5vw,72px) 90px;overflow:hidden;color:#fff}
+.cs-pagehead-img{position:absolute;inset:0;background-size:cover;background-position:center;animation:cs-zoom 24s ease-in-out infinite alternate}
+.cs-pagehead-img::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.35),rgba(0,0,0,.72))}
+.cs-pagehead:not(:has(.cs-pagehead-img)){color:var(--ink)}
+.cs-pagehead-in{position:relative;z-index:1;max-width:1180px;width:100%;margin:0 auto}
+.cs-pagehead .cs-title{font-size:clamp(48px,7vw,96px)}
+.cs-crumbs{margin:0 0 6px;font-size:14px;font-weight:700;opacity:.8}.cs-crumbs a{text-decoration:none}
+.cs-pagehead~.cs-panel:first-of-type{margin-top:-40px}
+.cs-allphotos{max-width:1180px;margin:0 auto;padding:0 24px;columns:3 280px;column-gap:14px}
+.cs-allphotos figure{margin:0 0 14px;break-inside:avoid;border-radius:18px;overflow:hidden}.cs-allphotos img{width:100%;display:block;transition:transform 1s}.cs-allphotos figure:hover img{transform:scale(1.05)}
+.cs-revsum{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:center;margin:0 auto 26px;padding:0 24px;text-align:center}
+.cs-revsum>b{font-family:var(--font);font-size:64px;line-height:1}.cs-revsum .cs-stars{font-size:26px}
+.cs-revgrid{max-width:1180px;margin:0 auto;padding:0 24px;columns:3 300px;column-gap:16px}
+.cs-revgrid .cs-rev{width:auto;margin:0 0 16px;break-inside:avoid}
+/* sharper arch photo: gentler zoom */
+@keyframes cs-zoom-soft{from{transform:scale(1)}to{transform:scale(1.05)}}
+.cs-archpic div{animation-name:cs-zoom-soft!important}
+.swatches{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin:12px 4px 0}
+.swatches .sw{width:26px;height:26px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #D9CFBD;cursor:pointer;padding:0;transition:transform .2s}
+.swatches .sw:hover{transform:scale(1.15)}.swatches .sw.on{box-shadow:0 0 0 2px #141210}
+.swatches .sw-name{margin-left:4px;font-weight:700}
+/* ===== more motion on customer sites ===== */
+.cs-pagehead .cs-tag{margin-inline:0!important}
+.cs-progress{position:fixed;top:0;left:0;right:0;height:3px;z-index:60;background:var(--ac);transform-origin:0 50%;transform:scaleX(0)}
+/* reveal styles per design (all start hidden only when JS runs) */
+.cs-js .fx-blur [data-r]{opacity:0;filter:blur(14px);translate:0 30px;transition:opacity 1s,filter 1s,translate 1s cubic-bezier(.2,.7,.2,1)}
+.cs-js .fx-blur [data-r].in{opacity:1;filter:none;translate:0 0}
+@keyframes cs-wipe{from{opacity:1;clip-path:inset(0 0 100% 0)}to{opacity:1;clip-path:inset(0 0 0 0)}}
+.cs-js .fx-wipe [data-r]{translate:none;transition:none}
+.cs-js .fx-wipe [data-r]:not(.in){opacity:0}
+.cs-js .fx-wipe [data-r].in{opacity:1;animation:cs-wipe 1.1s cubic-bezier(.7,0,.2,1) both}
+.cs-js .fx-skew [data-r]{translate:none;transition:opacity .8s,transform .9s cubic-bezier(.2,.8,.2,1),box-shadow .4s}
+.cs-js .fx-skew [data-r]:not(.in){opacity:0;transform:translateY(60px) skewY(6deg)}
+.cs-js .fx-skew [data-r].in{opacity:1}
+.cs-js .fx-drop [data-r]{translate:none;transition:opacity .8s,transform 1s cubic-bezier(.3,1.5,.5,1),box-shadow .4s}
+.cs-js .fx-drop [data-r]:not(.in){opacity:0;transform:translateY(-40px) rotate(-3deg)}
+.cs-js .fx-drop [data-r].in{opacity:1}
+@keyframes cs-maskin{from{opacity:1;-webkit-mask-position:100% 0;mask-position:100% 0}to{opacity:1;-webkit-mask-position:0 0;mask-position:0 0}}
+.cs-js .fx-mask [data-r]{translate:none;transition:none}
+.cs-js .fx-mask [data-r]:not(.in){opacity:0}
+.cs-js .fx-mask [data-r].in{opacity:1;-webkit-mask-image:linear-gradient(90deg,#000 40%,transparent 60%);mask-image:linear-gradient(90deg,#000 40%,transparent 60%);-webkit-mask-size:300% 100%;mask-size:300% 100%;animation:cs-maskin 1.3s ease both}
+.cs-js .fx-soft [data-r]{translate:none;transition:opacity 1.2s ease,transform 1.4s cubic-bezier(.2,.7,.2,1),box-shadow .4s}
+.cs-js .fx-soft [data-r]:not(.in){opacity:0;transform:scale(.94)}
+.cs-js .fx-soft [data-r].in{opacity:1}
+/* gallery photos wipe in */
+.cs-js .cs [data-r] img{transition:transform 1.2s cubic-bezier(.2,.7,.2,1),clip-path 1.2s cubic-bezier(.7,0,.2,1)}
+.cs-js .cs figure[data-r]:not(.in) img{clip-path:inset(12% 12% 12% 12% round 20px);transform:scale(1.15)}
+/* spotlight on cards */
+.cs-svc,.cs-tile,.cs-mi,.cs-li,.cs-rev,.rc-card{position:relative}
+.cs-svc::after,.cs-tile::after,.cs-li::after,.cs-rev::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .3s;background:radial-gradient(260px circle at var(--mx,50%) var(--my,50%),color-mix(in srgb,var(--ac) 28%,transparent),transparent 70%)}
+@media (hover:hover){.cs-svc:hover::after,.cs-tile:hover::after,.cs-li:hover::after,.cs-rev:hover::after{opacity:1}}
+/* button shine */
+.cs-btn{position:relative;overflow:hidden}
+.cs-btn::before{content:"";position:absolute;top:0;left:-60%;width:40%;height:100%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.45),transparent);transform:skewX(-20deg);transition:left .7s}
+.cs-btn:hover::before{left:120%}
+/* headline underline draws in */
+.cs-head h2{position:relative;display:inline-block}
+.cs-head h2::after{content:"";position:absolute;left:0;bottom:-10px;height:4px;width:100%;background:var(--ac);border-radius:4px;transform:scaleX(0);transform-origin:0 50%;transition:transform 1s .3s cubic-bezier(.2,.7,.2,1)}
+.cs-head.in h2::after,.cs-head:not([data-r]) h2::after{transform:scaleX(.35)}
+@media (prefers-reduced-motion:reduce){.cs-js .cs [data-r]{opacity:1!important;filter:none!important;transform:none!important;clip-path:none!important;-webkit-mask-image:none!important;mask-image:none!important}.cs-progress{display:none}}
+.cs-stats b span{font-size:inherit!important;opacity:1!important;margin:0!important;display:inline!important}

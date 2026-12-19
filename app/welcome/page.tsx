@@ -1,4 +1,5 @@
 import HelpChat from "@/components/HelpChat";
+import { parseDesign, withPalette } from "@/lib/palettes";
 import Stripe from "stripe";
 import QRCode from "qrcode";
 import Onboarding from "@/components/Onboarding";
@@ -31,9 +32,10 @@ export default async function Welcome({ searchParams }: { searchParams: { sessio
       </div></main>
     );
   }
-  const t = templateById(design);
+  const pd = parseDesign(design);
+  const t = withPalette(templateById(pd.id), pd.palette);
   const base = process.env.SITE_URL || "https://populaceatelier.com";
-  const siteUrl = `${base}/s/${biz.slug}?d=${t.id}`;
+  const siteUrl = `${base}/s/${biz.slug}?d=${t.id}${pd.palette ? `&c=${pd.palette}` : ""}`;
   const qrSvg = await QRCode.toString(siteUrl, { type: "svg", margin: 1, width: 160, color: { dark: "#141210", light: "#FFFDF8" } });
   return (
     <main>

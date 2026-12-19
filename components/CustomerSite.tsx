@@ -20,13 +20,22 @@ function surfaces(t: Template) {
 }
 const HERO_CLASS: Record<Blueprint["hero"], string> = { full: "cs-full", split: "cs-split", editorial: "cs-editorial", poster: "cs-poster", collage: "cs-collage", arch: "cs-arch" };
 
-export default function CustomerSite({ biz, t }: { biz: Business; t: Template }) {
+// How content comes in as you scroll, different per design.
+const REVEAL: Record<string, string> = { classic: "blur", clean: "wipe", bold: "skew", vintage: "drop", street: "mask", calm: "soft" };
+export type SitePage = "home" | "services" | "gallery" | "reviews";
+// Bigger photo for the top of the page (sharper on large screens).
+const hi = (u?: string) => !u ? u : u.includes("images.unsplash.com") ? u.replace(/w=\d+/, "w=2000") : u.startsWith("/api/photo") ? u + "&w=1600" : u;
+
+export default function CustomerSite({ biz, t, page = "home", base = `/s/${biz.slug}`, qs = "" }: { biz: Business; t: Template; page?: SitePage; base?: string; qs?: string }) {
+  const P = (p: SitePage) => `${base}${p === "home" ? "" : "/" + p}${qs}`;
+  const home = page === "home";
   const cat = category(biz.trade, biz.name);
   const bp = blueprint(t.id, cat);
   const photos = biz.photos.filter(Boolean);
-  const hero = photos[0];
+  const hero = hi(photos[0]);
   const gallery = photos.slice(1, 9);
   const pic = (i: number) => photos.length ? photos[i % photos.length] : undefined;
+  const hpic = (i: number) => hi(pic(i));
   const tel = "tel:" + biz.phone.replace(/[^\d+]/g, "");
   const reviews = (biz.reviews || []).filter((r) => r.text).slice(0, 8);
   const sample = isSample(biz.slug);
@@ -56,7 +65,7 @@ export default function CustomerSite({ biz, t }: { biz: Business; t: Template })
         <div className="cs-poster-name">{title}</div>
         <div className="cs-poster-row">
           <div className="cs-hero-in">{pill}{tagline}{ctas}</div>
-          {hero && <div className="cs-poster-pics">{[0, 1, 2].map((i) => <div key={i} className="cs-up" style={{ backgroundImage: `url(${pic(i)})`, animationDelay: `${0.4 + i * 0.15}s` }} />)}</div>}
+          {hero && <div className="cs-poster-pics" data-par="0.06">{[0, 1, 2].map((i) => <div key={i} className="cs-up" style={{ backgroundImage: `url(${hpic(i)})`, animationDelay: `${0.4 + i * 0.15}s` }} />)}</div>}
           {badge}
         </div>
         {strip}
@@ -65,8 +74,8 @@ export default function CustomerSite({ biz, t }: { biz: Business; t: Template })
     if (bp.hero === "collage") return (
       <section id="top" className="cs-hero">
         <div className="cs-hero-in">{pill}{title}{tagline}{ctas}</div>
-        <div className="cs-mosaic" aria-hidden="true">
-          {hero ? [0, 1, 2].map((i) => <div key={i} className={`m${i} cs-up`} style={{ backgroundImage: `url(${pic(i)})`, animationDelay: `${0.3 + i * 0.2}s` }} />) : <div className="m0 cs-hero-glow" />}
+        <div className="cs-mosaic" aria-hidden="true" data-par="0.08">
+          {hero ? [0, 1, 2].map((i) => <div key={i} className={`m${i} cs-up`} style={{ backgroundImage: `url(${hpic(i)})`, animationDelay: `${0.3 + i * 0.2}s` }} />) : <div className="m0 cs-hero-glow" />}
         </div>
         {strip}
       </section>
@@ -83,7 +92,7 @@ export default function CustomerSite({ biz, t }: { biz: Business; t: Template })
     return (
       <section id="top" className="cs-hero">
         {hero && <div className={`cs-hero-img ${slideshow ? "show" : ""}`} aria-hidden="true">
-          {(slideshow ? [...photos, ...photos].slice(0, 4) : [hero]).map((p, i, all) => <div key={i} style={{ backgroundImage: `url(${p})`, animationDelay: all.length > 1 ? `0s, ${i * 6 - 1}s` : undefined }} />)}
+          {(slideshow ? [...photos, ...photos].slice(0, 4).map(hi) : [hero]).map((p, i, all) => <div key={i} style={{ backgroundImage: `url(${p})`, animationDelay: all.length > 1 ? `0s, ${i * 6 - 1}s` : undefined }} />)}
         </div>}
         {!hero && <div className="cs-hero-glow" aria-hidden="true" />}
         <div className="cs-hero-in">{pill}{title}{tagline}{ctas}</div>
@@ -100,40 +109,42 @@ export default function CustomerSite({ biz, t }: { biz: Business; t: Template })
   })();
 
   // ---------- sections ----------
+  const svcList = home ? biz.services.slice(0, 6) : biz.services;
   const services = (
     <section id="services" className="cs-sec">
-      <div className="cs-head" data-r><p className="cs-k">{kicker}</p><h2>{cat === "food" ? "What we're serving" : "What we do best"}</h2></div>
+      {home && <div className="cs-head" data-r><p className="cs-k">{kicker}</p><h2>{cat === "food" ? "What we're serving" : "What we do best"}</h2></div>}
       {bp.services === "menu" ? (
-        <div className="cs-menu">{biz.services.map((s, i) => (
+        <div className="cs-menu">{svcList.map((s, i) => (
           <a key={s.name} href="#book" className="cs-mi" data-r style={{ transitionDelay: `${i * 60}ms` }}><span className="nm">{s.name}</span><span className="dots" /><span className="pr">{s.price || "Ask"}</span></a>
         ))}</div>
       ) : bp.services === "list" ? (
-        <div className="cs-list">{biz.services.map((s, i) => (
+        <div className="cs-list">{svcList.map((s, i) => (
           <a key={s.name} href="#book" className="cs-li" data-r style={{ transitionDelay: `${i * 60}ms` }}>
             <span className="n">{String(i + 1).padStart(2, "0")}</span><span className="nm">{s.name}</span><span className="pr">{s.price}</span><span className="go">Book →</span>
             {pic(i + 1) && <span className="peek" style={{ backgroundImage: `url(${pic(i + 1)})` }} aria-hidden="true" />}
           </a>
         ))}</div>
       ) : bp.services === "tiles" ? (
-        <div className="cs-tiles">{biz.services.map((s, i) => (
+        <div className="cs-tiles">{svcList.map((s, i) => (
           <a key={s.name} href="#book" className={`cs-tile ${i % 3 === 0 ? "hot" : ""}`} data-r style={{ transitionDelay: `${i * 70}ms` }}>
             <span className="n">{String(i + 1).padStart(2, "0")}</span><span className="nm">{s.name}</span><span className="pr">{s.price}</span><span className="arr">↗</span>
           </a>
         ))}</div>
       ) : (
-        <div className="cs-services">{biz.services.map((s, i) => (
+        <div className="cs-services">{svcList.map((s, i) => (
           <a key={s.name} href="#book" className="cs-svc" data-r style={{ transitionDelay: `${i * 70}ms` }}>
             <span className="n">{String(i + 1).padStart(2, "0")}</span><span className="nm">{s.name}</span><span className="pr">{s.price}</span><span className="go">Book this →</span>
           </a>
         ))}</div>
       )}
+      {home && <p className="cs-more" data-r><a href={P("services")}>See all {cat === "food" ? "menu items" : "services"}{biz.services.length > svcList.length ? ` (${biz.services.length})` : ""} →</a></p>}
     </section>
   );
 
   const stats = bp.stats ? (
     <section className="cs-stats" data-r>
-      {biz.rating ? <div><b>{biz.rating}★</b><span>Google rating</span></div> : null}
-      {biz.reviewCount ? <div><b>{biz.reviewCount}+</b><span>Google reviews</span></div> : null}
+      {biz.rating ? <div><b><span data-count={biz.rating} data-dec="1">{biz.rating}</span>★</b><span>Google rating</span></div> : null}
+      {biz.reviewCount ? <div><b><span data-count={biz.reviewCount}>{biz.reviewCount}</span>+</b><span>Google reviews</span></div> : null}
       <div><b>24/7</b><span>online booking</span></div>
       <div><b>30 sec</b><span>to book a time</span></div>
     </section>
@@ -147,7 +158,7 @@ export default function CustomerSite({ biz, t }: { biz: Business; t: Template })
         <p className="cs-storytxt">{biz.tagline} {biz.rating && biz.reviewCount ? `${biz.reviewCount.toLocaleString()} customers have rated us ${biz.rating} stars on Google.` : ""} Book online any time, or give us a call. We&apos;d love to see you.</p>
         <a href="#book" className="cs-btn">{cat === "food" ? "Reserve a table" : "Book a visit"}</a>
       </div>
-      {pic(2) && <div className="cs-storypic" data-r style={{ backgroundImage: `url(${pic(2)})` }} aria-hidden="true" />}
+      {pic(2) && <div className="cs-storypic" data-par="-0.05" data-r style={{ backgroundImage: `url(${pic(2)})` }} aria-hidden="true" />}
     </section>
   ) : null;
 
@@ -161,6 +172,7 @@ export default function CustomerSite({ biz, t }: { biz: Business; t: Template })
       ) : (
         <div className={`cs-gallery n${Math.min(gallery.length, 6)}`}>{gallery.slice(0, 6).map((p, i) => <figure key={p} data-r style={{ transitionDelay: `${i * 80}ms` }}><img src={p} alt={`${biz.name} photo ${i + 2}`} loading="lazy" /></figure>)}</div>
       )}
+      {home && <p className="cs-more" data-r><a href={P("gallery")}>See all photos →</a></p>}
     </section>
   ) : null;
 
@@ -191,6 +203,7 @@ export default function CustomerSite({ biz, t }: { biz: Business; t: Template })
             ))}
           </div></div>
         )}
+      {home && <p className="cs-more" data-r><a href={P("reviews")}>Read all reviews →</a></p>}
     </section>
   ) : null;
 
@@ -203,12 +216,43 @@ export default function CustomerSite({ biz, t }: { biz: Business; t: Template })
     </section>
   );
 
-  const blocks: Record<Blueprint["order"][number], React.ReactNode> = { services, stats, story, gallery: galleryEl, band, reviews: reviewsEl, booking };
+  // Sub-pages: a short page header, the full section, then booking.
+  const titles: Record<SitePage, [string, string]> = { home: ["", ""], services: [cat === "food" ? "Our menu" : "All services", cat === "food" ? "Everything we serve." : "Everything we offer, with prices."], gallery: ["Gallery", `A look inside ${biz.name}.`], reviews: ["Reviews", biz.rating && biz.reviewCount ? `Rated ${biz.rating}★ by ${biz.reviewCount.toLocaleString()} customers on Google.` : "What our customers say."] };
+  const pageHead = (
+    <section id="top" className="cs-pagehead">
+      {hero && <div className="cs-pagehead-img" style={{ backgroundImage: `url(${hero})` }} aria-hidden="true" />}
+      <div className="cs-pagehead-in">
+        <p className="cs-crumbs"><a href={P("home")}>Home</a> / {titles[page][0]}</p>
+        <h1 className="cs-title">{titles[page][0]}</h1>
+        <p className="cs-tag cs-up">{titles[page][1]}</p>
+      </div>
+    </section>
+  );
+  const galleryAll = (
+    <section id="gallery" className="cs-sec">
+      <div className="cs-allphotos">{photos.map((p, i) => <figure key={p} data-r style={{ transitionDelay: `${(i % 6) * 70}ms` }}><img src={p} alt={`${biz.name} photo ${i + 1}`} loading="lazy" /></figure>)}</div>
+      {sample && <p className="cs-note" style={{ textAlign: "center", marginTop: 18 }}>Example photos from Unsplash.</p>}
+    </section>
+  );
+  const reviewsAll = (
+    <section id="reviews" className="cs-sec">
+      {biz.rating ? <div className="cs-revsum" data-r><b>{biz.rating}</b><span className="cs-stars">{stars(biz.rating)}</span><span>{biz.reviewCount ? `${biz.reviewCount.toLocaleString()} reviews on Google` : "on Google"}</span>{biz.mapsUrl && <a className="cs-btn ghost sm" href={biz.mapsUrl} target="_blank" rel="noreferrer">See them on Google</a>}</div> : null}
+      {sample && <p className="cs-note" style={{ textAlign: "center" }}>Example reviews for this sample site.</p>}
+      <div className="cs-revgrid">{(biz.reviews || []).filter((r) => r.text).map((r, i) => (
+        <figure key={i} className="cs-rev" data-r style={{ transitionDelay: `${(i % 6) * 60}ms` }}>
+          <span className="cs-stars">{stars(r.stars)}</span><blockquote>“{r.text}”</blockquote><figcaption>{r.author}{sample ? "" : " · Google review"}</figcaption>
+        </figure>
+      ))}</div>
+    </section>
+  );
+
+  const blocks: Record<Blueprint["order"][number] | "galleryAll" | "reviewsAll", React.ReactNode> = { services, stats, story, gallery: galleryEl, band, reviews: reviewsEl, booking, galleryAll, reviewsAll };
+  const order: (keyof typeof blocks)[] = home ? bp.order : page === "services" ? ["services", "booking"] : page === "gallery" ? ["galleryAll", "booking"] : ["reviewsAll", "booking"];
   // Group into stacked panels, alternating shade. Stats sit inside the panel before them; the photo band stands alone.
   const panels: React.ReactNode[] = [];
   let cur: React.ReactNode[] = []; let shade = 0;
   const flush = () => { if (cur.length) { panels.push(<div key={panels.length} className={`cs-panel ${shade++ % 2 ? "deep" : "paper"}`}>{cur}</div>); cur = []; } };
-  bp.order.forEach((k, i) => {
+  order.forEach((k, i) => {
     const el = blocks[k]; if (!el) return;
     if (k === "band") { flush(); panels.push(<div key={`b${i}`}>{el}</div>); return; }
     if (k === "stats") { cur.push(<div key={k}>{el}</div>); return; }
@@ -217,21 +261,22 @@ export default function CustomerSite({ biz, t }: { biz: Business; t: Template })
   flush();
 
   return (
-    <div className={`cs ${HERO_CLASS[bp.hero]} cs-nav-${bp.nav}`} style={vars}>
+    <div className={`cs ${HERO_CLASS[bp.hero]} cs-nav-${bp.nav} fx-${REVEAL[t.id] || "fade"}`} style={vars}>
+      <div className="cs-progress" aria-hidden="true" />
       <SiteFx />
       <header className="cs-nav">
         {bp.nav === "center" ? <>
-          <nav className="l"><a href="#services">{kicker}</a>{gallery.length > 0 && <a href="#gallery">Gallery</a>}</nav>
-          <a href="#top" className="cs-logo">{biz.name}</a>
-          <nav className="r">{reviews.length > 0 && <a href="#reviews">Reviews</a>}<a href="#visit">Visit</a><a href="#book" className="cs-btn sm">Book now</a></nav>
+          <nav className="l"><a href={P("services")}>{kicker}</a>{gallery.length > 0 && <a href={P("gallery")}>Gallery</a>}</nav>
+          <a href={P("home")} className="cs-logo">{biz.name}</a>
+          <nav className="r">{reviews.length > 0 && <a href={P("reviews")}>Reviews</a>}<a href="#visit">Visit</a><a href="#book" className="cs-btn sm">Book now</a></nav>
         </> : <>
-          <a href="#top" className="cs-logo">{biz.name}</a>
-          <nav><a href="#services">{kicker}</a>{gallery.length > 0 && <a href="#gallery">Gallery</a>}{reviews.length > 0 && <a href="#reviews">Reviews</a>}<a href="#visit">Visit</a></nav>
+          <a href={P("home")} className="cs-logo">{biz.name}</a>
+          <nav><a href={P("services")} className={page === "services" ? "on" : ""}>{kicker}</a>{gallery.length > 0 && <a href={P("gallery")} className={page === "gallery" ? "on" : ""}>Gallery</a>}{reviews.length > 0 && <a href={P("reviews")} className={page === "reviews" ? "on" : ""}>Reviews</a>}<a href="#visit">Visit</a></nav>
           <a href="#book" className="cs-btn sm">Book now</a>
         </>}
       </header>
 
-      {heroEl}
+      {home ? heroEl : pageHead}
       {panels}
 
       <div className={`cs-panel ${shade++ % 2 ? "deep" : "paper"}`}>

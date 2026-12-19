@@ -6,6 +6,7 @@ import DesignViewer from "./DesignViewer";
 import CallDemo from "./home/CallDemo";
 import { isSample } from "@/lib/samples";
 import { TEMPLATES, designOrder } from "@/lib/templates";
+import { PALETTES } from "@/lib/palettes";
 import type { Business, PlanId } from "@/lib/types";
 import { REC_PLANS, EXTRA_STAFF, EXTRA_MINUTE, TIERS, SETUP_CALL_PRICE, tierFor, type RecTier, type RecBilling } from "@/lib/plans";
 
@@ -22,6 +23,7 @@ function callLines(biz: Business) {
 
 export default function Proposal({ biz }: { biz: Business }) {
   const [pick, setPick] = useState<string | null>(null);
+  const [colors, setColors] = useState<Record<string, string>>({}); // design id → color scheme id ("" = the design's own)
   const [plan, setPlan] = useState<PlanId>("monthly");
   const [rec, setRec] = useState(false);
   const [recView, setRecView] = useState(false);
@@ -67,7 +69,7 @@ export default function Proposal({ biz }: { biz: Business }) {
       const r = await fetch("/api/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ slug: biz.slug, design: pick, plan, receptionist: recOn, staff, tier, billing, setupCall }),
+        body: JSON.stringify({ slug: biz.slug, design: pick && colors[pick] ? `${pick}~${colors[pick]}` : pick, plan, receptionist: recOn, staff, tier, billing, setupCall }),
       });
       const j = await r.json().catch(() => ({ error: `Server error (${r.status}). Please try again.` }));
       if (j.url) window.location.href = j.url; else setMsg(j.error || "Checkout isn't available yet.");
@@ -99,9 +101,15 @@ export default function Proposal({ biz }: { biz: Business }) {
           <div className="rail dv-rail">
             {designOrder(biz.trade).map((id) => TEMPLATES.find((x) => x.id === id)!).map((t, i) => (
               <div key={t.id} className={`slide ${pick === t.id ? "sel" : ""}`}>
-                <DesignViewer src={`/s/${biz.slug}?d=${t.id}`} name={biz.name} />
+                <DesignViewer src={`/s/${biz.slug}?d=${t.id}${colors[t.id] ? `&c=${colors[t.id]}` : ""}`} name={biz.name} />
+                <div className="swatches" role="group" aria-label={`Colors for ${t.name}`}>
+                  <span className="small">Colors</span>
+                  <button className={`sw ${!colors[t.id] ? "on" : ""}`} title={`${t.name} (original)`} aria-label={`${t.name} original colors`} onClick={() => setColors({ ...colors, [t.id]: "" })} style={{ background: `linear-gradient(135deg, ${t.bg} 50%, ${t.accent} 50%)` }} />
+                  {PALETTES.map((p) => <button key={p.id} className={`sw ${colors[t.id] === p.id ? "on" : ""}`} title={p.name} aria-label={p.name} onClick={() => setColors({ ...colors, [t.id]: p.id })} style={{ background: `linear-gradient(135deg, ${p.bg} 50%, ${p.accent} 50%)` }} />)}
+                  <span className="small sw-name">{colors[t.id] ? PALETTES.find((p) => p.id === colors[t.id])?.name : "Original"}</span>
+                </div>
                 <div className="slide-row">
-                  <span>{i === 0 && <span className="px-pick">★ Picked for you</span>} <b>{t.name}</b> <span className="small">{t.mood}</span> <a className="small" href={`/s/${biz.slug}?d=${t.id}`} target="_blank" rel="noreferrer">Full size ↗</a></span>
+                  <span>{i === 0 && <span className="px-pick">★ Picked for you</span>} <b>{t.name}</b> <span className="small">{t.mood}</span> <a className="small" href={`/s/${biz.slug}?d=${t.id}${colors[t.id] ? `&c=${colors[t.id]}` : ""}`} target="_blank" rel="noreferrer">Full size ↗</a></span>
                   <button className={`btn ${pick === t.id ? "" : "ghost"}`} onClick={() => setPick(t.id)}>
                     {pick === t.id ? "Chosen" : "Choose this one"}
                   </button>
