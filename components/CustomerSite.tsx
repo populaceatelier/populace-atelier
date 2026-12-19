@@ -69,7 +69,7 @@ export default function CustomerSite({ biz, t }: { biz: Business; t: Template })
         <a href="#services" className="cs-scroll" aria-label="Scroll down"><span /></a>
       </section>
 
-      {fx.serviceStrip && (<div className="cs-strip" aria-hidden="true"><div>{[0, 1, 2, 3].map((k) => <span key={k}>{biz.services.map((s) => <b key={s.name + k}>{s.name} <i>✦</i> </b>)}</span>)}</div></div>)}
+      {(<div className="cs-strip" aria-hidden="true"><div>{[0, 1, 2, 3].map((k) => <span key={k}>{biz.services.map((s) => <b key={s.name + k}>{s.name} <i>✦</i> </b>)}</span>)}</div></div>)}
 
       <section id="services" className="cs-sec">
         <div className="cs-head" data-r><p className="cs-k">{kicker}</p><h2>What we do best</h2></div>
