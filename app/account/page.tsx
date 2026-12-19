@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { getUser } from "@/lib/auth";
 import { supabase, getBusiness } from "@/lib/data";
 import SetPassword from "./SetPassword";
+import { syncOrdersForEmail } from "@/lib/stripeSync";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "My account · Populace Atelier", robots: { index: false } };
@@ -10,6 +11,7 @@ export default async function Account({ searchParams }: { searchParams: { billin
   const email = getUser();
   if (!email) redirect("/login?next=/account");
   const db = supabase();
+  const customers = await syncOrdersForEmail(email).catch(() => [] as string[]); // backup in case Stripe's message was missed
   const [{ data: saved }, { data: orders }] = db ? await Promise.all([
     db.from("saved_proposals").select("slug,created_at").eq("email", email).order("created_at", { ascending: false }).limit(50),
     db.from("orders").select("session_id,slug,plan,receptionist,tier,billing,status,created_at").eq("email", email).order("created_at", { ascending: false }).limit(50),
@@ -39,7 +41,7 @@ export default async function Account({ searchParams }: { searchParams: { billin
         </div>
       ))}
 
-      {(orders || []).length > 0 && (
+      {((orders || []).length > 0 || customers.length > 0) && (
         <div className="card" style={{ margin: "16px 0" }}>
           <b>Billing and plans</b>
           <p className="small">Change your card, download receipts, switch plans or cancel. Opens our secure billing page (Stripe).</p>
