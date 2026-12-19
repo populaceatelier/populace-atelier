@@ -1,3 +1,4 @@
+import LegalFooter from "@/components/LegalFooter";
 import Link from "next/link";
 export const metadata = { title: "How setup works · Populace Atelier", description: "From your designs to a live website and AI receptionist, step by step." };
 
@@ -25,7 +26,7 @@ export default function HowItWorks() {
         <div className="card"><b>Rather not do it yourself?</b> Add a 30–60 minute done-for-you setup call for $69 at checkout and we set everything up with you.</div>
         <p style={{ marginTop: 24 }}><Link className="btn" href="/features">See everything it does</Link> <Link className="btn ghost" href="/p/sample">See a sample</Link></p>
       </div></section>
-      <footer className="band foot"><div className="wrap small">Populace Atelier · success@populaceatelier.com · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></div></footer>
+      <LegalFooter />
     </main>
   );
 }

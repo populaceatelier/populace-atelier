@@ -1,7 +1,8 @@
+import LegalFooter from "@/components/LegalFooter";
 export const metadata = { title: "Privacy · Populace Atelier" };
 export default function Privacy() {
   return (
-    <main className="band"><div className="wrap prose">
+    <main><div className="band"><div className="wrap prose">
       <h1>Privacy policy</h1>
       <p className="small">Draft. Have a lawyer review before launch.</p>
       <h2>What we collect</h2>
@@ -20,6 +21,6 @@ export default function Privacy() {
       <p>Every email we send has an unsubscribe link. We stop emailing within 10 business days of a request, usually the same day.</p>
       <h2>Your choices</h2>
       <p>Ask us to see, correct or delete your data at success@populaceatelier.com.</p>
-    </div></main>
+    </div></div><LegalFooter /></main>
   );
 }

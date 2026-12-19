@@ -1,3 +1,4 @@
+import LegalFooter from "@/components/LegalFooter";
 import Link from "next/link";
 export const metadata = { title: "What it does · Populace Atelier", description: "Everything your website and AI receptionist do for your shop." };
 
@@ -42,7 +43,7 @@ export default function Features() {
       <section className="band alt"><div className="wrap"><h2>Your AI receptionist</h2><Grid items={REC} />
         <p className="small">Already have a website? You can get only the receptionist, with no setup fee.</p></div></section>
       <section className="band"><div className="wrap"><h2>Setup that does itself</h2><Grid items={SETUP} /></div></section>
-      <footer className="band foot"><div className="wrap small">Populace Atelier · success@populaceatelier.com · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></div></footer>
+      <LegalFooter />
     </main>
   );
 }

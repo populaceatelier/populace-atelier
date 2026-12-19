@@ -1,3 +1,4 @@
+import LegalFooter from "@/components/LegalFooter";
 import Link from "next/link";
 
 export default function Home() {
@@ -13,7 +14,7 @@ export default function Home() {
         <div><h2>Website</h2><p>$199 setup + $49/mo, or $449 once + $15/mo hosting. Your photos, services, hours and reviews, live on your own domain.</p></div>
         <div><h2>AI receptionist</h2><p>From $79/mo, by how busy your phone is. Already have a website? Get just the receptionist, no setup fee. Answers incoming calls 24/7, books into your team&apos;s calendars, texts you after every call, and passes callers to a person when they ask.</p></div>
       </div></section>
-      <footer className="band foot"><div className="wrap small">Populace Atelier · success@populaceatelier.com · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></div></footer>
+      <LegalFooter />
     </main>
   );
 }

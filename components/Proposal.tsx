@@ -1,4 +1,5 @@
 "use client";
+import LegalFooter from "./LegalFooter";
 import HelpChat from "@/components/HelpChat";
 import { useEffect, useMemo, useState } from "react";
 import SitePreview from "./SitePreview";
@@ -194,13 +195,11 @@ export default function Proposal({ biz }: { biz: Business }) {
           </div>
           {saved !== "saved" && <p className="small">Want to think it over? <button className="linkish" onClick={saveForLater}>Save these designs to your account</button> and come back anytime.</p>}
           {msg && <p className="note">{msg}</p>}
-          <p className="small">Have a discount code? Enter it at checkout. Refunds: if it doesn&apos;t work and we can&apos;t fix it within 7 days. See our <a href="/terms">terms</a>.</p>
+          <p className="small">Have a discount code? Enter it at checkout. Refunds: if it doesn&apos;t work and we can&apos;t fix it within 7 days. See our <a href="/terms">terms</a> and <a href="/disclaimer">disclaimer</a>.</p>
         </div>
       </section>
 
-      <footer className="band foot">
-        <div className="wrap small">Populace Atelier · success@populaceatelier.com · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></div>
-      </footer>
+      <LegalFooter />
       <HelpChat />
     </main>
   );

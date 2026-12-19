@@ -72,7 +72,7 @@ export async function POST(req: Request) {
       ...(email ? { customer_email: email } : {}),
       ...(recurring ? { subscription_data: { metadata: meta } } : { customer_creation: "always", payment_intent_data: { setup_future_usage: "off_session", metadata: meta } }),
       allow_promotion_codes: true,
-      custom_text: { submit: { message: "By paying you agree to our terms: " + site + "/terms" } },
+      custom_text: { submit: { message: "By paying you agree to our terms (" + site + "/terms) and disclaimer (" + site + "/disclaimer)." } },
       metadata: meta,
       success_url: `${site}/welcome?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${site}/p/${biz.slug}#plans`,
