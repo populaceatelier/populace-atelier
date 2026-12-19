@@ -1,0 +1,70 @@
+// LAYOUT SETTINGS for customer websites.
+// Each design (template id) picks its layout pieces based on the TYPE OF BUSINESS.
+// Luxe ("classic") and Minimal ("clean") are fixed. Bold, Warm, Heritage and Calm change per business type.
+// To tweak: change the pieces below. Options for each piece are listed in the Blueprint type.
+
+export type Category = "food" | "beauty" | "barber" | "auto" | "pet" | "health" | "fitness" | "other";
+
+export type Blueprint = {
+  nav: "bar" | "center";                                  // top bar: logo left, or logo centered
+  hero: "full" | "split" | "editorial" | "poster" | "collage" | "arch";
+  services: "cards" | "menu" | "list" | "tiles";          // cards · menu (price list with dots) · list (rows, photo on hover) · tiles (big numbered blocks)
+  gallery: "grid" | "strip" | "polaroid" | "none";        // grid · strip (auto-scrolls) · polaroid (scattered photos)
+  reviews: "carousel" | "marquee" | "quote";              // carousel over a photo · sliding row · one big rotating quote
+  story: boolean;                                         // short "about us" section with a photo
+  stats: boolean;                                         // rating / reviews / 24-7 numbers row
+  band: boolean;                                          // full-width photo with the tagline
+  booking: "side" | "center";                             // booking next to a photo, or centered on its own
+  slideshow: boolean; serviceStrip: boolean; linkStrip: boolean; thanks: boolean;
+  order: ("services" | "stats" | "story" | "gallery" | "band" | "reviews" | "booking")[]; // section order between the top and Visit
+};
+
+export function category(trade: string, name = ""): Category {
+  const t = `${trade} ${name}`.toLowerCase();
+  if (/restaurant|cafe|café|coffee|kitchen|grill|bistro|pizza|taco|bakery|bar\b|diner|eatery|food|steak|sushi|bbq/.test(t)) return "food";
+  if (/barber/.test(t)) return "barber";
+  if (/nail|salon|hair|spa|massage|lash|brow|wax|beauty|facial|esthetic|tattoo/.test(t)) return "beauty";
+  if (/auto|car|mechanic|tire|detail|body shop|garage|transmission|oil/.test(t)) return "auto";
+  if (/pet|groom|vet|dog|cat|kennel/.test(t)) return "pet";
+  if (/dent|clinic|doctor|chiro|physio|medical|therapy|optom|health/.test(t)) return "health";
+  if (/gym|fitness|yoga|pilates|boxing|martial|crossfit|training/.test(t)) return "fitness";
+  return "other";
+}
+
+const base = { nav: "bar", story: false, stats: true, band: true, booking: "side", slideshow: false, serviceStrip: true, linkStrip: false, thanks: false } as const;
+const ORDER_STD: Blueprint["order"] = ["services", "stats", "gallery", "band", "reviews", "booking"];
+
+export function blueprint(templateId: string, cat: Category): Blueprint {
+  switch (templateId) {
+    // Fixed (you liked these as they are).
+    case "classic": return { ...base, hero: "full", services: "cards", gallery: "grid", reviews: "carousel", slideshow: true, thanks: true, order: ORDER_STD };
+    case "clean": return { ...base, hero: "editorial", services: "cards", gallery: "strip", reviews: "marquee", linkStrip: true, order: ORDER_STD };
+
+    // BOLD: giant name across the top, spinning rating badge. Punchy, fewer sections.
+    case "bold":
+      if (cat === "barber") return { ...base, hero: "poster", services: "menu", gallery: "grid", reviews: "quote", band: false, linkStrip: true, order: ["services", "reviews", "gallery", "stats", "booking"] };
+      if (cat === "auto" || cat === "fitness") return { ...base, hero: "poster", services: "tiles", gallery: "strip", reviews: "quote", band: false, order: ["services", "stats", "reviews", "gallery", "booking"] };
+      if (cat === "food") return { ...base, hero: "poster", services: "menu", gallery: "polaroid", reviews: "quote", stats: false, order: ["services", "gallery", "reviews", "booking"] };
+      return { ...base, hero: "poster", services: "tiles", gallery: "grid", reviews: "quote", band: false, order: ["services", "reviews", "gallery", "booking"] };
+
+    // WARM: friendly and personal. Photo collage, scattered photos, an "about us" story.
+    case "vintage":
+      if (cat === "food") return { ...base, hero: "split", services: "menu", gallery: "polaroid", reviews: "carousel", story: true, stats: false, thanks: true, order: ["story", "services", "gallery", "reviews", "booking"] };
+      if (cat === "pet") return { ...base, hero: "split", services: "list", gallery: "polaroid", reviews: "carousel", story: true, band: false, thanks: true, order: ["services", "gallery", "story", "reviews", "booking"] };
+      if (cat === "beauty") return { ...base, hero: "split", services: "list", gallery: "polaroid", reviews: "marquee", story: true, stats: false, thanks: true, order: ["services", "story", "gallery", "reviews", "booking"] };
+      return { ...base, hero: "split", services: "list", gallery: "polaroid", reviews: "carousel", story: true, thanks: true, order: ["story", "services", "gallery", "reviews", "booking"] };
+
+    // HERITAGE: established and trusted. Centered logo, photo in an arch, printed-menu price list, big quote.
+    case "street":
+      if (cat === "food") return { ...base, nav: "center", hero: "arch", services: "menu", gallery: "grid", reviews: "quote", story: true, stats: false, serviceStrip: false, order: ["story", "services", "band", "gallery", "reviews", "booking"] };
+      if (cat === "auto") return { ...base, nav: "center", hero: "arch", services: "tiles", gallery: "strip", reviews: "quote", story: true, serviceStrip: false, order: ["services", "stats", "story", "reviews", "gallery", "booking"] };
+      return { ...base, nav: "center", hero: "arch", services: "menu", gallery: "strip", reviews: "quote", story: true, serviceStrip: false, thanks: true, order: ["story", "services", "reviews", "band", "gallery", "booking"] };
+
+    // CALM: airy and soft. Floating photo mosaic, gentle list, booking centered on its own.
+    case "calm":
+      if (cat === "beauty" || cat === "health") return { ...base, hero: "collage", services: "list", gallery: "grid", reviews: "marquee", story: cat === "health", band: false, booking: "center", serviceStrip: false, order: ["services", "gallery", "story", "reviews", "booking"] };
+      if (cat === "pet") return { ...base, hero: "collage", services: "tiles", gallery: "strip", reviews: "carousel", band: false, booking: "center", serviceStrip: false, order: ["services", "gallery", "reviews", "booking"] };
+      return { ...base, hero: "collage", services: "list", gallery: "strip", reviews: "marquee", booking: "center", serviceStrip: false, order: ["services", "stats", "gallery", "reviews", "booking"] };
+  }
+  return { ...base, hero: "full", services: "cards", gallery: "grid", reviews: "carousel", order: ORDER_STD };
+}
