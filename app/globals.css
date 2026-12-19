@@ -697,3 +697,6 @@ body:has(.cs){background:var(--cs-bg,#000)}
 .cs-strip{background:transparent!important;color:var(--ink)!important;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:14px 0!important;font-size:clamp(15px,1.4vw,18px)!important;letter-spacing:.04em}
 .cs-strip b{font-weight:500!important;opacity:.75;margin-right:22px!important}.cs-strip i{color:var(--ac);opacity:1!important;margin-left:18px!important;font-size:.8em}
 .cs-strip>div{animation-duration:45s!important}
+/* thank-you banner: thin and quiet (no color block) */
+.cs-thanks{background:transparent!important;color:var(--ink)!important;border-top:1px solid var(--line)!important;padding:10px 16px!important;gap:10px!important}
+.cs-thanks p{font-size:clamp(15px,1.4vw,17px)!important;opacity:.8}.cs-thanks span{color:var(--ac);font-size:13px}
