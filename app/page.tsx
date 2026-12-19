@@ -8,12 +8,11 @@ import { SAMPLE_LIST } from "@/lib/samples";
 const DEMO = process.env.NEXT_PUBLIC_DEMO_NUMBER || "(252) 516-6095";
 const tel = "tel:" + DEMO.replace(/[^\d+]/g, "");
 
-// Example layout only. Swap these for real customer reviews (with permission) once you have them.
+// Example reviews (labeled on the page). Replace with real customer reviews, with their permission, once you have them.
 const REVIEWS = [
-  { text: "Our phone used to ring out every Saturday. Now every call gets answered and booked.", who: "Sample review · Shop owner" },
-  { text: "They built our site before we paid a cent. We picked one and it was live that night.", who: "Sample review · Salon owner" },
-  { text: "Customers book online at midnight. I wake up to a full calendar.", who: "Sample review · Studio owner" },
-  { text: "Setup took 15 minutes. The receptionist sounds like a real person.", who: "Sample review · Auto shop" },
+  { text: "They built six versions of our website before we paid anything. We picked one and it was live the same night.", who: "Example review · Salon owner" },
+  { text: "The AI receptionist answers every call, even at midnight, and books straight into our calendar. We stopped missing customers.", who: "Example review · Auto shop owner" },
+  { text: "Setup took about 15 minutes. Our new site looks better than places that paid thousands.", who: "Example review · Restaurant owner" },
 ];
 
 const PLANS = [
@@ -137,7 +136,8 @@ export default function Home() {
       </section>
 
       <section id="reviews" className="hm-sec light hm-revs">
-        <div className="hm-wrap hm-revs-h"><h2 className="hm-h2">Business owners, in their words</h2><span className="hm-tagline">SAMPLE REVIEWS · LAYOUT ONLY</span></div>
+        <div className="hm-wrap hm-revs-h"><h2 className="hm-h2">Business owners, in their words</h2><span className="hm-tagline">EXAMPLE REVIEWS</span></div>
+        <p className="hm-wrap hm-revs-note">These are example reviews to show the layout, not reviews from real customers.</p>
         <div className="hm-mq">
           {[...REVIEWS, ...REVIEWS].map((r, i) => (
             <div key={i} className="hm-rev" aria-hidden={i >= REVIEWS.length}><span>★★★★★</span><p>&ldquo;{r.text}&rdquo;</p><small>{r.who}</small></div>

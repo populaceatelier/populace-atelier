@@ -52,14 +52,17 @@ export default function SitePreview({ biz, t, bookHref, live, children }: { biz:
       {reviews.length > 0 && (
         <section id={id("reviews")} className="site-sec sv">
           <p className="site-kick" style={{ color: t.accent === t.bg ? t.ink : t.accent }}>Reviews</p>
-          <div className="site-revs">
-            {reviews.map((r, i) => (
-              <figure key={i} className="site-rev" style={{ border: line }}>
+          {!fromGoogle && <p className="site-credit" style={{ margin: "0 0 8px" }}>Example reviews for this sample site.</p>}
+          <div className="site-revs-view">
+          <div className="site-revs" style={{ animationDuration: `${Math.max(18, reviews.length * 7)}s` }}>
+            {[...reviews, ...reviews].map((r, i) => (
+              <figure key={i} className="site-rev" aria-hidden={i >= reviews.length} style={{ border: line, background: t.bg }}>
                 <span className="site-stars" style={{ color: t.accent === t.bg ? t.ink : t.accent }}>{"★".repeat(Math.max(1, Math.min(5, Math.round(r.stars || 5))))}</span>
                 <blockquote>“{r.text.length > 220 ? r.text.slice(0, 217) + "…" : r.text}”</blockquote>
                 <figcaption>{r.author}{fromGoogle ? " · Google review" : ""}</figcaption>
               </figure>
             ))}
+          </div>
           </div>
         </section>
       )}
