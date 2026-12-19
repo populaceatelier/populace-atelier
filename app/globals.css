@@ -706,3 +706,36 @@ body:has(.cs){background:var(--cs-bg,#000)}
 .cs-strip b{font-weight:600!important;opacity:.95}.cs-strip i{color:inherit!important;opacity:.6!important;font-size:.7em}
 .cs-thanks{background:var(--ac)!important;color:var(--aci)!important;border-top:0!important;padding:6px 16px!important}
 .cs-thanks p{opacity:1;font-size:clamp(13px,1.1vw,15px)!important}.cs-thanks span{color:inherit;opacity:.7;font-size:11px}
+
+/* ===== Customer sites built like populaceatelier.com: stacked rounded panels, light/dark ===== */
+.cs .paper{--sbg:var(--light);--sink:var(--dark);--ac:var(--acP);--aci:var(--aciP)}
+.cs .deep{--sbg:var(--dark);--sink:var(--light);--ac:var(--acD);--aci:var(--aciD)}
+.cs-panel{position:relative;z-index:1;margin-top:-40px;border-radius:40px 40px 0 0;background:var(--sbg);color:var(--sink);box-shadow:0 -30px 60px rgba(0,0,0,.28);--line:color-mix(in srgb,var(--sink) 16%,transparent);--soft:color-mix(in srgb,var(--sink) 6%,var(--sbg))}
+.cs-panel .cs-k{color:var(--ac)}
+.cs-panel.paper .cs-k{color:color-mix(in srgb,var(--ac) 80%,var(--sink))}
+.cs-band+.cs-panel,.cs-hero+.cs-panel{margin-top:-40px}
+.cs-end{padding-top:30px}.cs-end .cs-foot{border-top:1px solid var(--line)}
+/* strip sits on the bottom of the hero, above the first panel */
+.cs-hero{padding-bottom:130px}
+.cs-hero .cs-strip{position:absolute;left:0;right:0;bottom:40px;z-index:3}
+.cs-editorial .cs-hero{padding-bottom:40px}.cs-editorial .cs-hero .cs-strip{bottom:40px}
+.cs-scroll{bottom:90px}
+/* service cards: clearly separate, clearly clickable */
+.cs-services{grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px}
+.cs-svc{display:flex!important;flex-direction:column;align-items:flex-start;gap:10px!important;padding:26px 24px 22px!important;border-radius:24px!important;background:color-mix(in srgb,#fff 88%,var(--sbg))!important;color:#161412!important;border:1px solid color-mix(in srgb,var(--sink) 10%,transparent)!important;box-shadow:0 10px 30px rgba(0,0,0,.08)}
+.deep .cs-svc{background:color-mix(in srgb,#fff 10%,var(--sbg))!important;color:var(--sink)!important;border-color:color-mix(in srgb,#fff 16%,transparent)!important}
+.cs-svc::before{display:none}
+.cs-svc .n{font-size:12px;letter-spacing:.14em;opacity:.55}
+.cs-svc .nm{font-size:24px!important;line-height:1.15}
+.cs-svc .pr{font-size:20px!important;color:color-mix(in srgb,var(--ac) 75%,#161412)}
+.cs-svc .go{grid-column:auto!important;opacity:1!important;transform:none!important;margin-top:auto;padding-top:8px;display:inline-flex;background:var(--ac);color:var(--aci);border-radius:999px;padding:10px 16px!important;font-size:14px!important}
+@media (hover:hover){.cs-svc:hover{transform:perspective(900px) rotateX(4deg) rotateY(-5deg) translateY(-8px)!important;box-shadow:0 30px 50px rgba(0,0,0,.18)!important;color:#161412!important}.deep .cs-svc:hover{color:var(--sink)!important}}
+.cs-stats div{border-top-color:var(--ac)}
+.cs-panel .cs-btn{background:var(--ac);color:var(--aci)!important}.cs-panel .cs-btn.ghost{background:transparent;color:var(--sink)!important}
+.cs-panel .rc{background-color:var(--soft)}
+.cs-panel .cs-rev{background:color-mix(in srgb,#fff 85%,var(--sbg));color:#161412}.deep .cs-rev{background:var(--soft);color:var(--sink)}
+.cs-bookcard{background:color-mix(in srgb,#fff 8%,var(--sbg))!important;border-color:color-mix(in srgb,#fff 14%,transparent)!important}
+.cs-bookcard .bk-form input{background:#fff;color:#111}
+.cs-links a{color:var(--ac)!important}
+@media (max-width:820px){.cs-panel{margin-top:-28px;border-radius:28px 28px 0 0}.cs-hero{padding-bottom:110px}.cs-scroll{display:none}}
+.cs-panel{padding-bottom:48px}.cs-panel.cs-end{padding-bottom:0}

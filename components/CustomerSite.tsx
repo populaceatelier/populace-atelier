@@ -21,6 +21,16 @@ const FX: Record<string, Fx> = {
   calm: { carousel: true, photoStrip: true },
 };
 
+// Light/dark surfaces for the stacked sections, and a button color that stays readable on each.
+const lum = (hex: string) => { const n = parseInt(hex.replace("#", "").slice(0, 6), 16); const c = [n >> 16, (n >> 8) & 255, n & 255].map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
+const contrast = (a: string, b: string) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+function surfaces(t: Template) {
+  const darkBg = lum(t.bg) < 0.2;
+  const dark = darkBg ? t.bg : t.ink, light = darkBg ? t.ink : t.bg;
+  const on = (bg: string, fallback: string) => contrast(t.accent, bg) >= 2.6 ? { ac: t.accent, aci: contrast(t.accentInk, t.accent) >= 3 ? t.accentInk : (lum(t.accent) > 0.4 ? dark : light) } : { ac: fallback, aci: bg };
+  return { dark, light, p: on(light, dark), d: on(dark, light) };
+}
+
 export default function CustomerSite({ biz, t }: { biz: Business; t: Template }) {
   const layout = LAYOUT[t.id] || "full";
   const fx = FX[t.id] || {};
@@ -31,7 +41,9 @@ export default function CustomerSite({ biz, t }: { biz: Business; t: Template })
   const reviews = (biz.reviews || []).filter((r) => r.text).slice(0, 8);
   const sample = isSample(biz.slug);
   const words = biz.name.split(" ");
-  const vars = { "--bg": t.bg, "--ink": t.ink, "--ac": t.accent === t.bg ? t.ink : t.accent, "--aci": t.accent === t.bg ? t.bg : t.accentInk, "--font": t.font } as React.CSSProperties;
+  const sf = surfaces(t);
+  const tDeep = { ...t, bg: sf.dark, ink: sf.light, accent: sf.d.ac, accentInk: sf.d.aci };
+  const vars = { "--light": sf.light, "--dark": sf.dark, "--acP": sf.p.ac, "--aciP": sf.p.aci, "--acD": sf.d.ac, "--aciD": sf.d.aci, "--bg": t.bg, "--ink": t.ink, "--ac": t.accent === t.bg ? t.ink : t.accent, "--aci": t.accent === t.bg ? t.bg : t.accentInk, "--font": t.font } as React.CSSProperties;
   const stars = (n: number) => "★".repeat(Math.max(1, Math.min(5, Math.round(n || 5))));
   const trade = biz.trade.toLowerCase();
   const links = [{ label: "Book online", href: "#book" }, { label: "Google reviews", href: biz.mapsUrl || "#reviews" }, { label: "Call us", href: tel }, { label: "Directions", href: biz.mapsUrl || "#visit" }];
@@ -67,10 +79,11 @@ export default function CustomerSite({ biz, t }: { biz: Business; t: Template })
           </figure>
         )}
         <a href="#services" className="cs-scroll" aria-label="Scroll down"><span /></a>
+        <div className="cs-strip" aria-hidden="true"><div>{[0, 1, 2, 3].map((k) => <span key={k}>{biz.services.map((s) => <b key={s.name + k}>{s.name} <i>✦</i> </b>)}</span>)}</div></div>
       </section>
 
-      {(<div className="cs-strip" aria-hidden="true"><div>{[0, 1, 2, 3].map((k) => <span key={k}>{biz.services.map((s) => <b key={s.name + k}>{s.name} <i>✦</i> </b>)}</span>)}</div></div>)}
 
+      <div className="cs-panel paper">
       <section id="services" className="cs-sec">
         <div className="cs-head" data-r><p className="cs-k">{kicker}</p><h2>What we do best</h2></div>
         <div className="cs-services">
@@ -79,7 +92,7 @@ export default function CustomerSite({ biz, t }: { biz: Business; t: Template })
               <span className="n">{String(i + 1).padStart(2, "0")}</span>
               <span className="nm">{s.name}</span>
               <span className="pr">{s.price}</span>
-              <span className="go">Book →</span>
+              <span className="go">Book this →</span>
             </a>
           ))}
         </div>
@@ -91,8 +104,10 @@ export default function CustomerSite({ biz, t }: { biz: Business; t: Template })
         <div><b>24/7</b><span>online booking</span></div>
         <div><b>30 sec</b><span>to book a time</span></div>
       </section>
+      </div>
 
       {gallery.length > 0 && (
+        <div className="cs-panel deep">
         <section id="gallery" className="cs-sec">
           <div className="cs-head" data-r><p className="cs-k">Gallery</p><h2>Take a look inside</h2></div>
           {fx.photoStrip && gallery.length >= 3 ? (
@@ -102,6 +117,7 @@ export default function CustomerSite({ biz, t }: { biz: Business; t: Template })
             {gallery.slice(0, 6).map((p, i) => <figure key={p} data-r style={{ transitionDelay: `${i * 80}ms` }}><img src={p} alt={`${biz.name} photo ${i + 2}`} loading="lazy" /></figure>)}
           </div>)}
         </section>
+        </div>
       )}
 
       {hero && (
@@ -109,6 +125,7 @@ export default function CustomerSite({ biz, t }: { biz: Business; t: Template })
       )}
 
       {reviews.length > 0 && (
+        <div className="cs-panel paper">
         <section id="reviews" className="cs-sec cs-revsec">
           <div className="cs-head" data-r><p className="cs-k">Reviews</p><h2>What customers say</h2>{sample && <p className="cs-note">Example reviews for this sample site.</p>}</div>
           {fx.carousel ? <ReviewCarousel reviews={reviews} bg={gallery[2] || gallery[0] || hero} google={!sample} /> :
@@ -122,15 +139,19 @@ export default function CustomerSite({ biz, t }: { biz: Business; t: Template })
             ))}
           </div></div>}
         </section>
+        </div>
       )}
 
+      <div className="cs-panel deep">
       <section className="cs-sec cs-booksec">
         <div className="cs-bookwrap" data-r>
           {hero && <div className="cs-bookimg" style={{ backgroundImage: `url(${gallery[1] || hero})` }} aria-hidden="true" />}
-          <div className="cs-bookcard"><BookingWidget slug={biz.slug} t={t} phone={biz.phone} /></div>
+          <div className="cs-bookcard"><BookingWidget slug={biz.slug} t={tDeep} phone={biz.phone} /></div>
         </div>
       </section>
+      </div>
 
+      <div className="cs-panel paper">
       <section id="visit" className="cs-sec cs-visit">
         <div data-r>
           <p className="cs-k">Visit</p>
@@ -146,7 +167,9 @@ export default function CustomerSite({ biz, t }: { biz: Business; t: Template })
           <iframe title={`Map to ${biz.name}`} loading="lazy" referrerPolicy="no-referrer-when-downgrade" src={`https://www.google.com/maps?q=${encodeURIComponent(biz.address)}&output=embed`} />
         </div>
       </section>
+      </div>
 
+      <div className="cs-panel deep cs-end">
       {fx.linkStrip && (
         <div className="cs-links" aria-label="Quick links"><div>{[0, 1].map((k) => <span key={k} aria-hidden={k === 1}>
           {links.map((l) => <a key={l.label + k} href={l.href} tabIndex={k ? -1 : undefined} {...(l.href.startsWith("http") ? { target: "_blank", rel: "noreferrer" } : {})}>{l.label}</a>)}
@@ -158,6 +181,7 @@ export default function CustomerSite({ biz, t }: { biz: Business; t: Template })
         <span className="cs-logo">{biz.name}</span>
         <span>{sample ? (photos.length ? "Example photos from Unsplash. " : "") : photos.length || reviews.length ? "Photos and reviews from Google. " : ""}© {new Date().getFullYear()} {biz.name}</span>
       </footer>
+      </div>
 
       <div className="cs-mbar"><a href={tel}>Call</a><a href="#book" className="b">Book now</a></div>
     </div>
