@@ -1,8 +1,8 @@
-import Link from "next/link";
 import Puzzle from "./puzzle/Puzzle";
 import HoverNav from "@/components/HoverNav";
 import VideoButton from "@/components/home/VideoButton";
 import CallDemo from "@/components/home/CallDemo";
+import ExampleShowcase from "@/components/home/ExampleShowcase";
 import { TEMPLATES } from "@/lib/templates";
 import { SAMPLE_LIST } from "@/lib/samples";
 
@@ -79,22 +79,21 @@ export default function Home() {
             </div>
           </div>
 
-          <div id="examples" className="hm-ex">
-            <div>
-              <p className="hm-k">SEE A FULL EXAMPLE</p>
-              <h3 className="hm-h3">Pick a business like yours.</h3>
-              <p className="hm-muted">Each example has six designs and a working online booking demo. Try booking a time; nothing gets booked.</p>
-            </div>
-            <div className="hm-chips">
-              {SAMPLE_LIST.map((s) => <Link key={s.slug} href={`/p/${s.slug}`} className="hm-chip"><b>{s.trade}</b><span>{s.name}</span></Link>)}
-            </div>
+          <div id="examples">
+            <ExampleShowcase items={[
+              { ...SAMPLE_LIST.find((x) => x.slug === "sample")!, d: "classic", c: "", look: "Luxe" },
+              { ...SAMPLE_LIST.find((x) => x.slug === "sample-nails")!, d: "calm", c: "blush", look: "Calm · Blush" },
+              { ...SAMPLE_LIST.find((x) => x.slug === "sample-restaurant")!, d: "vintage", c: "", look: "Warm" },
+              { ...SAMPLE_LIST.find((x) => x.slug === "sample-auto")!, d: "bold", c: "", look: "Bold" },
+              { ...SAMPLE_LIST.find((x) => x.slug === "sample-pets")!, d: "clean", c: "", look: "Minimal" },
+            ]} />
           </div>
         </div>
       </section>
 
       <section id="demo" className="hm-sec dark">
         <div className="hm-wrap hm-demo">
-          <CallDemo name="Crown & Blade Barbers" lines={["Thanks for calling Crown & Blade! How can I help?", "Can I get a fade tomorrow afternoon?", "Sure! Dre has 2:30 or 4:00. Which works?", "2:30. It's Marcus.", "You're booked, Marcus! Skin fade with Dre, tomorrow at 2:30."]} cal="Skin fade · Dre · Sat 2:30 PM" text="New booking: Marcus, skin fade, Sat 2:30 with Dre." />
+          <CallDemo name="Crown & Blade Barbers" lines={["Hi there! Thanks so much for calling Crown & Blade. How can I help?", "Can I get a fade tomorrow afternoon?", "Sure! Dre has 2:30 or 4:00. Which works?", "2:30. It's Marcus.", "You're booked, Marcus! Skin fade with Dre, tomorrow at 2:30."]} cal="Skin fade · Dre · Sat 2:30 PM" text="New booking: Marcus, skin fade, Sat 2:30 with Dre." />
           <div>
             <p className="hm-k gold">THE AI RECEPTIONIST</p>
             <h2 className="hm-h2">Answers 24/7.<br /><span>Books while you sleep.</span></h2>

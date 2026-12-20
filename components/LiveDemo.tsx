@@ -21,9 +21,9 @@ export default function LiveDemo({ slug, name }: { slug: string; name: string })
       c.on("call_started", () => setState("live"));
       c.on("call_ended", () => setState("ended"));
       c.on("agent_start_talking", () => setTalking(true)); c.on("agent_stop_talking", () => setTalking(false));
-      c.on("error", () => { setState("error"); setMsg("The call dropped. Check your microphone and try again."); });
+      c.on("error", (e: unknown) => { setState("error"); setMsg("The call dropped. Check your microphone and try again."); setWhy(String((e as { message?: string })?.message || e || "").slice(0, 200)); try { c.stopCall(); } catch { /* already closed */ } });
       await c.startCall({ accessToken: j.accessToken });
-    } catch { setState("error"); setMsg("We need your microphone for the demo. Allow it and try again."); }
+    } catch (e) { setState("error"); setMsg("We need your microphone for the demo. Allow it and try again."); setWhy(String((e as Error)?.message || e).slice(0, 200)); }
   };
   const pos = /s$/i.test(name.trim()) ? `${name}'` : `${name}'s`;
   const mm = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}`;

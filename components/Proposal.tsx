@@ -7,7 +7,7 @@ import CallDemo from "./home/CallDemo";
 import LiveDemo from "./LiveDemo";
 import { isSample } from "@/lib/samples";
 import { TEMPLATES, designOrder } from "@/lib/templates";
-import { PALETTES } from "@/lib/palettes";
+import { PALETTES, paletteById } from "@/lib/palettes";
 import type { Business, PlanId } from "@/lib/types";
 import { REC_PLANS, EXTRA_STAFF, EXTRA_MINUTE, TIERS, SETUP_CALL_PRICE, tierFor, type RecTier, type RecBilling } from "@/lib/plans";
 
@@ -53,6 +53,9 @@ export default function Proposal({ biz }: { biz: Business }) {
   }
   useEffect(() => { if (new URLSearchParams(location.search).get("save") === "1") saveForLater(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const recOnly = plan === "none";
+  const CK_STEPS = ["Plan", "Receptionist", "Setup help", "Review"];
+  const [ck, setCk] = useState(0);
+  const goCk = (k: number) => { setCk(k); setMsg(""); document.getElementById("plans")?.scrollIntoView({ behavior: "smooth", block: "start" }); };
   const [miss, setMiss] = useState(10), [pct, setPct] = useState(50), [price, setPrice] = useState(40);
 
   const extraN = Math.max(0, staff - 3);
@@ -131,8 +134,13 @@ export default function Proposal({ biz }: { biz: Business }) {
             <p className="hm-k gold">YOUR AI RECEPTIONIST</p>
             <h2>Answers 24/7. <span>Books while you sleep.</span></h2>
             <p className="pp-lead">It answers every call as {biz.name}, books into your calendar, texts callers a confirmation and alerts you after each call. Need a real person? It transfers to your front desk. It never makes sales calls.</p>
-            <LiveDemo slug={biz.slug} name={biz.name} />
-            <p className="small" style={{ color: "#A99C86" }}>Prefer your phone? Call our general demo line: <a href={`tel:${DEMO_NUMBER.replace(/[^\d+]/g, "")}`}>{DEMO_NUMBER}</a></p>
+            {isSample(biz.slug) ? <>
+              <p><a className="hm-btn grad glow" href={`tel:${DEMO_NUMBER.replace(/[^\d+]/g, "")}`}>📞 Call the demo: {DEMO_NUMBER}</a></p>
+              <p className="small" style={{ color: "#A99C86" }}>Pretend you&apos;re a customer. On your own proposal, you can talk to your own business&apos;s receptionist right in the browser.</p>
+            </> : <>
+              <LiveDemo slug={biz.slug} name={biz.name} />
+              <p className="small" style={{ color: "#A99C86" }}>Prefer your phone? Call our general demo line: <a href={`tel:${DEMO_NUMBER.replace(/[^\d+]/g, "")}`}>{DEMO_NUMBER}</a></p>
+            </>}
           <div className="card">
             <h3>Is it worth it for you?</h3>
             <label>Calls you miss per week <input type="number" min={0} value={miss} onChange={(e) => setMiss(+e.target.value || 0)} /></label>
@@ -146,31 +154,46 @@ export default function Proposal({ biz }: { biz: Business }) {
 
       <section className="band pp-plans" id="plans">
         <div className="wrap">
-          <h2>Choose your plan</h2>
-          <div className="plans">
-            <label className={`plan ${plan === "monthly" ? "on" : ""}`}>
-              <input type="radio" name="plan" checked={plan === "monthly"} onChange={() => setPlan("monthly")} />
-              <span className="muted">Monthly</span><b>$199 + $49/mo</b>
-              <span className="pill">$15 hosting + $34 updates &amp; support</span>
-              <span className="small">Cancel any time. Live until the end of your paid month.</span>
-            </label>
-            <label className={`plan ${plan === "onetime" ? "on" : ""}`}>
-              <input type="radio" name="plan" checked={plan === "onetime"} onChange={() => setPlan("onetime")} />
-              <span className="muted">One-time</span><b>$449 + $15/mo</b>
-              <span className="pill">$15 hosting only</span>
-              <span className="small">Own your site forever.</span>
-            </label>
-            <label className={`plan ${plan === "none" ? "on" : ""}`}>
-              <input type="radio" name="plan" checked={plan === "none"} onChange={() => { setPlan("none"); setRec(true); }} />
-              <span className="muted">No website</span><b>Just the AI receptionist</b>
-              <span className="pill">No setup fee</span>
-              <span className="small">Already have a site? Get only the receptionist.</span>
-            </label>
-          </div>
-          {!recOnly && <label className="addon">
-            <input type="checkbox" checked={rec} onChange={(e) => setRec(e.target.checked)} />
-            <span><b>Add the AI receptionist.</b> Answers every call 24/7, books into your calendar and texts you. Plans from $79/mo.<br /><span className="small">📅 Books straight into <b>Google Calendar or Outlook</b>. Use Square, Booksy or Vagaro? You get an instant alert for each booking to add yourself.</span></span>
-          </label>}
+          <h2>{recOnly ? "Get your AI receptionist" : "Get your website"}</h2>
+          <ol className="ck-steps" aria-label="Checkout steps">
+            {CK_STEPS.map((n, k) => <li key={n}><button className={k === ck ? "on" : k < ck ? "done" : ""} onClick={() => goCk(k)}><i>{k < ck ? "✓" : k + 1}</i>{n}</button></li>)}
+          </ol>
+
+          {ck === 0 && <div className="ck-pane">
+            <h3 className="ck-h">Choose your plan</h3>
+            <div className="plans">
+              <label className={`plan ${plan === "monthly" ? "on" : ""}`}>
+                <input type="radio" name="plan" checked={plan === "monthly"} onChange={() => setPlan("monthly")} />
+                <span className="plan-k">WEBSITE</span>
+                <span className="muted">Monthly</span><b>$199 + $49/mo</b>
+                <span className="pill">$15 hosting + $34 updates &amp; support</span>
+                <span className="small">Cancel any time. Live until the end of your paid month.</span>
+              </label>
+              <label className={`plan ${plan === "onetime" ? "on" : ""}`}>
+                <input type="radio" name="plan" checked={plan === "onetime"} onChange={() => setPlan("onetime")} />
+                <span className="plan-k">WEBSITE</span>
+                <span className="muted">One-time</span><b>$449 + $15/mo</b>
+                <span className="pill">$15 hosting only</span>
+                <span className="small">Own your site forever.</span>
+              </label>
+              <label className={`plan ${plan === "none" ? "on" : ""}`}>
+                <input type="radio" name="plan" checked={plan === "none"} onChange={() => { setPlan("none"); setRec(true); }} />
+                <span className="plan-k">AI RECEPTIONIST</span>
+                <span className="muted">No website</span><b>Just the AI receptionist</b>
+                <span className="pill">No setup fee</span>
+                <span className="small">Already have a site? Get only the receptionist.</span>
+              </label>
+            </div>
+            {!recOnly && <p className="ck-design">{chosen ? <>Design: <b>{chosen.name}</b>{pick && colors[pick] ? <> · colors: <b>{paletteById(colors[pick])?.name}</b></> : null} <button className="linkish" onClick={() => document.getElementById("designs")?.scrollIntoView({ behavior: "smooth" })}>change</button></> : <>No design picked yet. <button className="linkish" onClick={() => document.getElementById("designs")?.scrollIntoView({ behavior: "smooth" })}>Pick one of your six designs ↑</button></>}</p>}
+          </div>}
+
+          {ck === 1 && <div className="ck-pane">
+            <h3 className="ck-h">{recOnly ? "Set up your receptionist" : "Add the AI receptionist?"}</h3>
+            {!recOnly && <div className="ck-yesno">
+              <button className={rec ? "on" : ""} onClick={() => setRec(true)}><b>Yes, add it</b><span>Answers every call 24/7, books into your calendar and texts you. From $79/mo.</span></button>
+              <button className={!rec ? "on" : ""} onClick={() => setRec(false)}><b>Not right now</b><span>Just the website. You can add it any time.</span></button>
+            </div>}
+            {recOn && <p className="small">📅 Books straight into <b>Google Calendar or Outlook</b>. Use Square, Booksy or Vagaro? You get an instant alert for each booking to add yourself.</p>}
           {recOn && (
             <div className="rec-box">
               <label className="rec-calls">About how many calls do you get a day?
@@ -223,22 +246,40 @@ export default function Proposal({ biz }: { biz: Business }) {
               <p className="small">1 location and 1 phone number included. Extra minutes ${EXTRA_MINUTE.toFixed(2)}/min. {billing === "yearly" ? "Yearly is paid upfront for 12 months." : "Cancel any time."}</p>
             </div>
           )}
-          <label className="addon">
-            <input type="checkbox" checked={setupCall} onChange={(e) => setSetupCall(e.target.checked)} />
-            <span><b>Done-for-you setup call, ${SETUP_CALL_PRICE} once.</b> A 30–60 minute call where we set up everything with you{recOn ? ": receptionist, calendar, staff and call forwarding" : ""}. Great if you&apos;d rather not do it yourself.</span>
-          </label>
-          <div className="chosen">{recOnly ? <>You&apos;re buying: <b>the AI receptionist</b> for {biz.name}</> : chosen ? <>You&apos;re buying: <b>the {chosen.name} design</b> for {biz.name}{rec ? " + the AI receptionist" : ""}</> : "No design chosen yet. Pick one above."}</div>
-          <div className="sum">
-            <div><span className="muted">Due today</span><b>${today.toLocaleString()}</b></div>
-            <div><span className="muted">Then monthly</span><b>${monthly.toLocaleString()}</b></div>
-            {isSample(biz.slug) && !process.env.NEXT_PUBLIC_ALLOW_SAMPLE_CHECKOUT
-              ? <a className="btn" href={`/start?plan=${recOnly ? "receptionist" : plan === "onetime" ? "own" : recOn ? "both" : "website"}`}>This is an example. Get free designs for your business →</a>
-              : <button className="btn" disabled={busy} onClick={checkout}>{busy ? "Opening checkout…" : "Continue to checkout"}</button>}
-          </div>
-          {saved !== "saved" && <p className="small">Want to think it over? <button className="linkish" onClick={saveForLater}>Save these designs to your account</button> and come back anytime.</p>}
+          </div>}
+
+          {ck === 2 && <div className="ck-pane">
+            <h3 className="ck-h">Want us to set it up with you?</h3>
+            <div className="ck-yesno">
+              <button className={setupCall ? "on" : ""} onClick={() => setSetupCall(true)}><b>Yes, set it up with me · ${SETUP_CALL_PRICE} once</b><span>A 30–60 minute call where we set up everything with you{recOn ? ": receptionist, calendar, staff and call forwarding" : ""}.</span></button>
+              <button className={!setupCall ? "on" : ""} onClick={() => setSetupCall(false)}><b>I&apos;ll do it myself</b><span>Short, simple steps. Help is one tap away if you get stuck.</span></button>
+            </div>
+          </div>}
+
+          {ck === 3 && <div className="ck-pane">
+            <h3 className="ck-h">Review your order</h3>
+            <div className="ck-review">
+              <p className="ck-for">For <b>{biz.name}</b></p>
+              {!recOnly && <div className="ck-line"><span>Website · {plan === "monthly" ? "Monthly" : "Own it (one-time)"}{chosen ? <small>{chosen.name} design{pick && colors[pick] ? `, ${paletteById(colors[pick])?.name} colors` : ""}</small> : <small className="warn">No design picked yet</small>}</span><b>{plan === "monthly" ? "$199 setup + $49/mo" : "$449 + $15/mo"}</b></div>}
+              {recOn && <div className="ck-line"><span>AI receptionist · {rp.name} plan<small>{billing === "yearly" ? "Yearly" : "Monthly"}, {staff} staff{extraN ? ` (${extraN} extra)` : ""}</small></span><b>{billing === "yearly" ? `$${(rp.yearly + extraN * EXTRA_STAFF.yearly).toLocaleString()}/yr` : `$${rp.monthly + extraN * EXTRA_STAFF.monthly}/mo`}</b></div>}
+              {setupCall && <div className="ck-line"><span>Done-for-you setup call</span><b>${SETUP_CALL_PRICE} once</b></div>}
+              <div className="ck-line tot"><span>Due today</span><b>${today.toLocaleString()}</b></div>
+              <div className="ck-line"><span>Then each month</span><b>${monthly.toLocaleString()}</b></div>
+            </div>
+            {saved !== "saved" && <p className="small">Want to think it over? <button className="linkish" onClick={saveForLater}>Save these designs to your account</button> and come back anytime.</p>}
+            <p className="small">Have a discount code? Enter it at checkout. 🧩 <a href="/puzzle" target="_blank" rel="noreferrer">Solve our 3-riddle puzzle</a> for 10% off. Refunds: if it doesn&apos;t work and we can&apos;t fix it within 7 days. See our <a href="/terms">terms</a> and <a href="/disclaimer">disclaimer</a>.</p>
+          </div>}
+
           {msg && <p className="note">{msg}</p>}
-          <p className="small">Have a discount code? Enter it at checkout. Refunds: if it doesn&apos;t work and we can&apos;t fix it within 7 days. See our <a href="/terms">terms</a> and <a href="/disclaimer">disclaimer</a>.</p>
-          <p className="small">🧩 <b>10% off any order:</b> <a href="/puzzle" target="_blank" rel="noreferrer">solve our 3-riddle puzzle</a> for a code.</p>
+          <div className="ck-bar">
+            {ck > 0 ? <button className="ck-back" onClick={() => goCk(ck - 1)} aria-label="Back">‹</button> : <span />}
+            <div className="ck-bar-l"><span>Due today</span><b>${today.toLocaleString()}</b><em>then ${monthly.toLocaleString()}/mo</em></div>
+            {ck < 3 ? <button className="ck-go" onClick={() => goCk(ck + 1)}>Continue · {CK_STEPS[ck + 1]}</button>
+              : isSample(biz.slug) && !process.env.NEXT_PUBLIC_ALLOW_SAMPLE_CHECKOUT
+                ? <a className="ck-go" href={`/start?plan=${recOnly ? "receptionist" : plan === "onetime" ? "own" : recOn ? "both" : "website"}`}>Get free designs for your business →</a>
+                : <button className="ck-go" disabled={busy} onClick={checkout}>{busy ? "Opening checkout…" : "Pay securely →"}</button>}
+          </div>
+          {ck === 3 && isSample(biz.slug) && <p className="small">This is an example business, so checkout is off here.</p>}
         </div>
       </section>
 
