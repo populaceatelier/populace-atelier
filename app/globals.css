@@ -938,3 +938,33 @@ body:has(.cs){background:var(--cs-bg,#000)}
 .cs-head.in h2::after,.cs-head:not([data-r]) h2::after{transform:scaleX(.35)}
 @media (prefers-reduced-motion:reduce){.cs-js .cs [data-r]{opacity:1!important;filter:none!important;transform:none!important;clip-path:none!important;-webkit-mask-image:none!important;mask-image:none!important}.cs-progress{display:none}}
 .cs-stats b span{font-size:inherit!important;opacity:1!important;margin:0!important;display:inline!important}
+/* demo call: intro line + live talk button */
+.hm-intro-line{margin:0;align-self:center;text-align:center;font-size:12px;line-height:1.45;color:#E8C77A;background:#1E1A15;border:1px dashed #5a4a2a;border-radius:12px;padding:8px 10px;max-width:92%}
+@keyframes k0{0%{opacity:0}2%,94%{opacity:1}100%{opacity:0}}
+.hm-phone .c0{animation:k0 15s infinite}
+.ld{margin:22px 0 8px}.ld-note{margin:10px 0 0;font-size:13px;color:#A99C86}
+.ld-live{display:flex;align-items:center;gap:14px;background:#17140F;border:1px solid #3A332B;border-radius:20px;padding:14px 16px;color:#F2E9DA;flex-wrap:wrap}
+.ld-live span{color:#A99C86;font-size:13px}.ld-live .hm-btn{margin-left:auto;padding:10px 18px}
+.ld-orb{width:34px;height:34px;border-radius:50%;flex:none;background:radial-gradient(circle at 35% 30%,#F3D592,#B8872F 60%,#5a4316);box-shadow:0 0 0 0 rgba(212,174,98,.6);transition:transform .2s}
+.ld-orb.talk{animation:hm-ring 1s ease-out infinite;transform:scale(1.12)}
+/* services by category, book page */
+.cs-cats{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 22px}
+.cs-cats a{display:inline-flex;align-items:center;gap:8px;padding:9px 16px;border-radius:999px;border:1px solid color-mix(in srgb,currentColor 22%,transparent);text-decoration:none;color:inherit;font-weight:600;font-size:14px;transition:background .2s,border-color .2s,transform .2s}
+.cs-cats a:hover{border-color:var(--ac);transform:translateY(-2px)}
+.cs-cats a i{font-style:normal;font-size:12px;opacity:.6}
+.cs-cats.sticky{position:sticky;top:64px;z-index:5;padding:10px 0;background:inherit;backdrop-filter:blur(8px)}
+.cs-panel.paper .cs-cats.sticky{background:color-mix(in srgb,var(--light) 88%,transparent)}
+.cs-panel.deep .cs-cats.sticky{background:color-mix(in srgb,var(--dark) 88%,transparent)}
+.cs-group{scroll-margin-top:130px;margin:0 0 44px}
+.cs-grouphead{display:flex;align-items:baseline;justify-content:space-between;gap:12px;border-bottom:1px solid color-mix(in srgb,currentColor 18%,transparent);padding-bottom:10px;margin-bottom:18px}
+.cs-grouphead h2{margin:0;font-family:var(--font);font-size:clamp(24px,3vw,34px)}
+.cs-grouphead span{font-size:13px;opacity:.65}
+.cs [id^="svc-"]{scroll-margin-top:140px}
+.cs [id^="svc-"]:target{outline:2px solid var(--ac);outline-offset:4px;animation:cs-pulse 1.6s ease-out 2}
+@keyframes cs-pulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--ac) 55%,transparent)}100%{box-shadow:0 0 0 18px transparent}}
+.cs-bookteaser{padding:clamp(26px,4vw,44px)}
+.cs-bookteaser h2{font-family:var(--font);font-size:clamp(26px,3.4vw,40px);margin:6px 0 10px}
+.cs-bookteaser p{opacity:.8;margin:0 0 20px}
+.cs-bookcta{text-align:center}.cs-bookcta h2{font-family:var(--font);font-size:clamp(26px,3.6vw,42px);margin:0 0 16px}
+.cs-more a+a{margin-left:18px}
+.cs-btn.on{box-shadow:0 0 0 2px currentColor inset}

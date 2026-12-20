@@ -29,7 +29,7 @@ export default async function LiveSite({ slug, page, d, c }: { slug: string; pag
   const items = [
     { href: base + qs, label: "Home" },
     { href: `${base}/services${qs}`, label: "Services" },
-    { href: "#book", label: "Book online", hot: true },
+    { href: `${base}/book${qs}`, label: "Book online", hot: true },
     ...(biz.photos.length > 1 ? [{ href: `${base}/gallery${qs}`, label: "Gallery" }] : []),
     ...(biz.reviews?.length ? [{ href: `${base}/reviews${qs}`, label: "Reviews" }] : []),
     { href: `${base}${qs}#visit`, label: "Hours & location" },

@@ -13,7 +13,7 @@ export default function BookingWidget({ slug, t, phone, anchor = "book" }: { slu
   const [name, setName] = useState(""); const [tel, setTel] = useState("");
   const [busy, setBusy] = useState(false); const [err, setErr] = useState(""); const [done, setDone] = useState<string>("");
 
-  useEffect(() => { fetch(`/api/book?slug=${encodeURIComponent(slug)}`).then((r) => r.json()).then((j) => { setInfo(j); if (j.days?.[0]) setDate(j.days[0].date); }).catch(() => setInfo({ enabled: false })); }, [slug]);
+  useEffect(() => { fetch(`/api/book?slug=${encodeURIComponent(slug)}`).then((r) => r.json()).then((j: Info) => { setInfo(j); if (j.days?.[0]) setDate(j.days[0].date); const want = new URLSearchParams(window.location.search).get("service"); const hit = want && j.services?.find((x) => x.name.toLowerCase() === want.toLowerCase()); if (hit) setService(hit.name); }).catch(() => setInfo({ enabled: false })); }, [slug]);
   useEffect(() => {
     if (!info?.enabled || !date) return;
     setSlots(null); setSlot(null);

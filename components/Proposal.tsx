@@ -4,6 +4,7 @@ import HelpChat from "@/components/HelpChat";
 import { useEffect, useMemo, useState } from "react";
 import DesignViewer from "./DesignViewer";
 import CallDemo from "./home/CallDemo";
+import LiveDemo from "./LiveDemo";
 import { isSample } from "@/lib/samples";
 import { TEMPLATES, designOrder } from "@/lib/templates";
 import { PALETTES } from "@/lib/palettes";
@@ -12,13 +13,16 @@ import { REC_PLANS, EXTRA_STAFF, EXTRA_MINUTE, TIERS, SETUP_CALL_PRICE, tierFor,
 
 const DEMO_NUMBER = process.env.NEXT_PUBLIC_DEMO_NUMBER || "(252) 516-6095";
 
-// The example call on a proposal, worded for this business (a table for restaurants, an appointment for everyone else).
+// The example call on a proposal, built from THIS business: their full name, a real service and its price.
 function callLines(biz: Business) {
-  const food = /restaurant|cafe|café|kitchen|grill|bistro|pizza|bar|diner|eatery/i.test(biz.trade + " " + biz.name);
-  const first = biz.name.split(" ").slice(0, 3).join(" ");
-  return food
-    ? { lines: [`Thanks for calling ${first}! How can I help?`, "Do you have a table for 4 tomorrow night?", "We do! 7:00 or 8:15. Which works?", "7:00. It's Marcus.", "You're all set, Marcus! Table for 4, tomorrow at 7."], cal: "Table for 4 · Marcus · 7:00 PM", text: "New reservation: Marcus, party of 4, tomorrow 7:00." }
-    : { lines: [`Thanks for calling ${first}! How can I help?`, "Do you have anything open tomorrow afternoon?", "We do! 2:30 or 4:00. Which works?", "2:30. It's Marcus.", "You're booked, Marcus! Tomorrow at 2:30."], cal: "Marcus · Tomorrow 2:30 PM", text: "New booking: Marcus, tomorrow at 2:30." };
+  const food = /restaurant|cafe|café|kitchen|grill|bistro|pizza|bar|diner|eatery|taco|bakery/i.test(biz.trade + " " + biz.name);
+  const svc = biz.services.find((s) => s.price) || biz.services[0];
+  const others = biz.services.filter((s) => s !== svc).slice(0, 2).map((s) => s.name.toLowerCase());
+  const intro = `This is a demo from Populace Atelier. Pretend you're calling ${biz.name}.`;
+  if (food) return { intro, lines: [`Thanks for calling ${biz.name}! How can I help?`, "Do you have a table for 4 tomorrow night?", `We do! 7:00 or 8:15.${svc ? ` Our ${svc.name.toLowerCase()} is a favorite, by the way.` : ""} Which works?`, "7:00. It's Marcus.", "You're all set, Marcus! Table for 4, tomorrow at 7. You'll get a text."], cal: "Table for 4 · Marcus · 7:00 PM", text: "New reservation: Marcus, party of 4, tomorrow 7:00." };
+  const ask = svc ? `How much is a ${svc.name.toLowerCase()}?` : "Do you have anything open tomorrow?";
+  const answer = svc?.price ? `A ${svc.name.toLowerCase()} is ${svc.price}.${others.length ? ` We also do ${others.join(" and ")}.` : ""} Want me to book you? I have 2:30 or 4:00 tomorrow.` : `We do! I have 2:30 or 4:00 tomorrow. Which works?`;
+  return { intro, lines: [`Thanks for calling ${biz.name}! How can I help?`, ask, answer, "2:30 works. It's Marcus.", `You're booked, Marcus!${svc ? ` ${svc.name}` : ""} tomorrow at 2:30. You'll get a text confirmation.`], cal: `${svc ? svc.name + " · " : ""}Marcus · Tomorrow 2:30 PM`, text: `New booking: Marcus${svc ? `, ${svc.name.toLowerCase()}` : ""}, tomorrow at 2:30.` };
 }
 
 export default function Proposal({ biz }: { biz: Business }) {
@@ -127,7 +131,8 @@ export default function Proposal({ biz }: { biz: Business }) {
             <p className="hm-k gold">YOUR AI RECEPTIONIST</p>
             <h2>Answers at 11:47 PM. <span>Books while you sleep.</span></h2>
             <p className="pp-lead">It answers every call as {biz.name}, books into your calendar, texts callers a confirmation and alerts you after each call. Need a real person? It transfers to your front desk. It never makes sales calls.</p>
-            <p><a className="hm-btn grad glow" href={`tel:${DEMO_NUMBER.replace(/[^\d+]/g, "")}`}>Call the demo: {DEMO_NUMBER}</a></p>
+            <LiveDemo slug={biz.slug} name={biz.name} />
+            <p className="small" style={{ color: "#A99C86" }}>Prefer your phone? Call our general demo line: <a href={`tel:${DEMO_NUMBER.replace(/[^\d+]/g, "")}`}>{DEMO_NUMBER}</a></p>
           <div className="card">
             <h3>Is it worth it for you?</h3>
             <label>Calls you miss per week <input type="number" min={0} value={miss} onChange={(e) => setMiss(+e.target.value || 0)} /></label>
