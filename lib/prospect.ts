@@ -89,22 +89,23 @@ type Prospect = { id: string; name: string; trade: string; city: string; phone: 
 
 // Writes the first-touch email (or call script). AI if ANTHROPIC_API_KEY is set, a solid template otherwise.
 export async function draftFor(p: Prospect): Promise<{ channel: string; subject: string; body: string }> {
-  const from = process.env.OUTREACH_NAME || "Ethan";
+  const from = process.env.OUTREACH_NAME || "Populace Atelier"; // who the email is from (company name by default)
+  const team = from === "Populace Atelier" ? "The Populace Atelier team" : from;
   const address = process.env.BUSINESS_ADDRESS || "[add your mailing address: set BUSINESS_ADDRESS in Vercel]";
   const link = p.slug ? `${siteUrl()}/p/${p.slug}` : `${siteUrl()}/start?plan=receptionist`;
   const demo = process.env.NEXT_PUBLIC_DEMO_NUMBER || "(252) 516-6095";
-  const footer = `\n\n${from}\nPopulace Atelier · ${address}\nNot interested? Just reply "no thanks" and I won't email again.`;
+  const footer = `\n\n${team}\nPopulace Atelier · populaceatelier.com · ${address}\nNot interested? Just reply "no thanks" and I won't email again.`;
   const facts = p.kind === "website"
     ? `They have NO real website${p.website ? ` (only ${p.website})` : ""}. We already built them six free website designs from their Google photos and reviews, with online booking built in. Their private link: ${link}. Websites start at $49/mo; they only pay if they like one. Also mention, briefly, the add-on: an AI receptionist that answers every call 24/7 and books into their calendar (demo line ${demo}); website + receptionist together from $128/mo.`
     : `They already have a website (${p.website}). We're offering an AI receptionist that answers every call 24/7, books into their calendar, and texts them after each call. Demo number to call: ${demo}. Starts at $79/mo, no setup fee. Link: ${link}.`;
   if (!p.email) {
     return { channel: "call", subject: `Call script: ${p.name}`, body: p.kind === "website"
-      ? `Hi, is this the owner of ${p.name}? My name's ${from}, I'm local. I noticed you don't have a website${p.website ? " (just your social page)" : ""}, so I went ahead and built you six free designs from your Google photos and reviews, with online booking built in. Can I text or email you the link? No cost to look.\n\nIf they're interested, also mention: we can add an AI receptionist that answers every call 24/7 and books into their calendar. They can hear it at ${demo}. Website + receptionist together from $128/mo.\n\n(Their designs: ${link})`
-      : `Hi, is this the owner of ${p.name}? My name's ${from}. Quick question: what happens when someone calls while you're busy or closed? We set up an AI receptionist that answers every call and books straight into your calendar. You can hear it yourself at ${demo}. Can I send you the details?` };
+      ? `Hi, is this the owner of ${p.name}? I'm calling from Populace Atelier, a local web design studio. I noticed you don't have a website${p.website ? " (just your social page)" : ""}, so I went ahead and built you six free designs from your Google photos and reviews, with online booking built in. Can I text or email you the link? No cost to look.\n\nIf they're interested, also mention: we can add an AI receptionist that answers every call 24/7 and books into their calendar. They can hear it at ${demo}. Website + receptionist together from $128/mo.\n\n(Their designs: ${link})`
+      : `Hi, is this the owner of ${p.name}? I'm calling from Populace Atelier. Quick question: what happens when someone calls while you're busy or closed? We set up an AI receptionist that answers every call and books straight into your calendar. You can hear it yourself at ${demo}. Can I send you the details?` };
   }
   const key = process.env.ANTHROPIC_API_KEY;
   if (key) {
-    const prompt = `Write a short cold email (under 110 words) from ${from}, a local web designer, to the owner of "${p.name}", a ${p.trade || "local business"} in ${p.city}${p.rating ? ` rated ${p.rating} on Google from ${p.review_count} reviews` : ""}.
+    const prompt = `Write a short cold email (under 110 words) from Populace Atelier, a local web design studio (write as "we", from the company, not a named person), to the owner of "${p.name}", a ${p.trade || "local business"} in ${p.city}${p.rating ? ` rated ${p.rating} on Google from ${p.review_count} reviews` : ""}.
 Facts: ${facts}
 Rules: friendly, plain, specific to them, no hype, no fake urgency, no false claims, don't pretend to know them, one clear call to action, include the link exactly once. Don't add a signature or unsubscribe line (added separately).
 Reply ONLY as JSON: {"subject": "...", "body": "..."}`;
@@ -117,7 +118,7 @@ Reply ONLY as JSON: {"subject": "...", "body": "..."}`;
     try { const o = JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1)); if (o.subject && o.body) return { channel: "email", subject: String(o.subject).slice(0, 140), body: String(o.body) + footer }; } catch { /* fall back */ }
   }
   return p.kind === "website"
-    ? { channel: "email", subject: `I built ${p.name} a website (free to look)`, body: `Hi,\n\nI noticed ${p.name} doesn't have a website yet, so I built you six free designs using your Google photos and reviews${p.rating ? ` (that ${p.rating}★ rating deserves to be seen)` : ""}. Each one has online booking built in.\n\nHere they are: ${link}\n\nWant every call answered too? We can add an AI receptionist that picks up 24/7 and books into your calendar. Hear it at ${demo}.\n\nNo cost to look. If you like one, it can be live today.${footer}` }
+    ? { channel: "email", subject: `I built ${p.name} a website (free to look)`, body: `Hi,\n\nI noticed ${p.name} doesn't have a website yet, so we built you six free designs using your Google photos and reviews${p.rating ? ` (that ${p.rating}★ rating deserves to be seen)` : ""}. Each one has online booking built in.\n\nHere they are: ${link}\n\nWant every call answered too? We can add an AI receptionist that picks up 24/7 and books into your calendar. Hear it at ${demo}.\n\nNo cost to look. If you like one, it can be live today.${footer}` }
     : { channel: "email", subject: `Calls to ${p.name} after hours`, body: `Hi,\n\nWhen ${p.name} is busy or closed, what happens to the calls? We set up an AI receptionist that answers every call 24/7, books straight into your calendar and texts you after each one.\n\nYou can hear it yourself: call ${demo}. Details: ${link}\n\nIt starts at $79/mo with no setup fee.${footer}` };
 }
 
