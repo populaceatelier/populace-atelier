@@ -20,7 +20,7 @@ export async function POST(req: Request) {
   try {
     const agent = await demoAgentId();
     const call = await createWebCall(agent, demoVars(biz), { demo: true, slug: biz.slug });
-    return NextResponse.json({ accessToken: call.access_token });
+    return NextResponse.json({ accessToken: call.access_token, callId: call.call_id, transport: call.transport || "gateway", iceServers: call.ice_servers || [] });
   } catch (e) {
     const why = String((e as Error)?.message || e).replace(/key_[A-Za-z0-9]+/g, "key_…").slice(0, 240);
     console.error("demo call", why);

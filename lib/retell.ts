@@ -33,4 +33,4 @@ export const deleteNumber = (n: string) => call<unknown>("DELETE", `/delete-phon
 export const setNumberAgent = (n: string, agentId: string | null) => call<unknown>("PATCH", `/update-phone-number/${encodeURIComponent(n)}`, { inbound_agent_id: agentId });
 // Browser call (talk to an agent from a web page, no phone needed).
 export const createWebCall = (agent_id: string, vars: Record<string, string>, metadata?: Record<string, unknown>) =>
-  call<{ access_token: string; call_id: string }>("POST", "/v3/create-web-call", { agent_id, retell_llm_dynamic_variables: vars, metadata });
+  call<{ access_token: string; call_id: string; transport?: string; ice_servers?: unknown[] }>("POST", "/v3/create-web-call", { agent_id, retell_llm_dynamic_variables: vars, metadata });
