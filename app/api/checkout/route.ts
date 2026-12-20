@@ -2,7 +2,7 @@ import Stripe from "stripe";
 import { parseDesign } from "@/lib/palettes";
 import { isSample } from "@/lib/samples";
 import { NextResponse } from "next/server";
-import { getBusiness } from "@/lib/data";
+import { getBusiness, supabase } from "@/lib/data";
 import { TEMPLATES } from "@/lib/templates";
 import { REC_PLANS, EXTRA_STAFF, SETUP_CALL_PRICE, type RecTier } from "@/lib/plans";
 import { getUser } from "@/lib/auth";
@@ -24,6 +24,10 @@ export async function POST(req: Request) {
   if (!biz) return NextResponse.json({ error: "We couldn't find that business." }, { status: 404 });
   // Example businesses can't be bought (set ALLOW_SAMPLE_CHECKOUT=1 in Vercel to test checkout on them).
   if (isSample(biz.slug) && process.env.ALLOW_SAMPLE_CHECKOUT !== "1") return NextResponse.json({ error: "This is an example business. Ask for free designs for your own business at populaceatelier.com/start." }, { status: 400 });
+  // An account is required, so the designs, order, receipts and setup all live in one place.
+  const buyer = getUser();
+  if (!buyer) return NextResponse.json({ error: "login", login: true }, { status: 401 });
+  await supabase()?.from("saved_proposals").upsert({ email: buyer, slug: biz.slug }, { onConflict: "email,slug" }).then(() => {}, () => {});
   if (plan !== "monthly" && plan !== "onetime" && plan !== "none") return NextResponse.json({ error: "Pick a plan." }, { status: 400 });
   if (plan === "none" && !receptionist) return NextResponse.json({ error: "Pick a receptionist plan." }, { status: 400 });
   if (plan !== "none" && (!design || !TEMPLATES.some((t) => t.id === parseDesign(design).id) || (design.includes("~") && !parseDesign(design).palette))) return NextResponse.json({ error: "Pick a design first." }, { status: 400 });

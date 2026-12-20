@@ -4,8 +4,8 @@ import { useState } from "react";
 type Mode = "signin" | "signup" | "code";
 // Sign in (password), Create account (email + password, confirmed by a 6-digit email code),
 // or sign in with just an email code (also used for "forgot password").
-export default function LoginForm({ next, error }: { next: string; error?: string }) {
-  const [mode, setMode] = useState<Mode>("signin");
+export default function LoginForm({ next, error, start = "signin" }: { next: string; error?: string; start?: Mode }) {
+  const [mode, setMode] = useState<Mode>(start);
   const [email, setEmail] = useState(""); const [pw, setPw] = useState(""); const [pw2, setPw2] = useState(""); const [code, setCode] = useState("");
   const [sent, setSent] = useState(false); const [busy, setBusy] = useState(false); const [forgot, setForgot] = useState(false);
   const [msg, setMsg] = useState(error === "google" ? "Google sign-in didn't work. Try again or use your email." : "");

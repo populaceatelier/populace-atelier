@@ -25,7 +25,7 @@ function callLines(biz: Business) {
   return { intro, lines: [`Thanks for calling ${biz.name}! How can I help?`, ask, answer, "2:30 works. It's Marcus.", `You're booked, Marcus!${svc ? ` ${svc.name}` : ""} tomorrow at 2:30. You'll get a text confirmation.`], cal: `${svc ? svc.name + " · " : ""}Marcus · Tomorrow 2:30 PM`, text: `New booking: Marcus${svc ? `, ${svc.name.toLowerCase()}` : ""}, tomorrow at 2:30.` };
 }
 
-export default function Proposal({ biz }: { biz: Business }) {
+export default function Proposal({ biz, account = null }: { biz: Business; account?: string | null }) {
   const [pick, setPick] = useState<string | null>(null);
   const [colors, setColors] = useState<Record<string, string>>({}); // design id → color scheme id ("" = the design's own)
   const [plan, setPlan] = useState<PlanId>("monthly");
@@ -52,6 +52,22 @@ export default function Proposal({ biz }: { biz: Business }) {
     setSaved(r?.ok ? "saved" : "");
   }
   useEffect(() => { if (new URLSearchParams(location.search).get("save") === "1") saveForLater(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const [resume, setResume] = useState(false);
+  useEffect(() => {
+    const q = new URLSearchParams(location.search); if (q.get("go") !== "1") return;
+    const pl = q.get("pl"); if (pl === "monthly" || pl === "onetime" || pl === "none") setPlan(pl as PlanId);
+    if (pl === "none") setRecView(true);
+    setRec(q.get("r") === "1"); setSetupCall(q.get("sc") === "1");
+    const t = q.get("t"); if (t && t in REC_PLANS) setTier(t as RecTier);
+    const bl = q.get("b"); if (bl === "monthly" || bl === "yearly") setBilling(bl);
+    const st = parseInt(q.get("s") || "", 10); if (st > 0 && st < 100) setStaff(st);
+    const d = q.get("d"); if (d) { setPick(d); const pal = q.get("pal"); if (pal) setColors((c) => ({ ...c, [d]: pal })); }
+    setCk(3); setResume(true);
+    history.replaceState(null, "", `/p/${biz.slug}${pl === "none" ? "?plan=receptionist" : ""}`);
+    setTimeout(() => document.getElementById("plans")?.scrollIntoView({ block: "start" }), 300);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // Back from signing in: go straight on to secure payment.
+  useEffect(() => { if (resume && account) { setResume(false); checkout(); } }, [resume]); // eslint-disable-line react-hooks/exhaustive-deps
   const recOnly = plan === "none";
   const CK_STEPS = ["Plan", "Receptionist", "Setup help", "Review"];
   const [ck, setCk] = useState(0);
@@ -69,7 +85,15 @@ export default function Proposal({ biz }: { biz: Business }) {
   const worth = Math.round(miss * 4.3 * (pct / 100) * price);
   const chosen = useMemo(() => TEMPLATES.find((t) => t.id === pick), [pick]);
 
+  // Sign-in first: remember every choice in the link, come back to the review step and continue to payment.
+  const resumeUrl = () => {
+    const q = new URLSearchParams({ go: "1", pl: plan, r: recOn ? "1" : "0", t: tier, b: billing, s: String(staff), sc: setupCall ? "1" : "0" });
+    if (pick) q.set("d", pick); if (pick && colors[pick]) q.set("pal", colors[pick]);
+    return `/p/${biz.slug}?${q}`;
+  };
+  const toLogin = () => { location.href = `/login?next=${encodeURIComponent(resumeUrl())}&why=checkout`; };
   async function checkout() {
+    if (!account) { toLogin(); return; }
     if (!pick && !recOnly) { setMsg("Pick the design you want first."); document.getElementById("designs")?.scrollIntoView({ behavior: "smooth" }); return; }
     setBusy(true); setMsg("");
     try {
@@ -79,6 +103,7 @@ export default function Proposal({ biz }: { biz: Business }) {
         body: JSON.stringify({ slug: biz.slug, design: pick && colors[pick] ? `${pick}~${colors[pick]}` : pick, plan, receptionist: recOn, staff, tier, billing, setupCall }),
       });
       const j = await r.json().catch(() => ({ error: `Server error (${r.status}). Please try again.` }));
+      if (j.login) { toLogin(); return; }
       if (j.url) window.location.href = j.url; else setMsg(j.error || "Checkout isn't available yet.");
     } catch { setMsg("Something went wrong. Please try again."); }
     setBusy(false);
@@ -272,6 +297,10 @@ export default function Proposal({ biz }: { biz: Business }) {
               <div className="ck-line tot"><span>Due today</span><b>${today.toLocaleString()}</b></div>
               <div className="ck-line"><span>Then each month</span><b>${monthly.toLocaleString()}</b></div>
             </div>
+            <div className={`ck-acct ${account ? "ok" : ""}`}>
+              {account ? <><b>✓ Signed in as {account}</b><span>Your designs, order and receipts are saved to this account.</span></>
+                : <><b>Next: create your free account, then pay</b><span>Takes 20 seconds (email or Google). It saves {biz.name}&apos;s {recOnly ? "receptionist" : "designs"}, your order and receipts in one place, and it&apos;s where you finish setup after paying.</span><button className="linkish" onClick={toLogin}>Already have one? Sign in →</button></>}
+            </div>
             {saved !== "saved" && <p className="small">Want to think it over? <button className="linkish" onClick={saveForLater}>Save these designs to your account</button> and come back anytime.</p>}
             <p className="small">Have a discount code? Enter it at checkout. 🧩 <a href="/puzzle" target="_blank" rel="noreferrer">Solve our 3-riddle puzzle</a> for 10% off. Refunds: if it doesn&apos;t work and we can&apos;t fix it within 7 days. See our <a href="/terms">terms</a> and <a href="/disclaimer">disclaimer</a>.</p>
           </div>}
@@ -283,7 +312,7 @@ export default function Proposal({ biz }: { biz: Business }) {
             {ck < 3 ? <button className="ck-go" onClick={() => goCk(ck + 1)}>Continue · {CK_STEPS[ck + 1]}</button>
               : isSample(biz.slug) && !process.env.NEXT_PUBLIC_ALLOW_SAMPLE_CHECKOUT
                 ? <a className="ck-go" href={`/start?plan=${recOnly ? "receptionist" : plan === "onetime" ? "own" : recOn ? "both" : "website"}`}>Get free designs for your business →</a>
-                : <button className="ck-go" disabled={busy} onClick={checkout}>{busy ? "Opening checkout…" : "Pay securely →"}</button>}
+                : <button className="ck-go" disabled={busy} onClick={checkout}>{busy ? "Opening checkout…" : account ? "Pay securely →" : "Create account & pay →"}</button>}
           </div>
           {ck === 3 && isSample(biz.slug) && <p className="small">This is an example business, so checkout is off here.</p>}
         </div>

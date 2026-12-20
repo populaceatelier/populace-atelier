@@ -1161,3 +1161,6 @@ body:has(.cs){background:var(--cs-bg,#000)}
 .rg b{font-size:17px}.rg span{font-size:14px;color:#6b6252;line-height:1.45}
 .pp-dark{scroll-margin-top:70px}
 @media (max-width:760px){.rg{grid-template-columns:1fr}}
+.ck-acct{display:flex;flex-direction:column;gap:4px;align-items:flex-start;padding:14px 18px;border-radius:16px;border:1px dashed #D4AE62;background:#fbf5e8;margin:0 0 12px}
+.ck-acct b{font-size:15px}.ck-acct span{font-size:14px;color:#6b6252;line-height:1.45}
+.ck-acct.ok{border-style:solid;border-color:#cfe3cf;background:#f1f8f0}
