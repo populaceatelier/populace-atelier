@@ -190,7 +190,7 @@ export default function Proposal({ biz }: { biz: Business }) {
           {ck === 1 && <div className="ck-pane">
             <h3 className="ck-h">{recOnly ? "Set up your receptionist" : "Add the AI receptionist?"}</h3>
             {!recOnly && <div className="ck-yesno">
-              <button className={rec ? "on" : ""} onClick={() => setRec(true)}><b>Yes, add it</b><span>Answers every call 24/7, books into your calendar and texts you. From $79/mo.</span></button>
+              <button className={rec ? "on" : ""} onClick={() => setRec(true)}><b>Yes, add it</b><span>Answers every call 24/7, books into your calendar and texts you. Starting from $79/mo.</span></button>
               <button className={!rec ? "on" : ""} onClick={() => setRec(false)}><b>Not right now</b><span>Just the website. You can add it any time.</span></button>
             </div>}
             {recOn && <p className="small">📅 Books straight into <b>Google Calendar or Outlook</b>. Use Square, Booksy or Vagaro? You get an instant alert for each booking to add yourself.</p>}
