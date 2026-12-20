@@ -10,8 +10,9 @@ export default function SiteChrome() {
   return (
     <>
       <header className="top"><div className="wrap top-row">
-        <a href="/" className="mark">{brand}</a>
+        <a href="/" className="mark" title="Back to home page">{brand}</a>
         <nav className="nav">
+          <a href="/" className={`nav-home ${path === "/" ? "on" : ""}`}>← Home</a>
           <a href="/features" className="hide-sm">What it does</a>
           <a href="/how-it-works" className="hide-sm">How it works</a>
           <a href="/#pricing" className="hide-sm">Pricing</a>

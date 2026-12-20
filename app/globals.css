@@ -1035,3 +1035,4 @@ body:has(.cs){background:var(--cs-bg,#000)}
 .rs-desc{width:100%;margin:6px 0 10px;font-size:13px}
 .bk2{scroll-margin-top:90px}
 .ld-why{margin:6px 0 0;font-size:11.5px;color:#8a7f70;font-family:ui-monospace,monospace;word-break:break-word}
+.nav .nav-home{font-weight:600}
