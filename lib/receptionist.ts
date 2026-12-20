@@ -211,7 +211,8 @@ export function buildTools(raw: RecConfig, booking?: { base: string; calendar: b
       ...(c.bookingType === "reservations" ? { party_size: { type: "number", description: "How many people." } } : { service: { type: "string", description: "The service they want." } }),
     };
     const fn = (name: string, description: string, properties: Record<string, unknown>, required: string[]) => ({
-      type: "custom", name, description, url: `${booking.base}&fn=${name}`, speak_during_execution: false, speak_after_execution: true, timeout_ms: 12000,
+      type: "custom", name, description, url: `${booking.base}&fn=${name}`, speak_during_execution: true, speak_after_execution: true, timeout_ms: 12000,
+      execution_message_description: name === "book_appointment" ? "Say a short natural line like 'Perfect, let me get that booked for you.'" : name === "cancel_appointment" ? "Say a short natural line like 'Okay, let me pull that up.'" : "Say a short natural line like 'Sure, let me check that for you.'",
       parameters: { type: "object", properties, required },
     });
     tools.push(fn("check_availability", "Find open times for a booking. Always call this before offering times.", common, ["day"]));

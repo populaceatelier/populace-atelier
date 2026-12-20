@@ -5,7 +5,7 @@ import type { Business } from "./types";
 // One shared "demo receptionist" in Retell. Each browser demo fills in the business's own details
 // (name, services, prices, hours) as variables, so the owner hears THEIR receptionist.
 // Nothing is booked in a demo. Its id is kept in job_runs (job = "retell_demo_agent").
-const VERSION = "v2";
+const VERSION = "v3";
 const PROMPT = `This is a live DEMO for the owner of {{business_name}}. They are pretending to be a customer calling their own business, to hear how their AI receptionist would sound.
 
 You are the receptionist for {{business_name}}, a {{trade}} at {{address}}. Answer like their best, friendliest front desk person.
@@ -22,11 +22,24 @@ Prices:
 How to talk:
 - Warm, relaxed and unhurried. Speak at a calm pace with natural pauses. Short sentences, like a real person on the phone.
 - Answer questions about services, prices and hours. For anything else you don't know, say you'll double-check with the team.
-- If they want to book, offer two realistic times tomorrow (like 2:30 or 4:00), ask for their first and last name, ask if the number they're calling from is the best one to put them under, then confirm the booking out loud (service, day and time) and say they'll get a text confirmation.
+- Whenever they ask about a day or time, or want to book, use check_availability first (it takes a couple of seconds, like a real front desk looking at the calendar), then answer from what it returns. If they have no time in mind, offer two times it gives you.
+- If they want to book, ask for their first and last name, ask if the number they're calling from is the best one to put them under, then confirm the booking out loud (service, day and time) and say they'll get a text confirmation.
 - If they ask for a person or sound upset, say you'd transfer them to the front desk right away (in this demo, just say that's what would happen).
 - Never take card numbers.
 - Keep the whole demo under 3 minutes. If asked, say this is a demo from Populace Atelier and nothing was actually booked.`;
 const GREETING = `Hi, thanks so much for calling {{business_name}}! Quick note, this is a demo from Populace Atelier, so go ahead and talk to me like a customer would. How can I help you today?`;
+
+// "Let me check that for you…" then a short real pause while it "looks at the calendar".
+function demoTools() {
+  const site = process.env.SITE_URL || "https://populaceatelier.com";
+  return [{
+    type: "custom", name: "check_availability", url: `${site}/api/demo-check`,
+    description: "Look at the calendar for a day and time the caller asked about. Always use this before saying a time is open.",
+    speak_during_execution: true, speak_after_execution: true, timeout_ms: 8000,
+    execution_message_description: "Say a short natural line like 'Sure, let me check that for you' or 'One sec, let me look at the calendar.'",
+    parameters: { type: "object", properties: { day: { type: "string", description: "The day they asked about, in their words." }, time: { type: "string", description: "The time they asked about, or empty." }, service: { type: "string", description: "The service, if they said." } }, required: ["day"] },
+  }, { type: "end_call", name: "end_call", description: "End the call after saying goodbye." }];
+}
 
 // A warm female voice: RETELL_DEMO_VOICE if set, otherwise the best match from Retell's voice list.
 async function demoVoice(): Promise<string> {
@@ -48,8 +61,9 @@ export async function demoAgentId(): Promise<string> {
   const [ver, llmId, agentId] = String(data?.detail || "").split("|");
   if (agentId && ver === VERSION) return agentId;
   const settings = { agent_name: "Populace demo receptionist", voice_id: await demoVoice(), voice_speed: 0.92, responsiveness: 0.8, interruption_sensitivity: 0.8, enable_backchannel: true, max_call_duration_ms: 3 * 60 * 1000, end_call_after_silence_ms: 20 * 1000 };
-  if (llmId && agentId) { await updateLlm(llmId, PROMPT, GREETING, []); await updateAgent(agentId, settings); }
-  const llm = llmId || (await createLlm(PROMPT, GREETING, [])).llm_id;
+  const tools = demoTools();
+  if (llmId && agentId) { await updateLlm(llmId, PROMPT, GREETING, tools); await updateAgent(agentId, settings); }
+  const llm = llmId || (await createLlm(PROMPT, GREETING, tools)).llm_id;
   const agent = agentId || (await createAgent({ response_engine: { type: "retell-llm", llm_id: llm }, ...settings })).agent_id;
   await db.from("job_runs").upsert({ job: "retell_demo_agent", detail: `${VERSION}|${llm}|${agent}`, ok: true, ran_at: new Date().toISOString() });
   return agent;

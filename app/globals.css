@@ -1100,3 +1100,56 @@ body:has(.cs){background:var(--cs-bg,#000)}
 .xs-notch{width:54px;height:14px;top:5px;opacity:.9}
 .xs .hm-h3{font-size:clamp(24px,2.6vw,34px);line-height:1.12}
 .hm-plan .price small.from{display:block;font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;margin-bottom:6px;color:#A99C86}
+/* ===== Showcase v2 ===== */
+.xs{--mx:70%;--my:30%;background:#0f0d0b;isolation:isolate;padding:52px;gap:48px;border:1px solid #2a241d}
+.xs-glow{position:absolute;inset:0;z-index:-1;background:radial-gradient(600px circle at var(--mx) var(--my),rgba(212,174,98,.16),transparent 60%),radial-gradient(80% 60% at 100% 0,#2a2114 0,transparent 60%),radial-gradient(60% 50% at 0 100%,#1d1710 0,transparent 70%);transition:background .2s}
+.xs .hm-h3 em{font-style:normal;background:linear-gradient(90deg,#F3D592,#C9973F,#F3D592);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:xs-sheen 6s linear infinite}
+@keyframes xs-sheen{to{background-position:-200% 0}}
+.xs-tab{flex-direction:row;align-items:center;gap:14px;padding:12px 14px;border-radius:18px;background:linear-gradient(180deg,#191510,#14110d)}
+.xs-tx{display:flex;flex-direction:column;flex:1;min-width:0}.xs-tx b{font-size:16px}.xs-tx span{font-size:13px;color:#A99C86;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.xs-ic{width:40px;height:40px;flex:none;border-radius:12px;display:grid;place-items:center;font-size:19px;background:#221c14;border:1px solid #3a332b;transition:transform .3s cubic-bezier(.3,1.6,.5,1),background .3s}
+.xs-go{opacity:0;transform:translateX(-6px);transition:.25s;color:#D4AE62;font-weight:800}
+.xs-tab:hover .xs-go,.xs-tab.on .xs-go{opacity:1;transform:none}
+.xs-tab:hover .xs-ic{transform:rotate(-8deg) scale(1.08)}
+.xs-tab.on{background:linear-gradient(135deg,#2a2116,#17130e);border-color:transparent;box-shadow:0 0 0 1px #D4AE62,0 12px 30px rgba(212,174,98,.12)}
+.xs-tab.on .xs-ic{background:linear-gradient(135deg,#F0D38E,#C9973F)}
+.xs-stage{padding:26px 70px 0 0;animation:none}
+.xs-ring{position:absolute;left:-14px;top:12px;right:56px;aspect-ratio:1280/860;border-radius:24px;z-index:-1;background:conic-gradient(from var(--xa,0deg),transparent 0 70%,#E8C77A 80%,transparent 90%);filter:blur(14px);opacity:.55;animation:xs-spin2 6s linear infinite}
+@property --xa{syntax:"<angle>";inherits:false;initial-value:0deg}
+@keyframes xs-spin2{to{--xa:360deg}}
+.xs-laptop{transition:transform .6s cubic-bezier(.2,.8,.2,1),filter .6s;transform:perspective(1600px) rotateY(-4deg) rotateX(2deg)}
+.xs-stage:hover .xs-laptop{transform:perspective(1600px) rotateY(0) rotateX(0)}
+.xs-laptop.swap,.xs-phone.swap{filter:blur(6px) saturate(.6);transform:perspective(1600px) rotateY(-4deg) scale(.985)}
+.xs-chrome em{font-style:normal;font-size:12px;font-weight:700;color:#E8C77A;padding:4px 10px;border-radius:999px;background:#2a2116;border:1px solid #4a3c22;margin-left:auto}
+.xs-phone{bottom:auto;top:150px;animation:xs-bob 5s ease-in-out infinite;transition:filter .6s}
+@keyframes xs-bob{50%{transform:translateY(-10px) rotate(1deg)}}
+.xs-pill{position:absolute;z-index:3;padding:9px 14px;border-radius:999px;font-size:13px;font-weight:700;color:#F2E9DA;background:rgba(24,20,15,.82);border:1px solid #4a3c22;backdrop-filter:blur(8px);box-shadow:0 10px 30px rgba(0,0,0,.35);white-space:nowrap;animation:xs-pop .7s cubic-bezier(.3,1.6,.5,1) both,xs-float2 6s ease-in-out infinite}
+.xs-pill.p1{top:-4px;left:22%;color:#141210;background:linear-gradient(135deg,#F0D38E,#C9973F);border-color:transparent;animation-delay:.2s,0s}
+.xs-pill.p2{left:-26px;top:46%;animation-delay:.5s,1.2s}
+.xs-pill.p3{right:-10px;top:62%;animation-delay:.8s,2.4s}
+@keyframes xs-pop{from{opacity:0;transform:scale(.6) translateY(10px)}}
+@keyframes xs-float2{50%{translate:0 -7px}}
+.xs-custom{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:22px}
+.xs-custom-l{font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#D4AE62}
+.xs-sw{display:flex;gap:8px;padding:6px;border-radius:999px;background:#18140f;border:1px solid #2f2a23}
+.xs-sw button{width:30px;height:30px;border-radius:50%;border:0;padding:3px;background:transparent;cursor:pointer;transition:transform .2s}
+.xs-sw button i{display:block;width:100%;height:100%;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(255,255,255,.15)}
+.xs-sw button i.orig{background:conic-gradient(#D4AE62 0 25%,#F2E9DA 0 50%,#141210 0 75%,#8f8676 0)}
+.xs-sw button:hover{transform:scale(1.15)}
+.xs-sw button.on{box-shadow:0 0 0 2px #F2E9DA}
+.xs-ctas{margin-top:16px;gap:12px}
+.xs-btn{position:relative;overflow:hidden;display:inline-flex;align-items:center;gap:12px;padding:15px 24px;border-radius:999px;font-weight:800;text-decoration:none;color:#141210;background:linear-gradient(135deg,#F3D592,#C9973F);box-shadow:0 10px 30px rgba(212,174,98,.28),inset 0 1px 0 rgba(255,255,255,.5);transition:transform .25s,box-shadow .25s}
+.xs-btn::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.55) 50%,transparent 70%);transform:translateX(-120%);animation:xs-shine 3.2s ease-in-out infinite}
+@keyframes xs-shine{60%,100%{transform:translateX(120%)}}
+.xs-btn b{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#141210;color:#F3D592;transition:transform .25s}
+.xs-btn:hover{transform:translateY(-2px);box-shadow:0 16px 40px rgba(212,174,98,.4)}
+.xs-btn:hover b{transform:translateX(4px)}
+.xs-btn.ghost{color:#F2E9DA;background:rgba(255,255,255,.04);border:1px solid #4a3c22;box-shadow:none}
+.xs-btn.ghost::after{display:none}
+.xs-btn.ghost:hover{border-color:#D4AE62;background:rgba(212,174,98,.08)}
+@media (max-width:900px){.xs{padding:24px}.xs-stage{padding:30px 40px 0 0}.xs-phone{top:110px}.xs-pill.p2,.xs-pill.p3{display:none}.xs-pill.p1{left:10px}.xs-laptop{transform:none}.xs-ring{display:none}}
+@media (prefers-reduced-motion:reduce){.xs-ring,.xs-pill,.xs-phone,.xs-btn::after,.xs .hm-h3 em{animation:none}}
+.xs-side,.xs-stage{min-width:0}
+.xs .hm-h3 em{font-family:inherit;font-weight:inherit}
+@media (max-width:900px){.xs-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}.xs-tab{padding:10px;gap:10px}.xs-ic{width:34px;height:34px;font-size:16px}.xs-go{display:none}.xs-tx b{font-size:14px}.xs .hm-h3{font-size:26px}}
+.xs-tx b{color:#F7F0E4}
