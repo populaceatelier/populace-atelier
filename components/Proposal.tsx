@@ -129,7 +129,7 @@ export default function Proposal({ biz }: { biz: Business }) {
           <CallDemo name={biz.name} {...callLines(biz)} />
           <div>
             <p className="hm-k gold">YOUR AI RECEPTIONIST</p>
-            <h2>Answers at 11:47 PM. <span>Books while you sleep.</span></h2>
+            <h2>Answers 24/7. <span>Books while you sleep.</span></h2>
             <p className="pp-lead">It answers every call as {biz.name}, books into your calendar, texts callers a confirmation and alerts you after each call. Need a real person? It transfers to your front desk. It never makes sales calls.</p>
             <LiveDemo slug={biz.slug} name={biz.name} />
             <p className="small" style={{ color: "#A99C86" }}>Prefer your phone? Call our general demo line: <a href={`tel:${DEMO_NUMBER.replace(/[^\d+]/g, "")}`}>{DEMO_NUMBER}</a></p>

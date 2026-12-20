@@ -97,7 +97,7 @@ export default function Home() {
           <CallDemo name="Crown & Blade Barbers" lines={["Thanks for calling Crown & Blade! How can I help?", "Can I get a fade tomorrow afternoon?", "Sure! Dre has 2:30 or 4:00. Which works?", "2:30. It's Marcus.", "You're booked, Marcus! Skin fade with Dre, tomorrow at 2:30."]} cal="Skin fade · Dre · Sat 2:30 PM" text="New booking: Marcus, skin fade, Sat 2:30 with Dre." />
           <div>
             <p className="hm-k gold">THE AI RECEPTIONIST</p>
-            <h2 className="hm-h2">Answers at 11:47 PM.<br /><span>Books while you sleep.</span></h2>
+            <h2 className="hm-h2">Answers 24/7.<br /><span>Books while you sleep.</span></h2>
             <p className="hm-lead">It answers every call in your business&apos;s name, knows your services, prices and hours, books straight into your calendar and texts you after each call. Need a real person? It transfers to your front desk.</p>
             <p className="hm-note">Example call, shown as an animation.</p>
             <div className="hm-ctas left"><a className="hm-btn grad glow" href={tel}>Call the demo: {DEMO}</a><VideoButton /></div>
