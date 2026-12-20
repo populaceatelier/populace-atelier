@@ -1153,3 +1153,11 @@ body:has(.cs){background:var(--cs-bg,#000)}
 .xs .hm-h3 em{font-family:inherit;font-weight:inherit}
 @media (max-width:900px){.xs-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}.xs-tab{padding:10px;gap:10px}.xs-ic{width:34px;height:34px;font-size:16px}.xs-go{display:none}.xs-tx b{font-size:14px}.xs .hm-h3{font-size:26px}}
 .xs-tx b{color:#F7F0E4}
+/* receptionist-only proposal: 3-step guide */
+.rg{list-style:none;padding:0;margin:22px 0 18px;display:grid;grid-template-columns:repeat(3,1fr);gap:12px;counter-reset:none}
+.rg a{display:flex;flex-direction:column;gap:6px;height:100%;padding:18px;border-radius:18px;border:1px solid #e4dccb;background:#fff;text-decoration:none;color:#141210;transition:transform .2s,border-color .2s,box-shadow .2s}
+.rg a:hover{transform:translateY(-3px);border-color:#D4AE62;box-shadow:0 12px 28px rgba(0,0,0,.08)}
+.rg i{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:800;background:#141210;color:#E8C77A}
+.rg b{font-size:17px}.rg span{font-size:14px;color:#6b6252;line-height:1.45}
+.pp-dark{scroll-margin-top:70px}
+@media (max-width:760px){.rg{grid-template-columns:1fr}}

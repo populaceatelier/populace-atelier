@@ -90,8 +90,14 @@ export default function Proposal({ biz }: { biz: Business }) {
         <div className="wrap">
           <p className="eyebrow">Made for {biz.name}</p>
           {recView ? <>
-            <h1>{biz.name}&apos;s AI receptionist is ready to set up.</h1>
-            <p className="lead">It answers every call as {biz.name}, books into your calendar and texts you after each call. Pick your plan below. No setup fee.</p>
+            <h1>We set up an AI receptionist for {biz.name}. Hear it for yourself.</h1>
+            <p className="lead">It answers every call as {biz.name}, 24/7. It books into your calendar, texts the caller a confirmation and texts you after each call. Works with the phone number and website you already have.</p>
+            <ol className="rg">
+              <li><a href="#hear"><i>1</i><b>Hear yours</b><span>Tap &ldquo;Talk&rdquo; and pretend you&apos;re a customer calling {biz.name}. Takes 30 seconds.</span></a></li>
+              <li><a href="#hear"><i>2</i><b>See what it does</b><span>Answers, books, texts you, and passes calls to you when needed.</span></a></li>
+              <li><a href="#plans"><i>3</i><b>Pick a plan</b><span>Starting from $79/mo. No setup fee, cancel any time.</span></a></li>
+            </ol>
+            <p><a className="btn" href="#hear">🎙 Hear {biz.name}&apos;s receptionist</a></p>
           </> : <>
           <h1>We built {biz.name} six websites. Pick the one that feels like you.</h1>
           <p className="lead">Each design uses your own photos, reviews, services and hours. Choose one, try the receptionist, and you can be live today.</p>
@@ -127,7 +133,7 @@ export default function Proposal({ biz }: { biz: Business }) {
         </div>
       </section>}
 
-      <section className="band pp-dark">
+      <section className="band pp-dark" id="hear">
         <div className="wrap pp-rec">
           <CallDemo name={biz.name} {...callLines(biz)} />
           <div>
