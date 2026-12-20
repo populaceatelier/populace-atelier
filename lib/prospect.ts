@@ -16,7 +16,11 @@ export type Settings = {
 export type Report = { searched: string[]; found: number; built: number; emails: number; drafts: number; skipped: number; note?: string };
 
 // Quality rules: only businesses worth pitching. Real photos and real reviews make the six designs look great.
-export const RULES = { minPhotos: 3, minReviews: 8, minRating: 3.8, noEmailShare: 0.3 };
+export const RULES = { minPhotos: 3, minReviews: 8, minReviewsNoSite: 5, minRating: 3.8, receptionistShare: 0.3, pages: 3 };
+// Website leads come first. Receptionist-only leads (they already have a real website) fill at most ~30% of a run.
+// A "website" that's really just a social or booking page counts as NO website: they need a real one.
+const NOT_A_SITE = /(^|\.)(facebook|fb|instagram|linktr|linktree|tiktok|twitter|x|yelp|booksy|vagaro|styleseat|schedulicity|fresha|glossgenius|square|squareup|setmore|acuityscheduling|mindbodyonline|nextdoor|google|business\.site|g\.page|toasttab|doordash|ubereats|grubhub|order\.online)\.|business\.site|g\.page|square\.site/i;
+export const realWebsite = (u?: string) => { if (!u) return false; try { return !NOT_A_SITE.test(new URL(u).hostname); } catch { return false; } };
 
 export const DEFAULT_TRADES = ["barbershop", "hair salon", "nail salon", "auto repair shop", "pet grooming", "massage spa", "tattoo shop", "dentist", "restaurant"];
 const APPOINTMENT = /barber|salon|nail|spa|massage|groom|tattoo|dent|auto|mechanic|tire|detail|clinic|chiro|physio|lash|brow|wax|fitness|yoga|pilates|vet|restaurant/i;
@@ -46,15 +50,21 @@ export async function saveSettings(s: Partial<Settings>) {
 
 type Hit = { photos?: unknown[]; id: string; displayName?: { text: string }; formattedAddress?: string; nationalPhoneNumber?: string; websiteUri?: string; rating?: number; userRatingCount?: number; primaryTypeDisplayName?: { text: string }; businessStatus?: string; googleMapsUri?: string };
 
-async function search(query: string): Promise<Hit[]> {
+// Up to 3 pages (60 businesses) per search: smaller shops without websites are usually further down the list.
+async function search(query: string, pages = RULES.pages): Promise<Hit[]> {
   const key = process.env.GOOGLE_PLACES_API_KEY; if (!key) return [];
-  const r = await fetch("https://places.googleapis.com/v1/places:searchText", {
-    method: "POST", headers: { "Content-Type": "application/json", "X-Goog-Api-Key": key, "X-Goog-FieldMask": SEARCH_FIELDS },
-    body: JSON.stringify({ textQuery: query, maxResultCount: 20, languageCode: "en" }), cache: "no-store",
-  }).catch(() => null);
-  if (!r?.ok) { console.error("prospect search failed", r?.status, await r?.text().catch(() => "")); return []; }
-  const j = await r.json().catch(() => ({}));
-  return (j.places || []).filter((p: Hit) => p.businessStatus !== "CLOSED_PERMANENTLY" && p.displayName?.text);
+  const out: Hit[] = []; let token = "";
+  for (let p = 0; p < pages; p++) {
+    const r = await fetch("https://places.googleapis.com/v1/places:searchText", {
+      method: "POST", headers: { "Content-Type": "application/json", "X-Goog-Api-Key": key, "X-Goog-FieldMask": SEARCH_FIELDS + ",nextPageToken" },
+      body: JSON.stringify({ textQuery: query, pageSize: 20, languageCode: "en", ...(token ? { pageToken: token } : {}) }), cache: "no-store",
+    }).catch(() => null);
+    if (!r?.ok) { console.error("prospect search failed", r?.status, await r?.text().catch(() => "")); break; }
+    const j = await r.json().catch(() => ({}));
+    out.push(...(j.places || []).filter((x: Hit) => x.businessStatus !== "CLOSED_PERMANENTLY" && x.displayName?.text));
+    token = j.nextPageToken || ""; if (!token) break;
+  }
+  return out;
 }
 
 // Looks for a contact email on the business's own website (home page, then /contact).
@@ -85,11 +95,11 @@ export async function draftFor(p: Prospect): Promise<{ channel: string; subject:
   const demo = process.env.NEXT_PUBLIC_DEMO_NUMBER || "(252) 516-6095";
   const footer = `\n\n${from}\nPopulace Atelier · ${address}\nNot interested? Just reply "no thanks" and I won't email again.`;
   const facts = p.kind === "website"
-    ? `They have NO website. We already built them six free website designs from their Google photos and reviews. Their private link: ${link}. Plans start at $49/mo; they only pay if they like one.`
+    ? `They have NO real website${p.website ? ` (only ${p.website})` : ""}. We already built them six free website designs from their Google photos and reviews, with online booking built in. Their private link: ${link}. Websites start at $49/mo; they only pay if they like one. Also mention, briefly, the add-on: an AI receptionist that answers every call 24/7 and books into their calendar (demo line ${demo}); website + receptionist together from $128/mo.`
     : `They already have a website (${p.website}). We're offering an AI receptionist that answers every call 24/7, books into their calendar, and texts them after each call. Demo number to call: ${demo}. Starts at $79/mo, no setup fee. Link: ${link}.`;
   if (!p.email) {
     return { channel: "call", subject: `Call script: ${p.name}`, body: p.kind === "website"
-      ? `Hi, is this the owner of ${p.name}? My name's ${from}, I'm local. I noticed you don't have a website, so I went ahead and built you six free designs from your Google photos and reviews. Can I text or email you the link? No cost to look. (Link: ${link})`
+      ? `Hi, is this the owner of ${p.name}? My name's ${from}, I'm local. I noticed you don't have a website${p.website ? " (just your social page)" : ""}, so I went ahead and built you six free designs from your Google photos and reviews, with online booking built in. Can I text or email you the link? No cost to look.\n\nIf they're interested, also mention: we can add an AI receptionist that answers every call 24/7 and books into their calendar. They can hear it at ${demo}. Website + receptionist together from $128/mo.\n\n(Their designs: ${link})`
       : `Hi, is this the owner of ${p.name}? My name's ${from}. Quick question: what happens when someone calls while you're busy or closed? We set up an AI receptionist that answers every call and books straight into your calendar. You can hear it yourself at ${demo}. Can I send you the details?` };
   }
   const key = process.env.ANTHROPIC_API_KEY;
@@ -107,7 +117,7 @@ Reply ONLY as JSON: {"subject": "...", "body": "..."}`;
     try { const o = JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1)); if (o.subject && o.body) return { channel: "email", subject: String(o.subject).slice(0, 140), body: String(o.body) + footer }; } catch { /* fall back */ }
   }
   return p.kind === "website"
-    ? { channel: "email", subject: `I built ${p.name} a website (free to look)`, body: `Hi,\n\nI noticed ${p.name} doesn't have a website yet, so I built you six free designs using your Google photos and reviews${p.rating ? ` (that ${p.rating}★ rating deserves to be seen)` : ""}. Each one has online booking built in.\n\nHere they are: ${link}\n\nNo cost to look. If you like one, it can be live today.${footer}` }
+    ? { channel: "email", subject: `I built ${p.name} a website (free to look)`, body: `Hi,\n\nI noticed ${p.name} doesn't have a website yet, so I built you six free designs using your Google photos and reviews${p.rating ? ` (that ${p.rating}★ rating deserves to be seen)` : ""}. Each one has online booking built in.\n\nHere they are: ${link}\n\nWant every call answered too? We can add an AI receptionist that picks up 24/7 and books into your calendar. Hear it at ${demo}.\n\nNo cost to look. If you like one, it can be live today.${footer}` }
     : { channel: "email", subject: `Calls to ${p.name} after hours`, body: `Hi,\n\nWhen ${p.name} is busy or closed, what happens to the calls? We set up an AI receptionist that answers every call 24/7, books straight into your calendar and texts you after each one.\n\nYou can hear it yourself: call ${demo}. Details: ${link}\n\nIt starts at $79/mo with no setup fee.${footer}` };
 }
 
@@ -128,8 +138,8 @@ export async function runProspecting(force = false): Promise<Report> {
   const left = s.per_day - (today || 0);
   if (left <= 0) return { ...report, note: `Daily limit reached (${s.per_day} new businesses today). Resumes tomorrow.` };
   let cursor = s.cursor % combos.length, budget = Math.min(s.per_run, left);
-  // Rule: mostly businesses we can email. Ones without an email still count, but only up to ~30% of a run.
-  let noEmailLeft = Math.max(1, Math.round(budget * RULES.noEmailShare));
+  // Website leads first; receptionist-only leads fill at most ~30% of the run.
+  let recLeft = Math.max(1, Math.round(budget * RULES.receptionistShare));
   const start = Date.now();
 
   for (let i = 0; i < combos.length && budget > 0 && Date.now() - start < 40_000; i++) {
@@ -142,22 +152,22 @@ export async function runProspecting(force = false): Promise<Report> {
       if (budget <= 0 || Date.now() - start > 45_000) break;
       if (known.has(h.id)) continue;
       // Rule: needs photos and Google reviews (skip thin listings).
-      if ((h.photos?.length || 0) < RULES.minPhotos || (h.userRatingCount || 0) < RULES.minReviews || (h.rating || 0) < RULES.minRating) { report.skipped++; continue; }
-      const hasSite = !!h.websiteUri;
+      const hasSite = realWebsite(h.websiteUri);
+      if ((h.photos?.length || 0) < RULES.minPhotos || (h.userRatingCount || 0) < (hasSite ? RULES.minReviews : RULES.minReviewsNoSite) || (h.rating || 0) < RULES.minRating) { report.skipped++; continue; }
       const kind = !hasSite ? "website" : APPOINTMENT.test(`${h.primaryTypeDisplayName?.text || ""} ${q}`) ? "receptionist" : "";
       if (!kind || (kind === "website" && !s.find_websites) || (kind === "receptionist" && !s.find_receptionist)) { report.skipped++; continue; }
-      // No website means no email to find: these use the no-email allowance.
-      if (kind === "website" && noEmailLeft <= 0) { report.skipped++; continue; }
+      if (kind === "receptionist" && recLeft <= 0) { report.skipped++; continue; }
       const cityPart = (h.formattedAddress || "").split(",").slice(-3, -1).join(",").trim() || q.split(" in ").pop() || "";
       const row: Record<string, unknown> = { place_id: h.id, name: h.displayName!.text, trade: h.primaryTypeDisplayName?.text || q.split(" in ")[0], city: cityPart,
         address: h.formattedAddress || "", phone: h.nationalPhoneNumber || "", website: h.websiteUri || null, rating: h.rating ?? null, review_count: h.userRatingCount ?? null,
         maps_url: h.googleMapsUri || "", kind, status: "new" };
       let email: string | null = null;
       if (kind === "receptionist") {
+        // Receptionist leads need an email (they're the secondary pitch).
         email = await findEmail(h.websiteUri!).catch(() => null);
-        if (!email && noEmailLeft <= 0) { report.skipped++; continue; }
+        if (!email) { report.skipped++; continue; }
+        recLeft--;
       }
-      if (!email) noEmailLeft--;
       budget--; report.found++;
       if (kind === "website") {
         const full = await placeDetails(h.id);
