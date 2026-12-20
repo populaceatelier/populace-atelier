@@ -94,7 +94,7 @@ export async function draftFor(p: Prospect): Promise<{ channel: string; subject:
   const address = process.env.BUSINESS_ADDRESS || "[add your mailing address: set BUSINESS_ADDRESS in Vercel]";
   const link = p.slug ? `${siteUrl()}/p/${p.slug}` : `${siteUrl()}/start?plan=receptionist`;
   const demo = process.env.NEXT_PUBLIC_DEMO_NUMBER || "(252) 516-6095";
-  const footer = `\n\n${team}\nPopulace Atelier · populaceatelier.com · ${address}\nNot interested? Just reply "no thanks" and I won't email again.`;
+  const footer = `\n\n${team}\nPopulace Atelier · populaceatelier.com · ${address}\nNot interested? Just reply "no thanks" and we won't email again.`;
   const facts = p.kind === "website"
     ? `They have NO real website${p.website ? ` (only ${p.website})` : ""}. We already built them six free website designs from their Google photos and reviews, with online booking built in. Their private link: ${link}. Websites start at $49/mo; they only pay if they like one. Also mention, briefly, the add-on: an AI receptionist that answers every call 24/7 and books into their calendar (demo line ${demo}); website + receptionist together from $128/mo.`
     : `They already have a website (${p.website}). We're offering an AI receptionist that answers every call 24/7, books into their calendar, and texts them after each call. Demo number to call: ${demo}. Starts at $79/mo, no setup fee. Link: ${link}.`;
