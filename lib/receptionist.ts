@@ -13,8 +13,8 @@ export type RecConfig = {
   voiceLabel: string;
   hours: string;
   closed: string;
-  staff: { name: string; days: string; sched?: { days: number[]; start: string; end: string } }[];
-  services: { name: string; price: string; minutes: string }[];
+  staff: { name: string; days: string; sched?: { days: number[]; start: string; end: string }; photo?: string; title?: string }[];
+  services: { name: string; price: string; minutes: string; desc?: string }[];
   walkIns: string;
   ownerCell: string;
   calendar: string;          // google, square, booksy, vagaro, other, none
@@ -76,13 +76,13 @@ export function zoneFor(address: string) {
 }
 
 // What we already know about the shop from its proposal (and any fixes the owner made).
-export function fromBusiness(b: { name: string; trade: string; address: string; hours: string; phone: string; services: { name: string; price: string }[] }) {
+export function fromBusiness(b: { name: string; trade: string; address: string; hours: string; phone: string; services: { name: string; price: string; desc?: string }[] }) {
   const t = (b.trade || "").toLowerCase();
   const isFood = /\b(restaurant|cafe|café|pizza|pizzeria|bar|pub|grill|diner|bakery|food|kitchen|taco|taqueria|sushi|bistro|eatery)s?\b/.test(t);
   return {
     shopName: b.name, trade: b.trade, address: b.address, hours: b.hours,
     timezone: zoneFor(b.address) || "America/New_York",
-    services: b.services.map((s) => ({ name: s.name, price: s.price, minutes: String(guessMinutes(s.name, b.trade)) })),
+    services: b.services.map((s) => ({ name: s.name, price: s.price, minutes: String(guessMinutes(s.name, b.trade)), ...(s.desc ? { desc: s.desc } : {}) })),
     seatMinutes: isFood ? String(seatMinutes(b.trade)) : "",
     areaCode: (b.phone.replace(/\D/g, "").replace(/^1/, "").slice(0, 3)) || "",
     bookByPerson: isFood ? "no" : "yes",
@@ -103,7 +103,8 @@ export function sanitize(input: Partial<RecConfig>, base: RecConfig): RecConfig 
   const dayList = (v: unknown) => (Array.isArray(v) ? Array.from(new Set(v.map(Number).filter((n) => Number.isInteger(n) && n >= 0 && n <= 6))) : null);
   if (Array.isArray(input.staff)) c.staff = input.staff.slice(0, 40).map((s) => {
     const sd = dayList(s?.sched?.days);
-    return { name: clean(s?.name, 60), days: clean(s?.days, 80), ...(sd ? { sched: { days: sd, start: hhmm(s?.sched?.start, c.openTime || "09:00"), end: hhmm(s?.sched?.end, c.closeTime || "19:00") } } : {}) };
+    const photo = clean(s?.photo, 500); const title = clean(s?.title, 60);
+    return { name: clean(s?.name, 60), days: clean(s?.days, 80), ...(/^https:\/\/[^\s"'<>]+$/.test(photo) ? { photo } : {}), ...(title ? { title } : {}), ...(sd ? { sched: { days: sd, start: hhmm(s?.sched?.start, c.openTime || "09:00"), end: hhmm(s?.sched?.end, c.closeTime || "19:00") } } : {}) };
   }).filter((s) => s.name);
   const od = dayList(input.openDays); if (od) c.openDays = od;
   if ("openTime" in input) c.openTime = hhmm(input.openTime, c.openTime || "09:00");
@@ -112,7 +113,8 @@ export function sanitize(input: Partial<RecConfig>, base: RecConfig): RecConfig 
   // Blank lengths get a smart default, so the booking engine always knows how long things take.
   if (Array.isArray(input.services)) c.services = input.services.slice(0, 150).map((s) => {
     const name = clean(s?.name, 60), m = parseInt(clean(s?.minutes, 10), 10);
-    return { name, price: clean(s?.price, 20), minutes: String(Number.isFinite(m) && m > 0 ? Math.min(m, 480) : guessMinutes(name, c.trade)) };
+    const desc = clean(s?.desc, 160);
+    return { name, price: clean(s?.price, 20), ...(desc ? { desc } : {}), minutes: String(Number.isFinite(m) && m > 0 ? Math.min(m, 480) : guessMinutes(name, c.trade)) };
   }).filter((s) => s.name);
   if ("seatMinutes" in input) { const m = parseInt(String(input.seatMinutes), 10); c.seatMinutes = Number.isFinite(m) && m >= 30 ? String(Math.min(m, 240)) : ""; }
   return c;

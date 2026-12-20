@@ -213,8 +213,10 @@ export default function ReceptionistSetup({ session, mode, onDone }: { session: 
                   <div className="rs-staff" key={i}>
                     <div className="rs-row">
                       <input value={s.name} placeholder="Name" onChange={(e) => upd({ name: e.target.value })} />
+                      <input value={s.title || ""} placeholder="Title (optional), e.g. Master barber" onChange={(e) => upd({ title: e.target.value })} />
                       <button className="ob-x" aria-label="Remove" onClick={() => { const prev = c.staff; set("staff", c.staff.filter((_, j) => j !== i)); setUndo({ label: `Removed ${s.name || "staff member"}`, restore: () => setC((cc) => cc && { ...cc, staff: prev }) }); }}>✕</button>
                     </div>
+                    <input value={s.photo || ""} placeholder="Photo link for the website (optional), https://…" onChange={(e) => upd({ photo: e.target.value.trim() })} />
                     <Days value={sched.days} onChange={(v) => upd({ sched: { ...sched, days: v } })} />
                     {meta?.status !== "new" && s.name && <StaffInvite session={session} name={s.name} shop={c.shopName} />}
                     <div className="rs-row">
@@ -243,11 +245,14 @@ export default function ReceptionistSetup({ session, mode, onDone }: { session: 
           <h4>{c.bookingType === "reservations" || c.bookingType === "orders" ? "Menu highlights (optional)" : "Services"}</h4>
           {c.services.length > 8 && <p className="small">{c.services.length} items loaded from your shop&apos;s info.</p>}
           {c.services.map((s, i) => (
-            <div className="rs-row" key={i}>
+            <div key={i}>
+            <div className="rs-row">
               <input value={s.name} placeholder="Service" onChange={(e) => set("services", c.services.map((x, j) => j === i ? { ...x, name: e.target.value } : x))} />
               <input className="rs-sm" value={s.price} placeholder="$ price" onChange={(e) => set("services", c.services.map((x, j) => j === i ? { ...x, price: e.target.value } : x))} />
               <input className="rs-sm" value={s.minutes} placeholder="auto" inputMode="numeric" title="Minutes. Leave blank and we pick a typical time." onChange={(e) => set("services", c.services.map((x, j) => j === i ? { ...x, minutes: e.target.value } : x))} />
               <button className="ob-x" aria-label="Remove" onClick={() => { const prev = c.services; set("services", c.services.filter((_, j) => j !== i)); setUndo({ label: `Removed ${s.name || "service"}`, restore: () => setC((cc) => cc && { ...cc, services: prev }) }); }}>✕</button>
+            </div>
+            {s.name && <input className="rs-desc" value={s.desc || ""} maxLength={160} placeholder="Short description for online booking (optional)" onChange={(e) => set("services", c.services.map((x, j) => j === i ? { ...x, desc: e.target.value } : x))} />}
             </div>
           ))}
           <div className="ob-row">

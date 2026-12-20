@@ -243,8 +243,7 @@ export default function CustomerSite({ biz, t, page = "home", base = `/s/${biz.s
     </section>
   ) : (
     <section className={`cs-sec cs-booksec ${bp.booking === "center" ? "center" : ""}`}>
-      <div className="cs-bookwrap" data-r>
-        {bp.booking === "side" && hero && <div className="cs-bookimg" style={{ backgroundImage: `url(${gallery[1] || hero})` }} aria-hidden="true" />}
+      <div className="cs-bookwrap full" data-r>
         <div className="cs-bookcard"><BookingWidget slug={biz.slug} t={t} phone={biz.phone} /></div>
       </div>
     </section>

@@ -1,4 +1,4 @@
-export type Service = { name: string; price: string };
+export type Service = { name: string; price: string; desc?: string };
 
 export type Business = {
   slug: string;

@@ -17,7 +17,7 @@ async function load(slug: string): Promise<{ ctx: Ctx; demo: boolean } | null> {
   if (isSample(slug)) {
     const s = SAMPLES[slug]; const biz = await getBusiness(slug); if (!biz) return null;
     const c = { ...emptyConfig(), ...fromBusiness(biz), timezone: "America/Chicago",
-      staff: s.demoStaff.map((p) => ({ name: p.name, days: "", sched: { days: p.days, start: p.start, end: p.end } })),
+      staff: s.demoStaff.map((p) => ({ name: p.name, days: "", sched: { days: p.days, start: p.start, end: p.end }, photo: p.photo, title: p.title })),
       services: biz.services.map((x) => ({ ...x, minutes: String(s.minutes[x.name] || 30) })) };
     if (s.demoStaff.length) { c.openDays = Array.from(new Set(s.demoStaff.flatMap((p) => p.days))).sort(); c.openTime = s.demoStaff.map((p) => p.start).sort()[0]; c.closeTime = s.demoStaff.map((p) => p.end).sort().reverse()[0]; }
     else { c.openDays = [0, 2, 3, 4, 5, 6]; c.openTime = "17:00"; c.closeTime = "22:00"; c.capacity = "8"; }
@@ -48,7 +48,7 @@ export async function GET(req: Request) {
     const today = localParts(new Date(), c.timezone).date;
     const days = Array.from({ length: 21 }, (_, i) => addDays(today, i)).filter((d) => c.openDays.includes(new Date(d + "T12:00:00Z").getUTCDay())).slice(0, 14);
     return NextResponse.json({ enabled: true, demo: x.demo, type: c.bookingType, byPerson: c.bookingType === "appointments" && c.bookByPerson !== "no" && c.staff.length > 0,
-      staff: c.staff.map((s) => s.name), staffDays: Object.fromEntries(c.staff.map((s) => [s.name, s.sched?.days ?? c.openDays])), services: c.services.filter((s) => s.name).map((s) => ({ name: s.name, price: s.price, minutes: parseInt(s.minutes, 10) || null })), days: days.map((d) => ({ date: d, weekday: new Date(d + "T12:00:00Z").getUTCDay(), label: say(d, "12:00").split(" at ")[0] })) });
+      staff: c.staff.map((s) => s.name), people: c.staff.filter((s) => s.name).map((s) => ({ name: s.name, title: (s.title || "").slice(0, 60), photo: /^https:\/\/[^\s"'<>]+$/.test(s.photo || "") ? s.photo : "" })), staffDays: Object.fromEntries(c.staff.map((s) => [s.name, s.sched?.days ?? c.openDays])), services: c.services.filter((s) => s.name).map((s) => ({ name: s.name, price: s.price, minutes: parseInt(s.minutes, 10) || serviceMinutes(c, s.name) || null, desc: (s.desc || "").slice(0, 160) })), days: days.map((d) => ({ date: d, weekday: new Date(d + "T12:00:00Z").getUTCDay(), label: say(d, "12:00").split(" at ")[0] })) });
   }
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return NextResponse.json({ error: "Bad date" }, { status: 400 });
   const staff = matchStaff(c, u.searchParams.get("staff") || "");
@@ -74,7 +74,7 @@ export async function POST(req: Request) {
   const staff = matchStaff(x.ctx.c, String(b.staff || ""));
   if (staff === "__unknown__") return NextResponse.json({ error: "Pick a staff member." }, { status: 400 });
   try {
-    const r = await book(x.ctx, { date: b.date, time: b.time, staff, service: String(b.service || "").slice(0, 60), party: parseInt(String(b.party || ""), 10) || undefined, name, phone, source: "web" });
+    const r = await book(x.ctx, { date: b.date, time: b.time, staff, service: String(b.service || "").slice(0, 120), party: parseInt(String(b.party || ""), 10) || undefined, name, phone, source: "web" });
     if (!r.ok) return NextResponse.json({ error: "That time was just taken. Please pick another." }, { status: 409 });
     return NextResponse.json({ ok: true, when: r.when, staff: r.staff });
   } catch (e) {

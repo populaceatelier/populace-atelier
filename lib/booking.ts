@@ -14,8 +14,14 @@ const STEP = 30;
 const digits = (p: string) => (p || "").replace(/\D/g, "").slice(-10);
 const byPerson = (c: RecConfig) => c.bookingType === "appointments" && c.bookByPerson !== "no" && c.staff.length > 0;
 
-export function serviceMinutes(c: RecConfig, service?: string) {
+export function serviceMinutes(c: RecConfig, service?: string): number {
   if (c.bookingType === "reservations") return parseInt(c.seatMinutes, 10) || seatMinutes(c.trade);
+  // "Tailored fade + Beard grooming" (a service plus add-ons) = the times added up, unless that's one service's own name.
+  const parts = (service || "").split(" + ").map((x) => x.trim()).filter(Boolean);
+  if (parts.length > 1 && !c.services.some((x) => x.name.toLowerCase() === (service || "").toLowerCase().trim())) return Math.min(parts.reduce((n, p) => n + oneServiceMinutes(c, p), 0), 480);
+  return oneServiceMinutes(c, service);
+}
+function oneServiceMinutes(c: RecConfig, service?: string) {
   const s = (service || "").toLowerCase();
   const hit = c.services.find((x) => s && (x.name.toLowerCase().includes(s) || s.includes(x.name.toLowerCase())));
   const m = parseInt(hit?.minutes || "", 10);
