@@ -1201,3 +1201,25 @@ body:has(.cs){background:var(--cs-bg,#000)}
 .cs-svc .go{align-self:flex-start;justify-self:start;width:fit-content;align-items:center;gap:8px;background:transparent!important;color:inherit!important;border:1.5px solid color-mix(in srgb,currentColor 45%,transparent);padding:9px 16px!important;font-size:13.5px!important;font-weight:700;letter-spacing:.01em;transition:background .25s,color .25s,border-color .25s,gap .25s}
 .cs-svc:hover .go,.cs-svc:focus-visible .go{background:var(--ac0,var(--ac))!important;border-color:var(--ac0,var(--ac));color:var(--aci0,var(--aci))!important;gap:12px}
 .cs-li .go{background:transparent;color:inherit;border:1.5px solid color-mix(in srgb,currentColor 45%,transparent)}
+/* ===== Service cards v3: glass cards with a live gold border (no flat grey boxes) ===== */
+@property --sa{syntax:"<angle>";inherits:false;initial-value:0deg}
+.cs .cs-svc,.cs .deep .cs-svc{background:linear-gradient(160deg,color-mix(in srgb,var(--ink) 7%,transparent),color-mix(in srgb,var(--ink) 1%,transparent) 60%)!important;border:0!important;box-shadow:none!important;backdrop-filter:blur(6px);overflow:visible!important;isolation:isolate}
+.cs .cs-svc::before{display:block!important;content:"";position:absolute;inset:0;border-radius:inherit;padding:1.5px;transform:none!important;z-index:0;
+  background:conic-gradient(from var(--sa),color-mix(in srgb,var(--ac0) 90%,transparent) 0deg,transparent 70deg,color-mix(in srgb,var(--ink) 14%,transparent) 140deg,transparent 210deg,color-mix(in srgb,var(--ac0) 55%,transparent) 280deg,transparent 330deg)!important;
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:cs-sa 7s linear infinite}
+.cs .cs-svc:nth-child(2)::before{animation-delay:-1.8s}.cs .cs-svc:nth-child(3)::before{animation-delay:-3.5s}.cs .cs-svc:nth-child(4)::before{animation-delay:-5.2s}.cs .cs-svc:nth-child(5)::before{animation-delay:-2.6s}.cs .cs-svc:nth-child(6)::before{animation-delay:-4.4s}
+@keyframes cs-sa{to{--sa:360deg}}
+.cs .cs-svc .n{position:absolute;top:14px;right:20px;font-family:var(--font);font-size:54px!important;font-weight:800;line-height:1;opacity:.9!important;letter-spacing:0!important;color:transparent;-webkit-text-stroke:1.2px color-mix(in srgb,var(--ac0) 70%,transparent);transition:transform .4s,color .4s}
+.cs .cs-svc .nm{position:relative;padding-bottom:10px;margin-top:22px;padding-right:56px}
+.cs .cs-svc .nm::after{content:"";position:absolute;left:0;bottom:0;height:2px;width:28px;border-radius:2px;background:var(--ac0);transition:width .45s cubic-bezier(.2,.8,.2,1)}
+.cs .cs-svc .pr{color:var(--ac0)!important}
+@media (hover:hover){
+  .cs .cs-svc:hover{transform:translateY(-8px)!important;box-shadow:0 26px 60px color-mix(in srgb,var(--ac0) 22%,transparent)!important}
+  .cs .cs-svc:hover::before{animation-duration:2.2s;background:conic-gradient(from var(--sa),var(--ac0),color-mix(in srgb,var(--ac0) 20%,transparent) 120deg,var(--ac0) 200deg,color-mix(in srgb,var(--ac0) 20%,transparent) 300deg,var(--ac0))!important}
+  .cs .cs-svc:hover .nm::after{width:100%}
+  .cs .cs-svc:hover .n{transform:translateY(-4px) rotate(-6deg);color:color-mix(in srgb,var(--ac0) 25%,transparent)}
+}
+/* Main "Book online" button: always a solid, glowing accent pill */
+.cs .cs-ctas .cs-btn:not(.ghost){background:var(--ac0)!important;color:var(--aci0)!important;border:0;box-shadow:0 10px 30px color-mix(in srgb,var(--ac0) 40%,transparent);position:relative;overflow:hidden}
+.cs .cs-ctas .cs-btn:not(.ghost)::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 35%,rgba(255,255,255,.45) 50%,transparent 65%) no-repeat;background-size:250% 100%;animation:xs-shine2 3.6s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.cs .cs-svc::before,.cs .cs-ctas .cs-btn::after{animation:none}}
