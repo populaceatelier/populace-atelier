@@ -7,6 +7,7 @@ import { usePathname } from "next/navigation";
 export default function SiteFeel() {
   const path = usePathname();
   const [top, setTop] = useState(false);
+  const [ask, setAsk] = useState(false);
   useEffect(() => {
     if (window.self !== window.top) return; // inside a preview iframe
     const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -43,5 +44,18 @@ export default function SiteFeel() {
     }
     return () => { if (cur) { (cur as unknown as { _stop: () => void })._stop(); cur.remove(); document.documentElement.classList.remove("has-cur"); } if (curMove) document.removeEventListener("pointermove", curMove); cancelAnimationFrame(raf); lenis?.destroy(); bar.remove(); removeEventListener("scroll", onScroll); document.removeEventListener("pointermove", move); document.removeEventListener("pointerout", leave); };
   }, [path]);
-  return <button className={`sf-top ${top ? "on" : ""}`} aria-label="Back to top" onClick={() => scrollTo({ top: 0, behavior: "smooth" })}>↑</button>;
+  const ours = !path.startsWith("/s/") && !path.startsWith("/admin") && !path.startsWith("/p/");
+  const demo = process.env.NEXT_PUBLIC_DEMO_NUMBER || "(252) 516-6095";
+  return <>
+    <button className={`sf-top ${top ? "on" : ""}`} aria-label="Back to top" onClick={() => scrollTo({ top: 0, behavior: "smooth" })}>↑</button>
+    {ours && <div className={`sf-ask ${ask ? "open" : ""}`}>
+      {ask && <div className="sf-ask-card" role="dialog" aria-label="Questions">
+        <b>Questions? We answer 24/7.</b>
+        <a href={`tel:${demo.replace(/[^\d+]/g, "")}`}><i>📞</i><span>Call us<small>Our AI receptionist picks up, any hour</small></span></a>
+        <a href="mailto:success@populaceatelier.com"><i>✉️</i><span>Email us<small>success@populaceatelier.com</small></span></a>
+        <a href="/#faq" onClick={() => setAsk(false)}><i>💡</i><span>Read the FAQ<small>Quick answers</small></span></a>
+      </div>}
+      <button className="sf-ask-btn" aria-expanded={ask} onClick={() => setAsk(!ask)}>{ask ? "✕" : "💬 Questions?"}</button>
+    </div>}
+  </>;
 }

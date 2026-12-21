@@ -13,6 +13,7 @@ export default function SiteChrome() {
         <a href="/" className="mark" title="Back to home page">{brand}</a>
         <nav className="nav">
           <a href="/" className={`nav-home ${path === "/" ? "on" : ""}`}>← Home</a>
+          <a href="/styles" className="hide-sm">Designs</a>
           <a href="/features" className="hide-sm">What it does</a>
           <a href="/how-it-works" className="hide-sm">How it works</a>
           <a href="/#pricing" className="hide-sm">Pricing</a>
@@ -21,7 +22,7 @@ export default function SiteChrome() {
       </div></header>
       <HoverNav brand={brand}
         theme={{ bg: "#100E0C", ink: "#F2E9DA", muted: "#A99C86", accent: "#D4AE62", line: "#2a2520" }}
-        items={[{ href: "/", label: "Home" }, { href: "/features", label: "What it does" }, { href: "/how-it-works", label: "How setup works" }, { href: "/#examples", label: "Examples" }, { href: "/#pricing", label: "Pricing" }, { href: "/#puzzle", label: "10% off puzzle", hot: true }, { href: "/account", label: "My account" }]}
+        items={[{ href: "/", label: "Home" }, { href: "/features", label: "What it does" }, { href: "/how-it-works", label: "How setup works" }, { href: "/styles", label: "Browse all designs" }, { href: "/#examples", label: "Examples" }, { href: "/#pricing", label: "Pricing" }, { href: "/#puzzle", label: "10% off puzzle", hot: true }, { href: "/account", label: "My account" }]}
         cards={[
           { href: "/#examples", label: "Websites", sub: "Six designs from your own photos and reviews." },
           { href: "/#demo", label: "AI receptionist", sub: "Answers every call and books into your calendar." },
