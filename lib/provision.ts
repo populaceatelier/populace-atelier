@@ -4,13 +4,13 @@ import { createLlm, updateLlm, createAgent, updateAgent, buyNumber, setNumberAge
 import { e164 } from "@/lib/receptionist";
 import { sign } from "@/lib/secret";
 
-type Row = { session_id: string; slug: string; config: RecConfig; retell_llm_id: string | null; retell_agent_id: string | null; phone_number: string | null; google_refresh: string | null };
+type Row = { session_id: string; slug: string; config: RecConfig; stripe_account?: string | null; stripe_ready?: boolean | null; retell_llm_id: string | null; retell_agent_id: string | null; phone_number: string | null; google_refresh: string | null };
 
 // Our tool URL for this shop. Calendar booking tools are on only when Google is connected and callers book times.
 function bookingFor(row: Row) {
   const t = row.config?.bookingType;
   const site = process.env.SITE_URL || "https://populaceatelier.com";
-  return { base: `${site}/api/tools?sid=${encodeURIComponent(row.session_id)}&sig=${sign(row.session_id)}`, calendar: !!row.google_refresh && (t === "appointments" || t === "reservations") };
+  return { base: `${site}/api/tools?sid=${encodeURIComponent(row.session_id)}&sig=${sign(row.session_id)}`, calendar: !!row.google_refresh && (t === "appointments" || t === "reservations"), pay: !!(row.stripe_account && row.stripe_ready) };
 }
 // Some Retell accounts don't take warm-transfer options; fall back to plain transfers.
 const plain = (tools: Record<string, unknown>[]) => tools.map((x) => { if (x.type !== "transfer_call") return x; const { transfer_option, ...rest } = x as Record<string, unknown>; void transfer_option; return rest; });
@@ -26,7 +26,7 @@ export async function provision(sessionId: string, opts: { buyNumber: boolean })
   if (error || !row || !row.config) throw new Error("Receptionist setup not found (they haven't saved step 6 yet)");
   const c = withDefaults(row.config);
   const booking = bookingFor(row);
-  const prompt = buildPrompt(c, booking.calendar);
+  const prompt = buildPrompt(c, booking.calendar, booking.pay);
   const tools = buildTools(c, booking);
   const site = process.env.SITE_URL || "https://populaceatelier.com";
   const webhook = process.env.RETELL_WEBHOOK_TOKEN ? `${site}/api/retell-webhook?token=${encodeURIComponent(process.env.RETELL_WEBHOOK_TOKEN)}` : undefined;
@@ -63,7 +63,7 @@ export async function refreshPrompt(sessionId: string) {
   if (!row?.retell_llm_id || !row.config) return;
   row.config = withDefaults(row.config);
   const booking = bookingFor(row);
-  await withFallback((tl) => updateLlm(row.retell_llm_id!, buildPrompt(row.config, booking.calendar), row.config.greeting, tl), buildTools(row.config, booking));
+  await withFallback((tl) => updateLlm(row.retell_llm_id!, buildPrompt(row.config, booking.calendar, booking.pay), row.config.greeting, tl), buildTools(row.config, booking));
 }
 
 // Paused (e.g. they stopped paying): the AI stops helping, but callers are never left with dead air.

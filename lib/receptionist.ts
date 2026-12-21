@@ -39,6 +39,10 @@ export type RecConfig = {
   bookByPerson: string;      // yes or no
   bookingType: string;       // appointments, reservations, orders, questions
   seatMinutes: string;       // restaurants: how long a table is kept
+  takeOrders: string;        // yes: takes takeout orders by phone (always on when bookingType is "orders")
+  catering: string;          // yes: takes catering orders too
+  cateringNotice: string;    // e.g. "48 hours' notice, 20 people minimum"
+  cardOnFile: string;        // ifAsked (default) or always: ask every booking to save a card (needs Stripe connected)
 };
 
 export const emptyConfig = (shopName = "", address = "", trade = ""): RecConfig => ({
@@ -50,6 +54,7 @@ export const emptyConfig = (shopName = "", address = "", trade = ""): RecConfig 
   bookByPerson: "yes", bookingType: "appointments",
   openDays: [2, 3, 4, 5, 6], openTime: "09:00", closeTime: "19:00", capacity: "1",
   deskLine: "", transferMode: "desk", transferOpenOnly: "yes", askReason: "yes", carrier: "", onlineBooking: "yes", seatMinutes: "",
+  takeOrders: "no", catering: "no", cateringNotice: "", cardOnFile: "ifAsked",
 });
 
 // Older saved setups miss newer fields; fill them so nothing crashes.
@@ -96,7 +101,7 @@ const clean = (s: unknown, n = 300) => (typeof s === "string" ? s.replace(/[\u00
 // Accepts untrusted form input and returns a safe config.
 export function sanitize(input: Partial<RecConfig>, base: RecConfig): RecConfig {
   const c = { ...base };
-  for (const k of ["shopName","trade","address","timezone","greeting","voiceId","voiceLabel","hours","closed","walkIns","ownerCell","calendar","alertMethod","alertContact","forwarding","areaCode","promos","holidayHours","announcements","neverSay","bookByPerson","bookingType","deskLine","transferMode","transferOpenOnly","askReason","carrier","onlineBooking"] as const) {
+  for (const k of ["shopName","trade","address","timezone","greeting","voiceId","voiceLabel","hours","closed","walkIns","ownerCell","calendar","alertMethod","alertContact","forwarding","areaCode","promos","holidayHours","announcements","neverSay","bookByPerson","bookingType","deskLine","transferMode","transferOpenOnly","askReason","carrier","onlineBooking","takeOrders","catering","cateringNotice","cardOnFile"] as const) {
     if (k in input) (c as Record<string, unknown>)[k] = clean((input as Record<string, unknown>)[k], k === "greeting" || k === "promos" || k === "announcements" || k === "neverSay" ? 600 : 200);
   }
   const hhmm = (v: unknown, d: string) => (typeof v === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(v) ? v : d);
@@ -137,9 +142,35 @@ function transferRules(c: RecConfig) {
   return lines.join("\n");
 }
 
+export const ordersOn = (c: RecConfig) => c.bookingType === "orders" || c.takeOrders === "yes" || c.catering === "yes";
+
+// How callers pay. The caller always chooses: a secure text link, in person, or a person on the team.
+function paymentRules(c: RecConfig, pay: boolean, canTransfer: boolean) {
+  const person = canTransfer ? "follow the transfer rules above to connect them with the team" : "take their first and last name, best number and what it's for, and say someone from the team will call them back";
+  return `Payments:
+- Never take card numbers, gift card codes, bank details or any payment information by voice. If a caller starts reading a card number, stop them kindly: "For your security, please don't read your card over the phone."
+- Whenever a caller needs to pay (an order, a deposit, a balance, buying a gift card) or wants to put a card on file, ask how they'd like to do it, in your own words, like: "I can text you a secure link to pay right now, you can pay in person when you come in, or ${canTransfer ? "I can connect you with someone on our team" : "someone from our team can call you back"}. Which works best for you?"
+- If they pick the text link: confirm the number to text (the number they're calling from, unless they give another), then use send_payment_link${ordersOn(c) ? " (for a takeout or catering order, place_order sends the link instead)" : ""}. ${pay ? "Tell them it's on its way and they can finish on their phone, even while you're still talking." : "Then tell them what it says: the team will text them a secure link shortly."}
+- If they pick in person: confirm they'll pay when they come in${ordersOn(c) ? " or pick up" : ""}. That's it.
+- If they want a person: ${person}.
+- Gift cards: you can't check a balance or redeem a gift card by phone. Say they can use it in person. To buy one, ask the amount and who it's for, then ask how they'd like to pay, as above${pay ? " (for the text link, use send_payment_link with purpose gift_card)" : ""}.
+${pay && c.cardOnFile === "always" && (c.bookingType === "appointments" || c.bookingType === "reservations") ? "- After every booking, tell them the shop asks for a card on file to hold appointments, and offer to text a secure link to save it (send_payment_link with purpose card_on_file). If they'd rather not, that's fine: say they can give it when they come in.\n" : ""}`;
+}
+
+function orderRules(c: RecConfig, pay: boolean) {
+  return `Takeout${c.catering === "yes" ? " and catering" : ""} orders:
+- The menu is the Services list above. Only take items on it. If they ask for something that isn't listed, say you'll add a note and the team will confirm.
+- Take the order one item at a time: how many, which item, and any changes (no onions, extra sauce, sizes). Then read the whole order back${pay ? ", with the total if every item has a price (say \"plus tax\")" : ""}.
+- Ask when they want to pick it up: as soon as possible, or a time.
+${c.catering === "yes" ? `- Catering: ask the date and time, how many people, and pickup or delivery (and the address if delivery).${c.cateringNotice ? ` Catering needs ${c.cateringNotice}; if their date is too soon, say so kindly and offer the first date that works, or take a message.` : ""}
+` : ""}- Get their first and last name, and confirm the number they're calling from is the best one.
+- Ask how they'd like to pay (see Payments below), then use place_order with the full order and their choice. Confirm out loud: what they ordered, pickup time, and how they're paying.`;
+}
+
 // The receptionist's instructions, built from the owner's answers. Never mentions Populace Atelier.
-export function buildPrompt(raw: RecConfig, hasCalendar: boolean) {
+export function buildPrompt(raw: RecConfig, hasCalendar: boolean, pay = false) {
   const c = withDefaults(raw);
+  const canTransfer = (c.transferMode || "desk") !== "never" && !!(e164(c.deskLine) || e164(c.ownerCell));
   const byPerson = c.bookByPerson !== "no" && c.staff.length > 0;
   const staff = c.staff.map((s) => `${s.name}${s.days && !/^vari/i.test(s.days) ? ` (${s.days})` : " (schedule varies)"}`).join(", ");
   const type = c.bookingType || "appointments";
@@ -163,10 +194,7 @@ How to talk:
 ${type === "questions" ? `Questions and messages:
 - Answer questions about the business from the facts above. If you don't know, say the team will call them back.
 - For anything you can't handle, take their first and last name, the best number to reach them, and a short message.` :
-type === "orders" ? `Takeout orders:
-- Take their order item by item, repeat it back with any changes, and ask for pickup time.
-- Get their first and last name and the best number to reach them.
-- Tell them the total will be confirmed when they pick up, and never take payment details by phone.` :
+type === "orders" ? orderRules(c, pay) :
 type === "reservations" ? `Reservations:
 - Ask for the day, time and party size, and any special requests (birthday, high chair, outdoor seating).
 ${hasCalendar ? "- Use check_availability with the day, time and party size, and offer one or two of the times it returns.\n- Get their first and last name. Use book_appointment to book it, then confirm out loud: day, time, party size, name." : "- Get their first and last name and the best number to reach them.\n- Repeat it back, then say the restaurant will confirm the reservation shortly."}` :
@@ -176,16 +204,17 @@ ${hasCalendar
   ? "- Use check_availability to find open times near what they ask for, and offer one or two of the times it returns. Never offer a time it didn't return.\n- Get their first and last name and confirm the number they're calling from is best to reach them.\n- Use book_appointment to book it. Then confirm out loud: service, " + (byPerson ? "staff member, " : "") + "day, time.\n- To cancel or move a booking, use cancel_appointment, then book the new time if they want one."
   : "- Get their first and last name, the best number to reach them, and the service, " + (byPerson ? "staff member, " : "") + "day and time they want.\n- Repeat it back, then say the shop will confirm the appointment with them shortly."}`}
 
-Other rules:
+${ordersOn(c) && type !== "orders" ? orderRules(c, pay) + "\n\n" : ""}Other rules:
 ${transferRules(c)}
-- Never take card numbers, gift card codes or payment details by voice. If they want to pay or buy a gift card, say the shop will send a secure link.
+
+${paymentRules(c, pay, canTransfer)}
 - If asked whether you're an AI, be honest: yes, you're ${c.shopName}'s AI receptionist, and you can book them or pass them to the team.
 ${c.neverSay ? `- Never say or do this: ${c.neverSay}\n` : ""}- Never discuss anything unrelated to the business. Never use offensive language, even if the caller does. Stay calm and polite.
 - Keep calls short. When done, thank them and say goodbye.`;
 }
 
 // Tools the receptionist can use. With a connected calendar it books through our own booking API.
-export function buildTools(raw: RecConfig, booking?: { base: string; calendar: boolean } | null) {
+export function buildTools(raw: RecConfig, booking?: { base: string; calendar: boolean; pay?: boolean } | null) {
   const c = withDefaults(raw);
   const tools: Record<string, unknown>[] = [{ type: "end_call", name: "end_call", description: "End the call when the conversation is finished." }];
   const desk = e164(c.deskLine), owner = e164(c.ownerCell), mode = c.transferMode || "desk";
@@ -201,6 +230,32 @@ export function buildTools(raw: RecConfig, booking?: { base: string; calendar: b
   if (booking && mode !== "never" && c.transferOpenOnly !== "no" && (desk || owner)) tools.push({
     type: "custom", name: "check_open", description: "Check whether the shop is open right now, before transferring.", url: `${booking.base}&fn=check_open`,
     speak_during_execution: false, speak_after_execution: false, timeout_ms: 8000, parameters: { type: "object", properties: {}, required: [] },
+  });
+  if (booking && ordersOn(c)) tools.push({
+    type: "custom", name: "place_order", url: `${booking.base}&fn=place_order`, speak_during_execution: true, speak_after_execution: true, timeout_ms: 15000,
+    description: "Send the caller's takeout or catering order to the kitchen, after you've read it back and they've chosen how to pay.",
+    execution_message_description: "Say a short natural line like 'Perfect, I'm sending that in now.'",
+    parameters: { type: "object", required: ["items", "name", "payment"], properties: {
+      items: { type: "array", description: "Every item ordered.", items: { type: "object", properties: { name: { type: "string", description: "Menu item name." }, quantity: { type: "number" }, notes: { type: "string", description: "Changes or size, if any." } }, required: ["name"] } },
+      kind: { type: "string", enum: ["takeout", "catering"] },
+      pickup: { type: "string", description: "When they'll pick up: ASAP or a time. For catering, the date and time." },
+      details: { type: "string", description: "Catering only: number of people, pickup or delivery, delivery address, other notes." },
+      name: { type: "string", description: "Caller's first and last name." },
+      phone: { type: "string", description: "Best number, if different from the number they're calling from." },
+      payment: { type: "string", enum: ["online", "in_person", "person"], description: "How they chose to pay: online (text link), in_person, or person (wants to talk to the team)." },
+    } },
+  });
+  if (booking) tools.push({
+    type: "custom", name: "send_payment_link", url: `${booking.base}&fn=send_payment_link`, speak_during_execution: true, speak_after_execution: true, timeout_ms: 15000,
+    description: "Text the caller a secure payment link (deposit, balance, gift card) or a link to save their card on file. Never use for an order placed with place_order; that sends its own link.",
+    execution_message_description: "Say a short natural line like 'Okay, sending that to your phone now.'",
+    parameters: { type: "object", required: ["purpose", "name"], properties: {
+      purpose: { type: "string", enum: ["deposit", "balance", "gift_card", "card_on_file"] },
+      amount: { type: "number", description: "Dollar amount. Not needed for card_on_file." },
+      name: { type: "string", description: "Caller's first and last name." },
+      phone: { type: "string", description: "Number to text, if different from the number they're calling from." },
+      note: { type: "string", description: "What it's for, e.g. 'Gift card for Maria' or 'Deposit for Saturday color appointment'." },
+    } },
   });
   if (booking?.calendar) {
     const byPerson = c.bookByPerson !== "no" && c.staff.length > 0 && c.bookingType === "appointments";

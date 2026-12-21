@@ -10,6 +10,7 @@ export default function SiteFeel() {
   const [ask, setAsk] = useState(false);
   useEffect(() => {
     if (window.self !== window.top) return; // inside a preview iframe
+    if (path.startsWith("/app") || path.startsWith("/paid")) return; // the owner app and payment page behave like a plain app
     const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const fine = matchMedia("(hover: hover) and (pointer: fine)").matches;
     let lenis: { raf: (t: number) => void; destroy: () => void } | null = null; let raf = 0;
@@ -56,7 +57,7 @@ export default function SiteFeel() {
     }
     return () => { if (cur) { (cur as unknown as { _stop: () => void })._stop(); cur.remove(); document.documentElement.classList.remove("has-cur"); } if (curMove) document.removeEventListener("pointermove", curMove); cancelAnimationFrame(raf); lenis?.destroy(); bar.remove(); removeEventListener("scroll", onScroll2); secs.forEach((x) => { const n = x.firstElementChild as HTMLElement | null; if (n) { n.style.transform = ""; n.style.opacity = ""; } }); document.removeEventListener("pointermove", move); document.removeEventListener("pointerout", leave); };
   }, [path]);
-  const ours = !path.startsWith("/s/") && !path.startsWith("/admin") && !path.startsWith("/p/");
+  const ours = !path.startsWith("/s/") && !path.startsWith("/admin") && !path.startsWith("/p/") && !path.startsWith("/app") && !path.startsWith("/paid");
   const demo = process.env.NEXT_PUBLIC_DEMO_NUMBER || "(252) 516-6095";
   return <>
     <button className={`sf-top ${top ? "on" : ""}`} aria-label="Back to top" onClick={() => scrollTo({ top: 0, behavior: "smooth" })}>↑</button>

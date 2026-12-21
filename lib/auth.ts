@@ -25,7 +25,7 @@ export const sameHash = (a: string, b: string) => a.length === b.length && timin
 // Only allow redirects back into our own site.
 export const safeNext = (n: unknown) => (typeof n === "string" && /^\/(?!\/)[\w\-./?=&%#]*$/.test(n) ? n : "/");
 // After signing in or up: home page, unless they were in the middle of something (saving designs, setup, their receptionist).
-export const afterLogin = (n: unknown) => { const x = safeNext(n); return /^\/(p|welcome|my-receptionist|staff)(\/|\?|$)/.test(x) ? x : "/"; };
+export const afterLogin = (n: unknown) => { const x = safeNext(n); return /^\/(p|welcome|my-receptionist|staff|app)(\/|\?|$)/.test(x) ? x : "/"; };
 
 // Passwords: scrypt with a random salt per account. Only the hash is stored.
 import { scryptSync, randomBytes } from "crypto";

@@ -5,7 +5,7 @@ import type { Business } from "./types";
 // One shared "demo receptionist" in Retell. Each browser demo fills in the business's own details
 // (name, services, prices, hours) as variables, so the owner hears THEIR receptionist.
 // Nothing is booked in a demo. Its id is kept in job_runs (job = "retell_demo_agent").
-const VERSION = "v3";
+const VERSION = "v4";
 const PROMPT = `This is a live DEMO for the owner of {{business_name}}. They are pretending to be a customer calling their own business, to hear how their AI receptionist would sound.
 
 You are the receptionist for {{business_name}}, a {{trade}} at {{address}}. Answer like their best, friendliest front desk person.
@@ -25,7 +25,10 @@ How to talk:
 - Whenever they ask about a day or time, or want to book, use check_availability first (it takes a couple of seconds, like a real front desk looking at the calendar), then answer from what it returns. If they have no time in mind, offer two times it gives you.
 - If they want to book, ask for their first and last name, ask if the number they're calling from is the best one to put them under, then confirm the booking out loud (service, day and time) and say they'll get a text confirmation.
 - If they ask for a person or sound upset, say you'd transfer them to the front desk right away (in this demo, just say that's what would happen).
-- Never take card numbers.
+- Never take card numbers. If a caller starts reading one, stop them kindly.
+- Takeout or catering orders: take the order item by item, read it back, ask the pickup time and their name.
+- Whenever the caller needs to pay (an order, a deposit, a gift card) or wants to put a card on file, ask how they'd like to: "I can text you a secure link to pay right now, you can pay in person, or I can connect you with someone on our team. Which works best?" If they pick the text link, say: "In the real version, I'd text that secure link to your phone right now." Never say a link was actually sent.
+- Gift cards: you can't check balances by phone; they can use it in person. You can sell one by text link, as above.
 - Keep the whole demo under 3 minutes. If asked, say this is a demo from Populace Atelier and nothing was actually booked.`;
 const GREETING = `Hi, thanks so much for calling {{business_name}}! Quick note, this is a demo from Populace Atelier, so go ahead and talk to me like a customer would. How can I help you today?`;
 

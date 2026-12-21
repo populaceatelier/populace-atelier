@@ -4,6 +4,22 @@ import { verify } from "@/lib/secret";
 import { parseDay, parseTime, say, localParts } from "@/lib/tz";
 import { suggest, book, upcomingFor, cancelBooking, describe, matchStaff, serviceMinutes, type Ctx } from "@/lib/booking";
 import { withDefaults, type RecConfig } from "@/lib/receptionist";
+import { sendPayLink, type Purpose } from "@/lib/pay";
+import { sendText } from "@/lib/sms";
+import { notifyOwner } from "@/lib/alerts";
+
+const dollars = (n: number) => "$" + (n / 100).toFixed(2).replace(/\.00$/, "");
+const priceOf = (c: RecConfig, item: string) => {
+  const it = item.toLowerCase().trim();
+  const hit = c.services.find((x) => x.name.toLowerCase() === it) || c.services.find((x) => it.includes(x.name.toLowerCase()) || x.name.toLowerCase().includes(it));
+  const n = parseFloat((hit?.price || "").replace(/[^\d.]/g, "")); return hit && Number.isFinite(n) && n > 0 ? { name: hit.name, cents: Math.round(n * 100) } : null;
+};
+// Tells the owner by text (if that's how they want alerts) or email.
+async function tellOwner(sid: string, c: RecConfig, subject: string, lines: string[]) {
+  const d = (c.alertContact || "").replace(/\D/g, "");
+  if (c.alertMethod === "text" && d.length >= 10 && (await sendText(d, `${subject}\n${lines.join("\n")}`.slice(0, 560)))) return;
+  await notifyOwner(sid, subject, [...lines, { link: `${process.env.SITE_URL || "https://populaceatelier.com"}/app`, label: "Open your app" }]).catch(() => {});
+}
 
 // Retell calls these during a phone call: check_availability, book_appointment, cancel_appointment.
 // Each shop's tool URL carries its id and a signature, so nobody else can call it.
@@ -17,7 +33,7 @@ export async function POST(req: Request) {
   const args = (body?.args && typeof body.args === "object" ? body.args : body) as Record<string, unknown>;
   const callerPhone = String(body?.call?.from_number || "");
   const db = supabase(); if (!db) return reply("The booking system is unavailable. Take their name, number and what they want, and say the shop will confirm.");
-  const { data: row } = await db.from("receptionists").select("config,google_refresh,status").eq("session_id", sid).maybeSingle();
+  const { data: row } = await db.from("receptionists").select("config,google_refresh,status,stripe_account,stripe_ready").eq("session_id", sid).maybeSingle();
   if (!row?.config) return reply("The booking system is unavailable. Take a message.");
   const c = withDefaults(row.config as RecConfig);
   const ctx: Ctx = { sessionId: sid, c, google: !!row.google_refresh };
@@ -57,6 +73,52 @@ export async function POST(req: Request) {
       const r = await book(ctx, { date, time, staff: staffName, service: str("service"), party, name, phone });
       if (!r.ok) return reply("That time was just taken or isn't open. Call check_availability again and offer other times.");
       return reply(`Booked: ${c.bookingType === "reservations" ? `table for ${party || 2}` : str("service") || "appointment"} on ${r.when}${r.staff ? ` with ${r.staff}` : ""} for ${name}. Confirm this out loud.`);
+    }
+
+    if (fn === "place_order") {
+      const raw = Array.isArray(args.items) ? (args.items as Record<string, unknown>[]) : [];
+      const items = raw.slice(0, 60).map((x) => {
+        const name = String(x?.name || "").slice(0, 80).trim(); const qty = Math.min(500, Math.max(1, parseInt(String(x?.quantity ?? 1), 10) || 1));
+        const p = priceOf(c, name);
+        return { name: p?.name || name, qty, notes: String(x?.notes || "").slice(0, 160), price: p ? p.cents : null };
+      }).filter((x) => x.name);
+      if (!items.length) return reply("The order has no items yet. Ask what they'd like to order.");
+      const name = str("name").trim(); if (!name) return reply("Ask for their first and last name before placing the order.");
+      const phone = (str("phone") || callerPhone).replace(/\D/g, "").slice(-10);
+      if (phone.length < 10) return reply("Ask for the best phone number to reach them.");
+      const payment = ["online", "in_person", "person"].includes(str("payment")) ? str("payment") : "in_person";
+      const known = items.every((x) => x.price !== null);
+      const total = known ? items.reduce((n, x) => n + (x.price || 0) * x.qty, 0) : null;
+      const kind = str("kind") === "catering" ? "catering" : "takeout";
+      const { data: ord, error } = await db.from("phone_orders").insert({ session_id: sid, kind, customer_name: name.slice(0, 80), phone, items, total_cents: total,
+        pickup: str("pickup").slice(0, 80) || "ASAP", details: str("details").slice(0, 600), pay_method: payment }).select("id").single();
+      if (error || !ord) throw error || new Error("order insert failed");
+      const list = items.map((x) => `${x.qty} x ${x.name}${x.notes ? ` (${x.notes})` : ""}`);
+      await tellOwner(sid, c, `New ${kind} order: ${name}`, [...list, `Pickup: ${str("pickup") || "ASAP"}`, ...(str("details") ? [str("details")] : []), `Total: ${total !== null ? dollars(total) + " + tax" : "to confirm"}`, `Pay: ${payment === "online" ? "secure text link" : payment === "in_person" ? "in person" : "wants to talk to someone"}`, `Phone: ${phone}`]);
+      const tot = total !== null ? ` The total is ${dollars(total)} plus tax.` : " The team will confirm the total.";
+      if (payment === "online") {
+        if (total === null) return reply(`Order sent to the kitchen.${tot} Since some prices need confirming, tell them the team will text a secure payment link once the total is set, or they can pay at pickup.`);
+        const r = await sendPayLink(sid, c.shopName, { purpose: "order", amountCents: total, name, phone, orderId: ord.id, note: list.join(", ") });
+        if (r.ok) return reply(`Order sent to the kitchen.${tot} A secure payment link was just texted to the number ending in ${r.last4}. Tell them they can pay on their phone now, and confirm the pickup time.`);
+        return reply(`Order sent to the kitchen.${tot} Online payment isn't available right now, so tell them they can pay when they pick up, or the team can follow up.`);
+      }
+      return reply(`Order sent to the kitchen.${tot} ${payment === "person" ? "They want to talk to someone about paying: follow the transfer rules, or say the team will call them back." : "They'll pay at pickup."} Confirm the pickup time out loud.`);
+    }
+
+    if (fn === "send_payment_link") {
+      const purpose = (["deposit", "balance", "gift_card", "card_on_file"].includes(str("purpose")) ? str("purpose") : "balance") as Purpose;
+      const name = str("name").trim(); if (!name) return reply("Ask for their first and last name first.");
+      const phone = (str("phone") || callerPhone).replace(/\D/g, "").slice(-10);
+      if (phone.length < 10) return reply("Ask for the number to text the link to.");
+      const amt = parseFloat(str("amount").replace(/[^\d.]/g, ""));
+      if (purpose !== "card_on_file" && !(amt >= 1)) return reply("Ask how much it's for, then try again.");
+      const r = await sendPayLink(sid, c.shopName, { purpose, amountCents: purpose === "card_on_file" ? null : Math.round(amt * 100), name, phone, note: str("note") });
+      if (r.ok) {
+        if (purpose === "gift_card") await tellOwner(sid, c, `Gift card link sent: ${name}`, [`$${amt} gift card${str("note") ? ` (${str("note")})` : ""}`, `Phone: ${phone}`, "You'll get another message once it's paid."]);
+        return reply(`Texted a secure link to the number ending in ${r.last4}. Tell them they can finish on their phone, even now.`);
+      }
+      await tellOwner(sid, c, `Payment request: ${name}`, [`Wants to ${purpose === "card_on_file" ? "put a card on file" : `pay $${amt} (${purpose.replace("_", " ")})`}${str("note") ? `: ${str("note")}` : ""}`, `Phone: ${phone}`, "Send them a payment link or call them back."]);
+      return reply(r.why === "amount" ? "That amount can't be sent by link. Tell them the team will follow up." : "The text link isn't available right now. Tell them the team will text or call them shortly to take care of it, or they can pay in person.");
     }
 
     if (fn === "cancel_appointment") {

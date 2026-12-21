@@ -1,0 +1,42 @@
+import { NextResponse } from "next/server";
+import { supabase } from "@/lib/data";
+import { ownsShop } from "@/lib/owner";
+import { sanitize, withDefaults, type RecConfig } from "@/lib/receptionist";
+import { refreshPrompt } from "@/lib/provision";
+import { sendText } from "@/lib/sms";
+
+// Owner app actions: update an order's status, or change order and payment settings.
+export async function POST(req: Request) {
+  const b = await req.json().catch(() => null) as Record<string, unknown> | null;
+  const s = typeof b?.s === "string" ? b.s : "";
+  if (!(await ownsShop(s))) return NextResponse.json({ error: "Not signed in to this business." }, { status: 401 });
+  const db = supabase(); if (!db) return NextResponse.json({ error: "Database unavailable." }, { status: 503 });
+
+  if (b?.action === "order_status") {
+    const id = String(b.id || ""), status = String(b.status || "");
+    if (!/^[0-9a-f-]{36}$/.test(id) || !["accepted", "ready", "done", "cancelled"].includes(status)) return NextResponse.json({ error: "Bad request." }, { status: 400 });
+    const { data: o } = await db.from("phone_orders").update({ status }).eq("id", id).eq("session_id", s).select("phone,customer_name,status").maybeSingle();
+    if (!o) return NextResponse.json({ error: "Order not found." }, { status: 404 });
+    let texted = false;
+    if (status === "ready" && o.phone) {
+      const { data: rec } = await db.from("receptionists").select("config").eq("session_id", s).maybeSingle();
+      texted = await sendText(o.phone, `Hi ${(o.customer_name || "").split(" ")[0] || "there"}, your order from ${(rec?.config as RecConfig | null)?.shopName || "us"} is ready for pickup.`);
+    }
+    return NextResponse.json({ ok: true, texted });
+  }
+
+  if (b?.action === "settings") {
+    const { data: rec } = await db.from("receptionists").select("config").eq("session_id", s).maybeSingle();
+    if (!rec?.config) return NextResponse.json({ error: "Finish your receptionist setup first." }, { status: 400 });
+    const pick: Partial<RecConfig> = {};
+    for (const k of ["takeOrders", "catering", "cateringNotice", "cardOnFile"] as const) if (typeof b[k] === "string") pick[k] = b[k] as string;
+    const next = sanitize(pick, withDefaults(rec.config as RecConfig));
+    if (!["yes", "no"].includes(next.takeOrders)) next.takeOrders = "no";
+    if (!["yes", "no"].includes(next.catering)) next.catering = "no";
+    if (!["ifAsked", "always"].includes(next.cardOnFile)) next.cardOnFile = "ifAsked";
+    await db.from("receptionists").update({ config: next, updated_at: new Date().toISOString() }).eq("session_id", s);
+    await refreshPrompt(s).catch((e) => console.error("refresh after app settings", e));
+    return NextResponse.json({ ok: true });
+  }
+  return NextResponse.json({ error: "Unknown action." }, { status: 400 });
+}

@@ -5,7 +5,7 @@ import HoverNav from "./HoverNav";
 // Header + left hover menu on every Populace page. The home page has its own, and customers' sites (/s/…) get none.
 export default function SiteChrome() {
   const path = usePathname() || "/";
-  if (path === "/" || path.startsWith("/s/")) return null;
+  if (path === "/" || path.startsWith("/s/") || path.startsWith("/app") || path.startsWith("/paid")) return null; // the owner app and customers' payment page stand alone
   const brand = <>Populace <i>Atelier</i></>;
   return (
     <>

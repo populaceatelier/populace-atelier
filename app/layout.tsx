@@ -11,6 +11,7 @@ export const metadata: Metadata = {
   description: "Six website designs built from your own Google photos and reviews, with online booking, plus an AI receptionist that answers every call 24/7.",
   openGraph: { type: "website", siteName: "Populace Atelier", url: SITE, title: "Populace Atelier", description: "Websites built from your Google photos and reviews, plus an AI receptionist that answers every call 24/7." },
   twitter: { card: "summary_large_image" },
+  appleWebApp: { capable: true, title: "Receptionist", statusBarStyle: "black" }, // owner app, installed from /get-app
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

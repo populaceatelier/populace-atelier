@@ -36,11 +36,19 @@ export default async function Account({ searchParams }: { searchParams: { billin
           <div className="ob-row" style={{ marginTop: 10 }}>
             <a className="btn" href={`/welcome?session_id=${encodeURIComponent(o.session_id)}`}>Setup</a>
             {o.plan !== "none" && <a className="btn ghost" href={`/s/${o.slug}`}>My website</a>}
-            {o.receptionist && <a className="btn ghost" href={`/my-receptionist?session_id=${encodeURIComponent(o.session_id)}`}>My receptionist and results</a>}
+            {o.receptionist && <a className="btn ghost" href={`/app?s=${encodeURIComponent(o.session_id)}`}>Open the app</a>}
+            {o.receptionist && <a className="btn ghost" href={`/my-receptionist?session_id=${encodeURIComponent(o.session_id)}`}>Receptionist settings</a>}
           </div>
         </div>
       ))}
 
+      {(orders || []).some((o) => o.receptionist) && (
+        <div className="card" style={{ margin: "16px 0" }}>
+          <b>Get the app on your phone</b>
+          <p className="small">Calls, bookings, orders and payments from your receptionist. Works on iPhone and Android.</p>
+          <a className="btn" href="/get-app">Get the app</a>
+        </div>
+      )}
       {((orders || []).length > 0 || customers.length > 0) && (
         <div className="card" style={{ margin: "16px 0" }}>
           <b>Billing and plans</b>
