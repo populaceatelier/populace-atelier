@@ -3,13 +3,13 @@ export type RecTier = "starter" | "receptionist" | "plus" | "pro";
 export type RecBilling = "monthly" | "yearly";
 
 export const REC_PLANS: Record<RecTier, { name: string; monthly: number; yearly: number; minutes: number; calls: string }> = {
-  starter:      { name: "Starter",      monthly: 79,  yearly: 869,  minutes: 450,  calls: "up to ~7 calls a day" },
+  starter:      { name: "Starter",      monthly: 79,  yearly: 869,  minutes: 650,  calls: "up to ~10 calls a day" },
   receptionist: { name: "Receptionist", monthly: 229, yearly: 2499, minutes: 2000, calls: "about 20–30 calls a day" },
   plus:         { name: "Plus",         monthly: 359, yearly: 3949, minutes: 3400, calls: "about 40–50 calls a day" },
   pro:          { name: "Pro",          monthly: 669, yearly: 7199, minutes: 6800, calls: "about 50–100 calls a day" },
 };
 export const EXTRA_STAFF = { monthly: 10, yearly: 110 };
-export const EXTRA_MINUTE = 0.12;
+export const EXTRA_MINUTE = 0.21;
 export const TIERS: RecTier[] = ["starter", "receptionist", "plus", "pro"];
 
 // Suggests a plan from calls a day. Over 100 means "talk to us".

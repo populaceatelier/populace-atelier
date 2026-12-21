@@ -40,4 +40,7 @@ alter table pay_links enable row level security;
 alter table receptionists add column if not exists stripe_account text;
 alter table receptionists add column if not exists stripe_ready boolean default false;
 
+-- A plan cancelled early keeps its receptionist answering until the paid period ends (the daily check ends it then).
+alter table receptionists add column if not exists end_at timestamptz;
+
 grant all on all tables in schema public to service_role;

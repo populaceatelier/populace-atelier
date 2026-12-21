@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import { supabase } from "@/lib/data";
 import { sendEmail, siteUrl } from "@/lib/email";
 import { adminAlert, adminNote } from "@/lib/alerts";
+import { endReceptionist } from "@/lib/ending";
 import { ensureYearlyRenewal } from "@/lib/renewal";
 
 export const runtime = "nodejs";
@@ -76,11 +77,22 @@ export async function POST(req: Request) {
       const what = sub.metadata?.kind === "receptionist_yearly" ? "yearly receptionist renewal" : "subscription";
       if (ev.type === "customer.subscription.deleted") {
         if (o) await db.from("orders").update({ status: "canceled" }).eq("session_id", o.session_id);
-        await adminAlert("canceled", `${name} canceled their ${what}.${recOn ? " Their receptionist is STILL ANSWERING calls on your Retell bill. Pause it." : ""}`, o?.session_id);
+        // Plan ended. If they still have paid days (cancelled early), keep answering until those run out.
+        // Otherwise charge any extra minutes now and stop the AI, so nothing more lands on your Retell bill.
+        let note = "";
+        if (recOn && o?.session_id) {
+          const item = (sub as unknown as { items?: { data?: { current_period_end?: number }[] } }).items?.data?.[0];
+          const paidUntil = ((sub as unknown as { current_period_end?: number }).current_period_end || item?.current_period_end || 0) * 1000;
+          if (paidUntil > Date.now() + 3600_000) {
+            await db.from("receptionists").update({ end_at: new Date(paidUntil).toISOString() }).eq("session_id", o.session_id);
+            note = ` They still have paid time left, so their receptionist keeps answering until ${new Date(paidUntil).toDateString()}, then charges any extra minutes and pauses itself.`;
+          } else note = await endReceptionist(o.session_id);
+        }
+        await adminAlert("canceled", `${name} canceled their ${what}.${note}`, o?.session_id);
       } else if (sub.cancel_at_period_end && (ev.data.previous_attributes as Record<string, unknown> | undefined)?.cancel_at_period_end === false) {
         if (o) await db.from("orders").update({ status: "canceling" }).eq("session_id", o.session_id);
         const end = sub.cancel_at ? new Date(sub.cancel_at * 1000).toDateString() : "the end of the period";
-        await adminAlert("cancel_scheduled", `${name} turned off renewal. Their ${what} ends ${end}. Pause their receptionist on that day.`, o?.session_id);
+        await adminAlert("cancel_scheduled", `${name} turned off renewal. Their ${what} ends ${end}. On that day their receptionist pauses itself and any extra minutes are charged automatically.`, o?.session_id);
       }
     }
 
