@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { VAULT, VAULT_KINDS, FONT_PAIRS, type VaultKind } from "@/lib/vault";
+import { VAULT, VAULT_KINDS, FONT_PAIRS, REFERENCES, type VaultKind } from "@/lib/vault";
 import { PALETTES } from "@/lib/palettes";
 
 // Small live demo for each vault entry. Pointer position goes into --x/--y for the mouse-driven ones.
@@ -67,6 +67,11 @@ export default function VaultBoard() {
         ))}
         {!list.length && <p className="small">Nothing here yet.</p>}
       </div>
+
+      <h2 className="vt-h">Reference looks <small className="vt-sub">from getdesign.md · ideas only, never logos or names</small></h2>
+      <div className="vt-refs">{REFERENCES.map((r) => (
+        <div key={r.brand} className="vt-ref"><div className="vt-sw">{r.swatch.map((c) => <i key={c} style={{ background: c }} />)}</div><b>{r.brand}</b><p>{r.borrow}</p><span>Inspires: <b>{r.ours}</b></span></div>
+      ))}</div>
 
       <h2 className="vt-h">Palettes</h2>
       <div className="vt-pals">{PALETTES.map((p) => (

@@ -311,7 +311,8 @@ export default function CustomerSite({ biz, t, page = "home", base = `/s/${biz.s
   flush();
 
   return (
-    <div className={`cs ${HERO_CLASS[bp.hero]} cs-nav-${bp.nav} fx-${REVEAL[t.id] || "fade"}`} style={vars}>
+    <div className={`cs t-${t.id} ${HERO_CLASS[bp.hero]} cs-nav-${bp.nav} fx-${REVEAL[t.id] || "fade"}`} style={vars}>
+      {t.id === "vintage" && home && <a href={book} className="cs-orb" aria-label={cat === "food" ? "Reserve a table" : "Book online"}><span>{cat === "food" ? "Reserve" : "Book"}</span></a>}
       <div className="cs-progress" aria-hidden="true" />
       <SiteFx />
       <header className="cs-nav">

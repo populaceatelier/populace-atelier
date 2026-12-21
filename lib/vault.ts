@@ -63,3 +63,13 @@ export const FONT_PAIRS = [
   { display: "Syne", body: "Inter", feel: "Minimal design", status: "live" },
   { display: "Bricolage Grotesque", body: "Hanken Grotesk", feel: "Calm design", status: "live" },
 ];
+
+// Big-brand looks we borrow ideas from (getdesign.md). Never logos, names or copy.
+export const REFERENCES = [
+  { brand: "Saint Laurent", borrow: "Small uppercase type, square black buttons, hairline inputs, photos lead", ours: "Heritage", swatch: ["#000000", "#FFFFFF", "#EDEAE6"] },
+  { brand: "Apple", borrow: "One action color, gallery calm, no UI shadows, tight headline spacing", ours: "Luxe · Minimal", swatch: ["#FFFFFF", "#1D1D1F", "#0066CC"] },
+  { brand: "Nike", borrow: "Huge uppercase over full-bleed photos, monochrome UI, color only from photos", ours: "Bold", swatch: ["#111111", "#FFFFFF", "#F5F5F5"] },
+  { brand: "Starbucks", borrow: "Warm cream canvas, 50px pill buttons, floating round call-to-action", ours: "Warm", swatch: ["#F2F0EB", "#00704A", "#1E3932"] },
+  { brand: "Airbnb", borrow: "One accent on white, modest weights, 14px cards, pill buttons", ours: "Calm · Minimal", swatch: ["#FFFFFF", "#222222", "#FF385C"] },
+  { brand: "Stripe", borrow: "Gradient mesh up top, thin display weight, tabular numbers for money", ours: "Our own site · price lists", swatch: ["#0A2540", "#635BFF", "#F6F9FC"] },
+];
