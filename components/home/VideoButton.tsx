@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 
-// "Watch the 40-sec video" button that opens the receptionist video in a popup.
+// "Watch the 1-min demo call" button that opens the receptionist video in a popup.
 export default function VideoButton() {
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null), close = useRef<HTMLButtonElement>(null);
@@ -14,7 +14,7 @@ export default function VideoButton() {
   }, [open]);
   return (
     <>
-      <button ref={trigger} className="hm-btn line" onClick={() => setOpen(true)}>▶ Watch the 40-sec video</button>
+      <button ref={trigger} className="hm-btn line" onClick={() => setOpen(true)}>▶ Watch the 1-min demo call</button>
       {open && (
         <div className="hm-vid" role="dialog" aria-modal="true" aria-label="AI receptionist video" onClick={() => setOpen(false)}>
           <div onClick={(e) => e.stopPropagation()}>
