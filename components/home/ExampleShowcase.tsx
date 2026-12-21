@@ -131,7 +131,7 @@ export default function ExampleShowcase({ items }: { items: Ex[] }) {
           </div>
         </div>
         <div className="xs-ctas">
-          <a className="xs-btn hero" href={`/p/${ex.slug}`}><span className="xs-btn-t"><small>{ex.name}</small>See all 6 designs</span><b>→</b><em className="xs-free">FREE</em></a>
+          <a className="xs-btn hero" href={`/p/${ex.slug}`}><span className="xs-btn-t"><small>{ex.name}</small>See all 6 designs</span><b>→</b><em className="xs-free">EXAMPLE</em></a>
           <a className="xs-btn ghost" href={src("/book")}>Try the booking</a>
         </div>
       </div>
