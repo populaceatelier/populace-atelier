@@ -1,6 +1,7 @@
 import type { Business } from "@/lib/types";
 import type { Template } from "@/lib/templates";
 import { isSample } from "@/lib/samples";
+import { withPrices, hasEstimates } from "@/lib/servicePrices";
 import { blueprintFor, category, type Blueprint } from "@/lib/blueprints";
 import BookingWidget from "./BookingWidget";
 import { groupServices, svcId } from "@/lib/serviceGroups";
@@ -27,7 +28,9 @@ export type SitePage = "home" | "services" | "gallery" | "reviews" | "book";
 // Bigger photo for the top of the page (sharper on large screens).
 const hi = (u?: string) => !u ? u : u.includes("images.unsplash.com") ? u.replace(/w=\d+/, "w=2000") : u.startsWith("/api/photo") ? u + "&w=1600" : u;
 
-export default function CustomerSite({ biz, t, page = "home", base = `/s/${biz.slug}`, qs = "" }: { biz: Business; t: Template; page?: SitePage; base?: string; qs?: string }) {
+export default function CustomerSite({ biz: raw, t, page = "home", base = `/s/${raw.slug}`, qs = "" }: { biz: Business; t: Template; page?: SitePage; base?: string; qs?: string }) {
+  const biz = { ...raw, services: withPrices(raw.services) }; // blank prices get a typical "From $X" (marked est)
+  const est = hasEstimates(biz.services);
   const P = (p: SitePage) => `${base}${p === "home" ? "" : "/" + p}${qs}`;
   const home = page === "home";
   const book = P("book");
@@ -55,7 +58,7 @@ export default function CustomerSite({ biz, t, page = "home", base = `/s/${biz.s
   const priced = biz.services.filter((s) => s.price).slice(0, 4);
   const faqs = [
     { q: cat === "food" ? "Can I reserve a table online?" : "How do I book?", a: cat === "food" ? `Yes. Use Reservations on this site any time, day or night, or call ${biz.phone}.` : `Book online any time, day or night, on our Book page. Or call ${biz.phone}. Our phone is answered 24/7.` },
-    ...(priced.length ? [{ q: cat === "food" ? "What's on the menu?" : "How much do services cost?", a: priced.map((s) => `${s.name}: ${s.price}`).join(" · ") + (biz.services.length > priced.length ? ". See all prices on our Services page." : ".") }] : []),
+    ...(priced.length ? [{ q: cat === "food" ? "What's on the menu?" : "How much do services cost?", a: (est ? "Typical starting prices: " : "") + priced.map((s) => `${s.name}: ${s.price}`).join(" · ") + (biz.services.length > priced.length ? ". See all prices on our Services page." : ".") }] : []),
     ...(biz.hours ? [{ q: "What are your hours?", a: biz.hours }] : []),
     ...(biz.address ? [{ q: "Where are you located?", a: `${biz.address}. Tap Directions below for a map.` }] : []),
     { q: "Can I change or cancel my booking?", a: `Yes. Call or text ${biz.phone} and we'll take care of it.` },
@@ -158,7 +161,7 @@ export default function CustomerSite({ biz, t, page = "home", base = `/s/${biz.s
   // On home, a service sends you to its spot on the Services page; on the Services page, it books that service.
   const services = home ? (
     <section id="services" className="cs-sec">
-      <div className="cs-head" data-r><p className="cs-k">{kicker}</p><h2>{cat === "food" ? "What we're serving" : "What we do best"}</h2></div>
+      <div className="cs-head" data-r><p className="cs-k">{kicker}</p><h2>{cat === "food" ? "What we're serving" : "What we do best"}</h2>{est && <p className="cs-note">Typical starting prices for the area. {biz.name} sets their own prices.</p>}</div>
       {groups.length > 1 && <div className="cs-cats" data-r>{groups.map((g) => <a key={g.id} href={`${P("services")}#${g.id}`}>{g.title} <i>{g.items.length}</i></a>)}</div>}
       {items(biz.services.slice(0, 6))}
       <p className="cs-more" data-r><a href={P("services")}>See all {cat === "food" ? "menu items" : "services"}{biz.services.length > 6 ? ` (${biz.services.length})` : ""}</a></p>

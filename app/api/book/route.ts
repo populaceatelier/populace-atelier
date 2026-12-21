@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { withPrices } from "@/lib/servicePrices";
 import { ctxForSlug, openSlots, book, matchStaff, serviceMinutes, type Ctx } from "@/lib/booking";
 import { getBusiness, supabase } from "@/lib/data";
 import { SAMPLES, isSample } from "@/lib/samples";
@@ -32,7 +33,7 @@ async function load(slug: string): Promise<{ ctx: Ctx; demo: boolean } | null> {
     db.from("receptionists").select("session_id").eq("slug", slug).limit(1),
   ]);
   if (oe || re || !o || !r || o.length || r.length) return null; // any doubt: no demo
-  const c = { ...emptyConfig(), ...fromBusiness(biz), staff: [] };
+  const c = { ...emptyConfig(), ...fromBusiness({ ...biz, services: withPrices(biz.services) }), staff: [] };
   return { ctx: { sessionId: "demo", c, google: false }, demo: true };
 }
 

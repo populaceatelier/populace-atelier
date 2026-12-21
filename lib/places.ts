@@ -1,16 +1,17 @@
 import { supabase } from "./data";
+import { pricesFromSite } from "./servicePrices";
 import type { Business, Service } from "./types";
 
 // Builds a business's proposal automatically from Google (Places API, New).
 // Needs GOOGLE_PLACES_API_KEY in Vercel (Google Cloud → enable "Places API (New)" → create an API key).
 const FIELDS = ["places.id", "places.displayName", "places.formattedAddress", "places.nationalPhoneNumber", "places.rating", "places.userRatingCount",
-  "places.regularOpeningHours.weekdayDescriptions", "places.photos", "places.reviews", "places.primaryTypeDisplayName", "places.googleMapsUri", "places.addressComponents"].join(",");
+  "places.regularOpeningHours.weekdayDescriptions", "places.photos", "places.reviews", "places.primaryTypeDisplayName", "places.googleMapsUri", "places.addressComponents", "places.websiteUri"].join(",");
 
 export const placesReady = () => !!process.env.GOOGLE_PLACES_API_KEY;
 
 export type Place = {
   id: string; displayName?: { text: string }; formattedAddress?: string; nationalPhoneNumber?: string; rating?: number; userRatingCount?: number;
-  regularOpeningHours?: { weekdayDescriptions?: string[] }; photos?: { name: string }[]; primaryTypeDisplayName?: { text: string }; googleMapsUri?: string;
+  regularOpeningHours?: { weekdayDescriptions?: string[] }; photos?: { name: string }[]; primaryTypeDisplayName?: { text: string }; googleMapsUri?: string; websiteUri?: string;
   reviews?: { rating?: number; text?: { text?: string }; originalText?: { text?: string }; authorAttribution?: { displayName?: string; photoUri?: string } }[];
   addressComponents?: { longText: string; shortText: string; types: string[] }[];
 };
@@ -80,11 +81,13 @@ export async function buildFromPlace(p: Place, city: string, email: string): Pro
   const trade = p.primaryTypeDisplayName?.text || "";
   const photos = (p.photos || []).slice(0, 8).map((ph) => `/api/photo?n=${encodeURIComponent(ph.name)}`);
   const reviews = (p.reviews || []).map((r) => ({ author: r.authorAttribution?.displayName || "Google user", text: r.originalText?.text || r.text?.text || "", stars: r.rating || 5, photo: r.authorAttribution?.photoUri || "" })).filter((r) => r.text);
+  // Real prices from their own website when it lists them; otherwise the starter list (typical prices are filled in when shown).
+  const fromSite = p.websiteUri ? await pricesFromSite(p.websiteUri).catch(() => []) : [];
   const row = {
     slug, name, trade, city: [cityName, state].filter(Boolean).join(", "), address: p.formattedAddress || "", phone: p.nationalPhoneNumber || "",
     hours: hoursText(p.regularOpeningHours?.weekdayDescriptions), rating: p.rating ?? null, review_count: p.userRatingCount ?? null,
     tagline: p.rating && p.userRatingCount ? `Rated ${p.rating} by ${p.userRatingCount.toLocaleString()} customers in ${cityName}.` : `${trade || "Local business"} in ${cityName}.`,
-    services: starterServices(trade + " " + name), photos, reviews, maps_url: p.googleMapsUri || "", email: email || null, status: "new",
+    services: fromSite.length ? fromSite : starterServices(trade + " " + name), photos, reviews, maps_url: p.googleMapsUri || "", email: email || null, status: "new",
   };
   const { error } = await db.from("businesses").insert(row);
   if (error) { console.error("businesses insert failed", error); return null; }

@@ -1,4 +1,4 @@
-export type Service = { name: string; price: string; desc?: string };
+export type Service = { name: string; price: string; desc?: string; est?: boolean }; // est: a typical starting price, not the business's own
 
 export type Business = {
   slug: string;
