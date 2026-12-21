@@ -1164,3 +1164,22 @@ body:has(.cs){background:var(--cs-bg,#000)}
 .ck-acct{display:flex;flex-direction:column;gap:4px;align-items:flex-start;padding:14px 18px;border-radius:16px;border:1px dashed #D4AE62;background:#fbf5e8;margin:0 0 12px}
 .ck-acct b{font-size:15px}.ck-acct span{font-size:14px;color:#6b6252;line-height:1.45}
 .ck-acct.ok{border-style:solid;border-color:#cfe3cf;background:#f1f8f0}
+/* "See all 6 designs": the main call to action */
+.xs-btn>span,.xs-btn>b{position:relative;z-index:1}
+.xs-btn.hero{overflow:visible;padding:14px 16px 14px 28px;gap:18px;font-size:19px;color:#141210!important;background:linear-gradient(135deg,#FFE7A8,#E8B85A 45%,#C98A2E);box-shadow:0 0 0 1px rgba(255,231,168,.6) inset,0 14px 40px rgba(232,184,90,.45);animation:xs-breathe 2.6s ease-in-out infinite}
+.xs-btn.hero::after{border-radius:999px;overflow:hidden;z-index:0}
+.xs-btn.hero::before{content:"";position:absolute;inset:-6px;border-radius:999px;border:2px solid rgba(232,184,90,.7);animation:xs-ping 2.6s ease-out infinite;pointer-events:none}
+@keyframes xs-ping{0%{opacity:.9;transform:scale(1)}70%,100%{opacity:0;transform:scale(1.12)}}
+@keyframes xs-breathe{50%{box-shadow:0 0 0 1px rgba(255,231,168,.6) inset,0 18px 60px rgba(232,184,90,.7)}}
+.xs-btn-t{display:flex;flex-direction:column;line-height:1.15;font-weight:900;letter-spacing:-.01em}
+.xs-btn-t small{font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;opacity:.65}
+.xs-btn.hero b{width:44px;height:44px;font-size:20px;box-shadow:0 6px 16px rgba(0,0,0,.35)}
+.xs-btn.hero:hover{transform:translateY(-3px) scale(1.03)}
+.xs-btn.hero:hover b{transform:translateX(5px) rotate(-8deg)}
+.xs-free{position:absolute;z-index:2;top:-11px;right:18px;padding:3px 9px;border-radius:999px;font-style:normal;font-size:11px;font-weight:900;letter-spacing:.1em;color:#F3D592;background:#141210;border:1px solid #E8B85A;animation:xs-bounce 2.6s ease-in-out infinite}
+@keyframes xs-bounce{0%,80%,100%{transform:translateY(0)}88%{transform:translateY(-5px)}}
+@media (prefers-reduced-motion:reduce){.xs-btn.hero,.xs-btn.hero::before,.xs-free{animation:none}}
+.xs-free{font-family:inherit!important}
+.xs-btn.hero::after{inset:0;transform:none;background:linear-gradient(110deg,transparent 35%,rgba(255,255,255,.55) 50%,transparent 65%) no-repeat;background-size:250% 100%;animation:xs-shine2 3.2s ease-in-out infinite}
+@keyframes xs-shine2{0%{background-position:130% 0}60%,100%{background-position:-130% 0}}
+.xs-free{font-style:normal!important}
