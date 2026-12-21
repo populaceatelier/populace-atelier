@@ -64,6 +64,7 @@ export default async function Admin({ searchParams }: { searchParams: { msg?: st
       <div className="an-head"><div><p className="adm-k">POPULACE ATELIER</p><h1>Admin</h1></div><div className="an-range">
         <a href="/admin/analytics" className="on">📈 Analytics</a>
         <a href="/admin/prospects" className="on">🔎 Prospects</a>
+        <a href="/admin/vault" className="on">✦ Style Vault</a>
         <a href={`/admin?tests=${showTests ? "0" : "1"}`}>{showTests ? "Hide test orders" : "Show test orders"}</a>
       </div></div>
       <form method="post" action="/api/admin/stripe-setup" style={{ margin: "6px 0 12px" }}><button className="btn tiny ghost">Set up Stripe prices ({live ? "live" : "test"} mode)</button> <span className="small">Creates any missing products and prices the checkout needs. Safe to press twice.</span></form>
