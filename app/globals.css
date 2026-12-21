@@ -1498,3 +1498,7 @@ html.lenis,html.lenis body{height:auto}.lenis.lenis-smooth{scroll-behavior:auto!
 @keyframes cine-drip{0%{transform:scaleY(0);transform-origin:top}50%{transform:scaleY(1);transform-origin:top}51%{transform-origin:bottom}100%{transform:scaleY(0);transform-origin:bottom}}
 @media (max-width:760px){.cine{height:260vh}.cine-txt{top:96px}.cine-shade{background:linear-gradient(180deg,rgba(7,6,5,.9) 0,rgba(7,6,5,.4) 45%,rgba(7,6,5,.1) 65%,rgba(7,6,5,.8) 100%)}}
 @media (prefers-reduced-motion:reduce){.cine{height:auto}.cine-pin{position:relative}.cine-txt:not(:last-of-type){display:none}.cine-end{opacity:1;transform:none;pointer-events:auto}}
+/* Designs page sits on a light background: outlined button needs dark text */
+.sb-foot .hm-btn.line{color:#1A1612;border-color:#1A1612;background:transparent}
+.sb-foot .hm-btn.line:hover{background:#1A1612;color:#F7F0E4}
+.sb-foot .hm-btn{max-width:100%;white-space:normal;text-align:center}
