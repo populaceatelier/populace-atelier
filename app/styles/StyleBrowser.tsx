@@ -31,7 +31,7 @@ export default function StyleBrowser({ biz, looks }: { biz: B[]; looks: L[] }) {
           </article>
         ))}
       </div>
-      <p className="sb-foot"><a className="hm-btn grad glow" href={`/p/${b.slug}`}>See {b.name}&apos;s proposal, colors and booking →</a><a className="hm-btn line" href="/start">Get six designs for your business, free</a></p>
+      <p className="sb-foot"><a className="hm-btn grad glow" href={`/p/${b.slug}`}>See {b.name}&apos;s proposal, colors and booking</a><a className="hm-btn line" href="/start">Get six designs for your business, free</a></p>
     </div>
   );
 }

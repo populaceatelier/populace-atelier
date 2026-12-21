@@ -128,7 +128,7 @@ export default function CustomerSite({ biz, t, page = "home", base = `/s/${biz.s
   // ---------- sections ----------
   const svcHref = (name: string) => home ? `${P("services")}#${svcId(name)}` : bookFor(name);
   const items = (list: typeof biz.services, off = 0) => {
-    const go = home ? "See more →" : "Book this →";
+    const go = home ? "See more" : "Book this";
     return bp.services === "menu" ? (
       <div className="cs-menu">{list.map((s, k) => { return (
         <a key={s.name} id={home ? undefined : svcId(s.name)} href={svcHref(s.name)} className="cs-mi" data-r style={{ transitionDelay: `${k * 60}ms` }}><span className="nm">{s.name}</span><span className="dots" /><span className="pr">{s.price || "Ask"}</span></a>
@@ -136,7 +136,7 @@ export default function CustomerSite({ biz, t, page = "home", base = `/s/${biz.s
     ) : bp.services === "list" ? (
       <div className="cs-list">{list.map((s, k) => { const i = k + off; return (
         <a key={s.name} id={home ? undefined : svcId(s.name)} href={svcHref(s.name)} className="cs-li" data-r style={{ transitionDelay: `${k * 60}ms` }}>
-          <span className="n">{String(i + 1).padStart(2, "0")}</span><span className="nm">{s.name}</span><span className="pr">{s.price}</span><span className="go">{home ? "More →" : "Book →"}</span>
+          <span className="n">{String(i + 1).padStart(2, "0")}</span><span className="nm">{s.name}</span><span className="pr">{s.price}</span><span className="go">{home ? "More " : "Book "}</span>
           {pic(i + 1) && <span className="peek" style={{ backgroundImage: `url(${pic(i + 1)})` }} aria-hidden="true" />}
         </a>
       ); })}</div>
@@ -161,7 +161,7 @@ export default function CustomerSite({ biz, t, page = "home", base = `/s/${biz.s
       <div className="cs-head" data-r><p className="cs-k">{kicker}</p><h2>{cat === "food" ? "What we're serving" : "What we do best"}</h2></div>
       {groups.length > 1 && <div className="cs-cats" data-r>{groups.map((g) => <a key={g.id} href={`${P("services")}#${g.id}`}>{g.title} <i>{g.items.length}</i></a>)}</div>}
       {items(biz.services.slice(0, 6))}
-      <p className="cs-more" data-r><a href={P("services")}>See all {cat === "food" ? "menu items" : "services"}{biz.services.length > 6 ? ` (${biz.services.length})` : ""} →</a></p>
+      <p className="cs-more" data-r><a href={P("services")}>See all {cat === "food" ? "menu items" : "services"}{biz.services.length > 6 ? ` (${biz.services.length})` : ""}</a></p>
     </section>
   ) : (
     <section id="services" className="cs-sec">
@@ -172,7 +172,7 @@ export default function CustomerSite({ biz, t, page = "home", base = `/s/${biz.s
           {items(g.items, groups.slice(0, gi).reduce((n, x) => n + x.items.length, 0))}
         </div>
       ))}
-      <p className="cs-more" data-r><a href={book}>{cat === "food" ? "Reserve a table" : "Book online"} →</a></p>
+      <p className="cs-more" data-r><a href={book}>{cat === "food" ? "Reserve a table" : "Book online"}</a></p>
     </section>
   );
 
@@ -207,7 +207,7 @@ export default function CustomerSite({ biz, t, page = "home", base = `/s/${biz.s
       ) : (
         <div className={`cs-gallery n${Math.min(gallery.length, 6)}`}>{gallery.slice(0, 6).map((p, i) => <figure key={p} data-r style={{ transitionDelay: `${i * 80}ms` }}><img src={p} alt={`${biz.name} photo ${i + 2}`} loading="lazy" /></figure>)}</div>
       )}
-      {home && <p className="cs-more" data-r><a href={P("gallery")}>See all photos →</a></p>}
+      {home && <p className="cs-more" data-r><a href={P("gallery")}>See all photos</a></p>}
     </section>
   ) : null;
 
@@ -238,7 +238,7 @@ export default function CustomerSite({ biz, t, page = "home", base = `/s/${biz.s
             ))}
           </div></div>
         )}
-      {home && <p className="cs-more" data-r><a href={P("reviews")}>Read more reviews →</a>{!sample && biz.mapsUrl && <> <a href={biz.mapsUrl} target="_blank" rel="noreferrer">All reviews on Google ↗</a></>}</p>}
+      {home && <p className="cs-more" data-r><a href={P("reviews")}>Read more reviews</a>{!sample && biz.mapsUrl && <> <a href={biz.mapsUrl} target="_blank" rel="noreferrer">All reviews on Google ↗</a></>}</p>}
     </section>
   ) : null;
 
@@ -250,7 +250,7 @@ export default function CustomerSite({ biz, t, page = "home", base = `/s/${biz.s
           <p className="cs-k">{cat === "food" ? "Reservations" : "Book online"}</p>
           <h2>{cat === "food" ? "Save your table in 30 seconds." : "Pick a time in 30 seconds."}</h2>
           <p>{cat === "food" ? "Choose your night and party size. No phone tag." : "See open times, choose what you need, and you're booked. No phone tag."}</p>
-          <a href={book} className="cs-btn">{cat === "food" ? "Reserve a table →" : "See open times →"}</a>
+          <a href={book} className="cs-btn">{cat === "food" ? "Reserve a table" : "See open times"}</a>
         </div>
       </div>
     </section>
@@ -262,7 +262,7 @@ export default function CustomerSite({ biz, t, page = "home", base = `/s/${biz.s
     </section>
   );
   const bookCta = (
-    <section className="cs-sec cs-bookcta"><div data-r><h2>{cat === "food" ? "Hungry yet?" : "Ready when you are."}</h2><a href={book} className="cs-btn">{cat === "food" ? "Reserve a table →" : "Book online →"}</a></div></section>
+    <section className="cs-sec cs-bookcta"><div data-r><h2>{cat === "food" ? "Hungry yet?" : "Ready when you are."}</h2><a href={book} className="cs-btn">{cat === "food" ? "Reserve a table" : "Book online "}</a></div></section>
   );
 
   // Sub-pages: a short page header, the full section, then booking.

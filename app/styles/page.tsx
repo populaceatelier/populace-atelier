@@ -26,7 +26,7 @@ export default function Styles() {
         <div className="sw-stage">{ring(cards.filter((c) => c.n % 2 === 0), "a")}{ring(cards.filter((c) => c.n % 2 === 1), "b")}</div>
         <div className="sw-copy">
           <p className="hm-k">EVERY DESIGN, LIVE</p>
-          <h1>30 designs.<br /><span>One is yours.</span></h1>
+          <h1>Find the look that <span>fits your business</span></h1>
           <p>Five kinds of business, six designs each, all built the same way yours will be: from Google photos, reviews, services and hours.</p>
           <div className="sw-ctas"><a className="hm-btn grad glow" href="#browse">Browse them ↓</a><a className="hm-btn line" href="/start">Get yours free</a></div>
         </div>

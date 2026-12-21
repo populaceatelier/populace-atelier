@@ -1326,18 +1326,6 @@ html.lenis,html.lenis body{height:auto}.lenis.lenis-smooth{scroll-behavior:auto!
 .vd-letters{display:flex;align-items:center;justify-content:center}.vd-hero{place-items:stretch}.vd-hero i{display:block}.vd-pal{place-items:center stretch}
 /* ===== Live 3D hero + touchable surface (customer sites) ===== */
 .cs #top{--hx:0;--hy:0}
-.cs-hero-img>div{translate:calc(var(--hx) * -34px) calc(var(--hy) * -24px)}
-.cs-hero-in{translate:calc(var(--hx) * 14px) calc(var(--hy) * 10px);transition:none}
-.cs-poster-pics>div:nth-child(1){translate:calc(var(--hx) * -18px) calc(var(--hy) * -14px)}
-.cs-poster-pics>div:nth-child(2){translate:calc(var(--hx) * -34px) calc(var(--hy) * -22px)}
-.cs-poster-pics>div:nth-child(3){translate:calc(var(--hx) * -50px) calc(var(--hy) * -30px)}
-.cs-mosaic>div:nth-child(1){translate:calc(var(--hx) * -20px) calc(var(--hy) * -16px)}
-.cs-mosaic>div:nth-child(2){translate:calc(var(--hx) * -40px) calc(var(--hy) * -26px)}
-.cs-mosaic>div:nth-child(3){translate:calc(var(--hx) * -28px) calc(var(--hy) * -34px)}
-.cs-archpic>div{translate:calc(var(--hx) * -26px) calc(var(--hy) * -18px);scale:1.08}
-.cs-badge{translate:calc(var(--hx) * 30px) calc(var(--hy) * 24px)}
-.cs-float{translate:calc(var(--hx) * 26px) calc(var(--hy) * 18px)}
-.cs-poster-name{translate:calc(var(--hx) * 10px) 0}
 .cs-touch{position:absolute;inset:0;z-index:1;pointer-events:none;opacity:0;transition:opacity .5s;background:radial-gradient(380px circle at var(--tx,50%) var(--ty,50%),color-mix(in srgb,var(--ac0) 22%,transparent),transparent 65%);mix-blend-mode:screen}
 .cs-hero-in,.cs-poster-row,.cs-poster-name{position:relative;z-index:2}
 .cs #top.touching .cs-touch{opacity:1}
@@ -1442,3 +1430,16 @@ html.lenis,html.lenis body{height:auto}.lenis.lenis-smooth{scroll-behavior:auto!
 @media (max-width:760px){.sf-ask{left:14px;bottom:16px}.sf-ask-btn{padding:11px 14px;font-size:14px}}
 @media print{.sf-ask{display:none}}
 .sw-stage{perspective:2600px}
+
+/* ===== Motion standards (Emil Kowalski): strong ease-out, short UI timings, press feedback ===== */
+:root{--ease-out:cubic-bezier(.23,1,.32,1);--ease-in-out:cubic-bezier(.77,0,.175,1)}
+.cs-btn,.hm-btn,.xs-btn,.ck-go,.btn,.bk-bar-go,.cs-copy,.sb-tabs button,.xs-tab,.ck-yesno button,.bk-svc,.bk-pro,.bk-slots button{-webkit-tap-highlight-color:transparent}
+.cs-btn:active,.hm-btn:active,.xs-btn:active,.ck-go:active,.btn:active,.bk-bar-go:active,.cs-copy:active,.sb-tabs button:active,.xs-tab:active,.ck-yesno button:active,.bk-svc:active,.bk-pro:active,.bk-slots button:active{scale:.97;transition:scale 160ms var(--ease-out)}
+.faq summary i,.cs-fq summary i{transition:transform 200ms var(--ease-out)}
+.sb-card,.vt-card,.xs-tab,.bk-pro,.bk-svc,.ck-yesno button{transition-timing-function:var(--ease-out)!important;transition-duration:220ms!important}
+@media (hover:none){.cs-svc:hover,.sb-card:hover,.vt-card:hover{transform:none!important}}
+@media (prefers-reduced-motion:reduce){.cs-ch,.cs-word,[data-r]{animation-name:none!important;transform:none!important;filter:none!important}}
+/* Clear error / success messages (shake in, icon, readable box) */
+.bk-err,.note{display:flex;gap:10px;align-items:flex-start;padding:12px 16px;border-radius:14px;background:#fdecea;color:#8f2418!important;border:1px solid #f5c2bb;font-weight:600;line-height:1.45;animation:msg-in .32s var(--ease-out)}
+.bk-err::before,.note::before{content:"!";flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:#c0392b;color:#fff;font-size:13px;font-weight:900}
+@keyframes msg-in{0%{opacity:0;transform:translateX(-6px)}40%{transform:translateX(4px)}100%{opacity:1;transform:none}}

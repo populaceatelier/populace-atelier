@@ -21,7 +21,19 @@ export default function SiteFeel() {
     }
     const bar = document.createElement("div"); bar.className = "sf-progress"; document.body.appendChild(bar);
     const onScroll = () => { const h = document.documentElement.scrollHeight - innerHeight; const p = h > 0 ? scrollY / h : 0; bar.style.transform = `scaleX(${p})`; setTop(scrollY > innerHeight * 1.2); };
-    addEventListener("scroll", onScroll, { passive: true }); onScroll();
+    // Home: each section eases back (shrinks and dims a little) as the next one slides over it.
+    const secs = path === "/" && !calm ? Array.from(document.querySelectorAll<HTMLElement>("main > section.hm-sec, #main > main > section.hm-sec")) : [];
+    const shrink = () => {
+      for (let i = 0; i < secs.length - 1; i++) {
+        const inner = secs[i].firstElementChild as HTMLElement | null; if (!inner) continue;
+        const nextTop = secs[i + 1].getBoundingClientRect().top;
+        const p = Math.max(0, Math.min(1, (innerHeight - nextTop) / innerHeight));
+        inner.style.transform = p > 0 ? `scale(${(1 - 0.05 * p).toFixed(4)}) translateY(${(p * 40).toFixed(1)}px)` : "";
+        inner.style.opacity = p > 0 ? (1 - 0.35 * p).toFixed(3) : "";
+      }
+    };
+    const onScroll2 = () => { onScroll(); if (secs.length) requestAnimationFrame(shrink); };
+    addEventListener("scroll", onScroll2, { passive: true }); onScroll2();
     // Magnetic buttons: the button leans toward the cursor, then snaps back.
     const sel = ".hm-btn, .xs-btn, .ck-go, .btn, .cs-btn";
     const move = (e: PointerEvent) => { const b = (e.target as HTMLElement)?.closest?.(sel) as HTMLElement | null; if (!b) return; const r = b.getBoundingClientRect(); b.style.transform = `translate(${(e.clientX - r.left - r.width / 2) * 0.18}px, ${(e.clientY - r.top - r.height / 2) * 0.28}px)`; b.dataset.mag = "1"; };
@@ -42,7 +54,7 @@ export default function SiteFeel() {
       document.addEventListener("pointermove", curMove, { passive: true });
       const stop = () => cancelAnimationFrame(r2); (cur as unknown as { _stop: () => void })._stop = stop;
     }
-    return () => { if (cur) { (cur as unknown as { _stop: () => void })._stop(); cur.remove(); document.documentElement.classList.remove("has-cur"); } if (curMove) document.removeEventListener("pointermove", curMove); cancelAnimationFrame(raf); lenis?.destroy(); bar.remove(); removeEventListener("scroll", onScroll); document.removeEventListener("pointermove", move); document.removeEventListener("pointerout", leave); };
+    return () => { if (cur) { (cur as unknown as { _stop: () => void })._stop(); cur.remove(); document.documentElement.classList.remove("has-cur"); } if (curMove) document.removeEventListener("pointermove", curMove); cancelAnimationFrame(raf); lenis?.destroy(); bar.remove(); removeEventListener("scroll", onScroll2); secs.forEach((x) => { const n = x.firstElementChild as HTMLElement | null; if (n) { n.style.transform = ""; n.style.opacity = ""; } }); document.removeEventListener("pointermove", move); document.removeEventListener("pointerout", leave); };
   }, [path]);
   const ours = !path.startsWith("/s/") && !path.startsWith("/admin") && !path.startsWith("/p/");
   const demo = process.env.NEXT_PUBLIC_DEMO_NUMBER || "(252) 516-6095";
@@ -51,11 +63,11 @@ export default function SiteFeel() {
     {ours && <div className={`sf-ask ${ask ? "open" : ""}`}>
       {ask && <div className="sf-ask-card" role="dialog" aria-label="Questions">
         <b>Questions? We answer 24/7.</b>
-        <a href={`tel:${demo.replace(/[^\d+]/g, "")}`}><i>📞</i><span>Call us<small>Our AI receptionist picks up, any hour</small></span></a>
-        <a href="mailto:success@populaceatelier.com"><i>✉️</i><span>Email us<small>success@populaceatelier.com</small></span></a>
-        <a href="/#faq" onClick={() => setAsk(false)}><i>💡</i><span>Read the FAQ<small>Quick answers</small></span></a>
+        <a href={`tel:${demo.replace(/[^\d+]/g, "")}`}><span>Call us<small>Our AI receptionist picks up, any hour</small></span></a>
+        <a href="mailto:success@populaceatelier.com"><span>Email us<small>success@populaceatelier.com</small></span></a>
+        <a href="/#faq" onClick={() => setAsk(false)}><span>Read the FAQ<small>Quick answers</small></span></a>
       </div>}
-      <button className="sf-ask-btn" aria-expanded={ask} onClick={() => setAsk(!ask)}>{ask ? "✕" : "💬 Questions?"}</button>
+      <button className="sf-ask-btn" aria-expanded={ask} onClick={() => setAsk(!ask)}>{ask ? "✕" : "Questions?"}</button>
     </div>}
   </>;
 }

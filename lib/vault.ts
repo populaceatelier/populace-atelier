@@ -16,7 +16,7 @@ export const VAULT: VaultItem[] = [
   { id: "reveal-drop", name: "Drop", kind: "reveal", status: "live", what: "Content drops gently into place.", where: "Customer sites · Warm" },
   { id: "reveal-mask", name: "Mask", kind: "reveal", status: "live", what: "Revealed through a growing mask, like a curtain.", where: "Customer sites · Heritage" },
   { id: "reveal-soft", name: "Soft fade", kind: "reveal", status: "live", what: "A slow, airy fade and lift.", where: "Customer sites · Calm" },
-  { id: "reveal-letters", name: "Letter-by-letter", kind: "text", status: "planned", what: "Headline letters rise in one at a time.", where: "Home hero · Bold, Heritage", source: "Halcyon video" },
+  { id: "reveal-letters", name: "Letter-by-letter", kind: "text", status: "live", what: "Headline letters rise in one at a time.", where: "Customer sites · Bold, Heritage", source: "Halcyon video" },
 
   { id: "hero-full", name: "Full photo", kind: "hero", status: "live", what: "Photo fills the screen, name on top.", where: "Customer sites" },
   { id: "hero-split", name: "Split", kind: "hero", status: "live", what: "Text one side, photo the other.", where: "Customer sites" },
@@ -26,31 +26,31 @@ export const VAULT: VaultItem[] = [
   { id: "hero-arch", name: "Arch", kind: "hero", status: "live", what: "Photo in an arch frame with a spinning badge.", where: "Customer sites" },
   { id: "hero-cinematic", name: "Cinematic scroll video", kind: "scroll", status: "planned", what: "A short video plays forward and back as you scroll.", where: "Home hero", source: "Archer Jet, watch, camera videos" },
 
-  { id: "3d-pushin", name: "Live 3D photo", kind: "3d", status: "planned", what: "Hero photo slowly pushes in and shifts with the mouse in layers.", where: "All customer designs", source: "Casa Pietra / Living Room" },
+  { id: "3d-pushin", name: "Live 3D photo", kind: "3d", status: "live", what: "Hero photo slowly pushes in and shifts with the mouse in layers.", where: "All customer designs", source: "Casa Pietra / Living Room" },
   { id: "3d-tilt", name: "3D card tilt", kind: "3d", status: "live", what: "Cards tilt toward the cursor.", where: "Customer sites" },
   { id: "3d-devices", name: "Floating devices", kind: "3d", status: "live", what: "Laptop + phone with tilt, float and a glow ring.", where: "Home showcase" },
-  { id: "3d-tunnel", name: "Gallery tunnel", kind: "3d", status: "planned", what: "Site screenshots spin past in a tunnel.", where: "Home (your work)", source: "Webild video" },
+  { id: "3d-tunnel", name: "Gallery tunnel", kind: "3d", status: "live", what: "Site screenshots spin past in a tunnel.", where: "/styles page (spinning wall)", source: "Webild video" },
 
   { id: "card-border", name: "Moving light border", kind: "card", status: "live", what: "Glass card with a light streak circling its edge.", where: "Customer service cards" },
   { id: "card-spot", name: "Cursor spotlight", kind: "card", status: "live", what: "A soft light follows the mouse inside the card.", where: "Customer cards & reviews" },
-  { id: "card-touch", name: "Touchable surface", kind: "card", status: "planned", what: "Ripple + spotlight across the whole hero under the cursor.", where: "Customer heroes", source: "Touchable Surface video" },
+  { id: "card-touch", name: "Touchable surface", kind: "card", status: "live", what: "Ripple + spotlight across the whole hero under the cursor.", where: "Customer heroes", source: "Touchable Surface video" },
 
   { id: "btn-magnetic", name: "Magnetic button", kind: "button", status: "live", what: "Leans toward the cursor, springs back.", where: "Whole site" },
   { id: "btn-shine", name: "Shine sweep", kind: "button", status: "live", what: "A light sweeps across the button.", where: "Main buttons" },
   { id: "btn-ping", name: "Pulse ring", kind: "button", status: "live", what: "A ring pulses out to draw the eye.", where: "See all 6 designs" },
 
-  { id: "text-huge", name: "Name across the page", kind: "text", status: "planned", what: "Business name huge, one letter per column, subject in front.", where: "Poster / Bold", source: "Halcyon video" },
+  { id: "text-huge", name: "Name across the page", kind: "text", status: "live", what: "Business name huge, one letter per column, subject in front.", where: "Poster / Bold", source: "Halcyon video" },
   { id: "text-sheen", name: "Gold sheen text", kind: "text", status: "live", what: "Gradient light slides through a headline.", where: "Home showcase" },
   { id: "text-marquee", name: "Marquee strip", kind: "text", status: "live", what: "Services slide by in a thin band.", where: "Customer sites" },
 
   { id: "bg-orbs", name: "Drifting glow", kind: "background", status: "live", what: "Soft blurred lights drift behind content.", where: "Demo video, showcase" },
-  { id: "bg-photo", name: "Colors from the photo", kind: "background", status: "planned", what: "Background and accent sampled from their hero photo.", where: "All customer designs", source: "not-vibe-coded video" },
+  { id: "bg-photo", name: "Colors from the photo", kind: "background", status: "live", what: "Background and accent sampled from their hero photo.", where: "All customer designs", source: "not-vibe-coded video" },
 
   { id: "scroll-smooth", name: "Smooth scrolling", kind: "scroll", status: "live", what: "Lenis smooth scroll.", where: "Whole site" },
   { id: "scroll-progress", name: "Progress line", kind: "scroll", status: "live", what: "Gold line fills as you scroll.", where: "Whole site" },
-  { id: "scroll-shrink", name: "Sticky shrink sections", kind: "scroll", status: "planned", what: "Sections pin, then shrink as the next slides over.", where: "Home", source: "10 animations video" },
+  { id: "scroll-shrink", name: "Sticky shrink sections", kind: "scroll", status: "live", what: "Sections pin, then shrink as the next slides over.", where: "Home sections", source: "10 animations video" },
 
-  { id: "cursor-dot", name: "Custom cursor", kind: "cursor", status: "planned", what: "Gold dot that grows into 'View' or 'Book'.", where: "Home", source: "10 animations video" },
+  { id: "cursor-dot", name: "Custom cursor", kind: "cursor", status: "live", what: "Gold dot that grows into 'View' or 'Book'.", where: "Home", source: "10 animations video" },
 ];
 
 export const FONT_PAIRS = [
@@ -59,7 +59,7 @@ export const FONT_PAIRS = [
   { display: "DM Serif Display", body: "Manrope", feel: "Warm, friendly", status: "live" },
   { display: "Cormorant Garamond", body: "Manrope", feel: "Heritage, elegant", status: "live" },
   { display: "Hanken Grotesk", body: "Hanken Grotesk", feel: "Calm, modern", status: "live" },
-  { display: "Fraunces", body: "Inter", feel: "Editorial, characterful", status: "planned" },
-  { display: "Syne", body: "Inter", feel: "Creative, fashion", status: "planned" },
-  { display: "Bricolage Grotesque", body: "Inter", feel: "Playful, local", status: "planned" },
+  { display: "Fraunces", body: "Manrope", feel: "Warm design", status: "live" },
+  { display: "Syne", body: "Inter", feel: "Minimal design", status: "live" },
+  { display: "Bricolage Grotesque", body: "Hanken Grotesk", feel: "Calm design", status: "live" },
 ];
