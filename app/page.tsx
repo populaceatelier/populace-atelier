@@ -93,7 +93,7 @@ export default function Home() {
 
       <section id="demo" className="hm-sec dark">
         <div className="hm-wrap hm-demo">
-          <CallDemo name="Crown & Blade Barbers" lines={["Hi there! Thanks so much for calling Crown & Blade. How can I help?", "Can I get a fade tomorrow afternoon?", "Sure! Dre has 2:30 or 4:00. Which works?", "2:30. It's Marcus.", "You're booked, Marcus! Skin fade with Dre, tomorrow at 2:30."]} cal="Skin fade · Dre · Sat 2:30 PM" text="New booking: Marcus, skin fade, Sat 2:30 with Dre." />
+          <CallDemo name="Lumen Nail Studio" lines={["Hi there! Thanks so much for calling Lumen Nail Studio. How can I help?", "Hi, I'm trying to get a gel manicure tomorrow afternoon.", "Sure! Ana has 2:30 or 4:00 open. Which works best?", "2:30 works. It's Jessica Moore.", "You're all set, Jessica! Gel manicure with Ana, tomorrow at 2:30."]} cal="Gel manicure · Jessica M. · Ana · 2:30 PM" text="New booking: Jessica Moore, gel manicure, tomorrow 2:30 with Ana." />
           <div>
             <p className="hm-k gold">THE AI RECEPTIONIST</p>
             <h2 className="hm-h2">Answers 24/7.<br /><span>Books while you sleep.</span></h2>

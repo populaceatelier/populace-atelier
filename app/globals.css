@@ -1183,3 +1183,21 @@ body:has(.cs){background:var(--cs-bg,#000)}
 .xs-btn.hero::after{inset:0;transform:none;background:linear-gradient(110deg,transparent 35%,rgba(255,255,255,.55) 50%,transparent 65%) no-repeat;background-size:250% 100%;animation:xs-shine2 3.2s ease-in-out infinite}
 @keyframes xs-shine2{0%{background-position:130% 0}60%,100%{background-position:-130% 0}}
 .xs-free{font-style:normal!important}
+/* Phone call demo: rose-gold look, matching the video */
+.hm-phone{background:radial-gradient(260px 220px at 15% 5%,rgba(231,150,174,.22),transparent 65%),radial-gradient(240px 260px at 100% 85%,rgba(214,165,120,.14),transparent 65%),linear-gradient(180deg,#140C11,#0B0709);border-color:#2A1D24;box-shadow:0 40px 80px rgba(0,0,0,.5),0 0 70px rgba(231,143,168,.18)}
+.hm-phone-top{border-bottom-color:rgba(242,175,191,.14)}
+.hm-phone-top .s{color:#B9A2A8!important}.hm-phone-top .b{color:#F6ECEA}
+.hm-wave i{background:linear-gradient(#FBE3C8,#E78FA8)}
+.hm-phone .ai,.hm-phone .me{padding:10px 13px 11px;border-radius:18px}
+.hm-phone .ai small,.hm-phone .me small{display:block;font-size:9.5px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;margin-bottom:3px}
+.hm-phone .ai{background:rgba(43,27,36,.92);color:#F6ECEA;border:1px solid rgba(242,175,191,.18);border-radius:18px 18px 18px 5px}
+.hm-phone .ai small{color:#F2AFBF}
+.hm-phone .me{background:linear-gradient(135deg,#FBE3C8,#F2AFBF 60%,#E98FA9);color:#2A0F19;border-radius:18px 18px 5px 18px;box-shadow:0 8px 20px rgba(231,143,168,.25)}
+.hm-phone .me small{color:#8A3B55}
+.hm-cal{background:#FBF4F1;color:#2A1A20}.hm-cal b{color:#2A1A20}
+.hm-text{background:rgba(251,244,241,.97);color:#2A1A20}
+.hm-intro-line{color:#F2AFBF;background:rgba(43,27,36,.9);border-color:rgba(242,175,191,.35)}
+/* Service card button: a clear outlined pill (no more dark squares) */
+.cs-svc .go{align-self:flex-start;justify-self:start;width:fit-content;align-items:center;gap:8px;background:transparent!important;color:inherit!important;border:1.5px solid color-mix(in srgb,currentColor 45%,transparent);padding:9px 16px!important;font-size:13.5px!important;font-weight:700;letter-spacing:.01em;transition:background .25s,color .25s,border-color .25s,gap .25s}
+.cs-svc:hover .go,.cs-svc:focus-visible .go{background:var(--ac0,var(--ac))!important;border-color:var(--ac0,var(--ac));color:var(--aci0,var(--aci))!important;gap:12px}
+.cs-li .go{background:transparent;color:inherit;border:1.5px solid color-mix(in srgb,currentColor 45%,transparent)}
