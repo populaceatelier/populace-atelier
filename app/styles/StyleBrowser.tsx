@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import LazyFrame from "@/components/LazyFrame";
 
 type B = { slug: string; name: string; trade: string };
 type L = { id: string; name: string; mood: string };
@@ -24,7 +25,7 @@ export default function StyleBrowser({ biz, looks }: { biz: B[]; looks: L[] }) {
         {looks.map((l) => (
           <article key={b.slug + l.id} className="sb-card">
             <a className="sb-shot" href={`/s/${b.slug}?d=${l.id}`} target="_blank" rel="noreferrer" aria-label={`Open the ${l.name} design full size`}>
-              <iframe src={`/s/${b.slug}?d=${l.id}`} title={`${b.name} · ${l.name}`} loading="lazy" tabIndex={-1} aria-hidden="true" />
+              <LazyFrame src={`/s/${b.slug}?d=${l.id}`} title={`${b.name} · ${l.name}`} />
               <span className="sb-open">Open full size ↗</span>
             </a>
             <div className="sb-meta"><b>{l.name}</b><span>{l.mood}</span></div>

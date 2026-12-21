@@ -1502,3 +1502,9 @@ html.lenis,html.lenis body{height:auto}.lenis.lenis-smooth{scroll-behavior:auto!
 .sb-foot .hm-btn.line{color:#1A1612;border-color:#1A1612;background:transparent}
 .sb-foot .hm-btn.line:hover{background:#1A1612;color:#F7F0E4}
 .sb-foot .hm-btn{max-width:100%;white-space:normal;text-align:center}
+/* Placeholder while a design preview is off screen / loading */
+.dv-wait{position:absolute;inset:0;display:block;background:#16130F;overflow:hidden}
+.dv-wait span{position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(232,199,122,.08) 50%,transparent 70%);background-size:200% 100%;animation:dv-shim 1.4s linear infinite}
+@keyframes dv-shim{from{background-position:120% 0}to{background-position:-80% 0}}
+.dv-box{position:relative}
+@media (prefers-reduced-motion:reduce){.dv-wait span{animation:none}}
