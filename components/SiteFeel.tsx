@@ -1,0 +1,32 @@
+"use client";
+import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
+
+// Small touches that make the site feel crafted: smooth scrolling, magnetic buttons, a back-to-top button
+// and a scroll progress line. Turns itself off for people who prefer less motion and inside previews.
+export default function SiteFeel() {
+  const path = usePathname();
+  const [top, setTop] = useState(false);
+  useEffect(() => {
+    if (window.self !== window.top) return; // inside a preview iframe
+    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const fine = matchMedia("(hover: hover) and (pointer: fine)").matches;
+    let lenis: { raf: (t: number) => void; destroy: () => void } | null = null; let raf = 0;
+    if (!calm && !path.startsWith("/admin")) {
+      import("lenis").then(({ default: Lenis }) => {
+        lenis = new Lenis({ lerp: 0.11, smoothWheel: true });
+        const loop = (t: number) => { lenis?.raf(t); raf = requestAnimationFrame(loop); }; raf = requestAnimationFrame(loop);
+      }).catch(() => {});
+    }
+    const bar = document.createElement("div"); bar.className = "sf-progress"; document.body.appendChild(bar);
+    const onScroll = () => { const h = document.documentElement.scrollHeight - innerHeight; const p = h > 0 ? scrollY / h : 0; bar.style.transform = `scaleX(${p})`; setTop(scrollY > innerHeight * 1.2); };
+    addEventListener("scroll", onScroll, { passive: true }); onScroll();
+    // Magnetic buttons: the button leans toward the cursor, then snaps back.
+    const sel = ".hm-btn, .xs-btn, .ck-go, .btn, .cs-btn";
+    const move = (e: PointerEvent) => { const b = (e.target as HTMLElement)?.closest?.(sel) as HTMLElement | null; if (!b) return; const r = b.getBoundingClientRect(); b.style.transform = `translate(${(e.clientX - r.left - r.width / 2) * 0.18}px, ${(e.clientY - r.top - r.height / 2) * 0.28}px)`; b.dataset.mag = "1"; };
+    const leave = (e: PointerEvent) => { const b = (e.target as HTMLElement)?.closest?.(sel) as HTMLElement | null; if (b && b.dataset.mag) { b.style.transform = ""; delete b.dataset.mag; } };
+    if (fine && !calm) { document.addEventListener("pointermove", move); document.addEventListener("pointerout", leave); }
+    return () => { cancelAnimationFrame(raf); lenis?.destroy(); bar.remove(); removeEventListener("scroll", onScroll); document.removeEventListener("pointermove", move); document.removeEventListener("pointerout", leave); };
+  }, [path]);
+  return <button className={`sf-top ${top ? "on" : ""}`} aria-label="Back to top" onClick={() => scrollTo({ top: 0, behavior: "smooth" })}>↑</button>;
+}
