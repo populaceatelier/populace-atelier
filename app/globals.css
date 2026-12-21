@@ -1598,3 +1598,4 @@ html.lenis,html.lenis body{height:auto}.lenis.lenis-smooth{scroll-behavior:auto!
 .paid-mark.ok{background:#DDF5E6;color:#1E7A44}
 .paid-card h1{margin:0 0 8px;font-size:26px}.paid-card p{color:#5A5246;line-height:1.5;margin:0 0 10px}.paid-small{font-size:13px;color:#8B8172!important}
 @media (max-width:700px){.ga-qr{display:none}}
+.px-rewrite{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:4px 0 12px;padding:12px 14px;border:1px dashed rgba(0,0,0,.15);border-radius:12px}

@@ -26,6 +26,12 @@ export default function ProspectsPanel() {
     const r: Report = await post({ action: "run" }); setBusy("");
     setMsg(r.note ? r.note : `Done: ${r.found} new businesses · ${r.built} got designs · ${r.emails} emails found · ${r.drafts} drafts written`); load();
   };
+  const rewriteAll = async () => {
+    setBusy("rewrite"); setMsg("Rewriting your unsent drafts with the new wording…");
+    let total = 0, left = 0;
+    for (let i = 0; i < 10; i++) { const r = await post({ action: "rewrite-all" }); total += r.rewritten || 0; left = r.left || 0; if (!left || !r.rewritten) break; }
+    setBusy(""); setMsg(`Rewrote ${total} draft${total === 1 ? "" : "s"}${left ? `. ${left} still to go: press again.` : "."}`); load();
+  };
   if (!d || !s) return <p className="small">Loading…</p>;
   const pById = Object.fromEntries(d.prospects.map((p) => [p.id, p]));
   const drafts = d.drafts.filter((x) => x.status === "draft");
@@ -97,6 +103,7 @@ export default function ProspectsPanel() {
         <button className={tab === "receptionist" ? "on" : ""} onClick={() => setTab("receptionist")}>Receptionist leads <b>{recs.length}</b></button>
       </div>
 
+      {tab === "drafts" && drafts.length > 0 && <div className="px-rewrite"><span className="small">Changed the wording? Update every unsent draft at once. Sent ones aren't touched.</span><button className="btn ghost" onClick={rewriteAll} disabled={!!busy}>{busy === "rewrite" ? "Rewriting…" : "Rewrite unsent drafts"}</button></div>}
       {tab === "drafts" && (drafts.length ? drafts.map((x) => <DraftCard key={x.id} x={x} p={pById[x.prospect_id]} post={post} reload={load} />) : <p className="adm-empty">No drafts waiting. Press Run now to find businesses.</p>)}
       {tab !== "drafts" && ((tab === "website" ? web : recs).length ? (
         <div className="card" style={{ padding: 0, overflow: "hidden" }}>
