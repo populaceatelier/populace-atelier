@@ -54,6 +54,28 @@ export default function SiteFx() {
     };
     document.addEventListener("pointermove", onMove, { passive: true });
 
+    // Colors from the photo: read the main photo's strongest color and tint the hero and glows with it.
+    const site = document.querySelector<HTMLElement>(".cs");
+    const heroPic = document.querySelector<HTMLElement>(".cs #top [style*='background-image']");
+    const m = heroPic && /url\(["']?([^"')]+)/.exec(heroPic.style.backgroundImage);
+    if (site && m) {
+      let u = m[1]; if (u.startsWith("/api/photo")) u = u.replace(/[?&]w=\d+/, "") + "&w=200&raw=1";
+      const img = new Image(); img.crossOrigin = "anonymous"; img.src = u;
+      img.onload = () => {
+        try {
+          const c = document.createElement("canvas"); c.width = c.height = 24; const g = c.getContext("2d")!; g.drawImage(img, 0, 0, 24, 24);
+          const d = g.getImageData(0, 0, 24, 24).data; let best = [0, 0, 0], score = -1, sum = [0, 0, 0], n = 0;
+          for (let i = 0; i < d.length; i += 4) {
+            const [r, gg, b] = [d[i], d[i + 1], d[i + 2]]; const mx = Math.max(r, gg, b), mn = Math.min(r, gg, b); const l = (mx + mn) / 510, s = mx === mn ? 0 : (mx - mn) / (255 - Math.abs(mx + mn - 255));
+            sum[0] += r; sum[1] += gg; sum[2] += b; n++;
+            const sc = s * (1 - Math.abs(l - 0.5) * 1.6); if (sc > score) { score = sc; best = [r, gg, b]; }
+          }
+          const pick = score > 0.18 ? best : sum.map((x) => Math.round(x / n));
+          site.style.setProperty("--pc", `rgb(${pick.join(",")})`); site.classList.add("has-pc");
+        } catch { /* photo couldn't be read */ }
+      };
+    }
+
     // Live 3D hero: photo layers drift against the mouse, text drifts with it, so a flat photo feels deep.
     // Touchable surface: a soft light follows the cursor across the hero, and a ripple spreads where you click.
     const hero = document.querySelector<HTMLElement>(".cs #top");

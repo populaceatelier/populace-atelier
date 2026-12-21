@@ -45,14 +45,18 @@ export default function CustomerSite({ biz, t, page = "home", base = `/s/${biz.s
   const sample = isSample(biz.slug);
   const words = biz.name.split(" ");
   const sf = surfaces(t);
-  const vars = { "--ac0": t.accent === t.bg ? t.ink : t.accent, "--aci0": t.accent === t.bg ? t.bg : t.accentInk, "--light": sf.light, "--dark": sf.dark, "--acP": sf.p.ac, "--aciP": sf.p.aci, "--acD": sf.d.ac, "--aciD": sf.d.aci, "--bg": t.bg, "--ink": t.ink, "--ac": t.accent === t.bg ? t.ink : t.accent, "--aci": t.accent === t.bg ? t.bg : t.accentInk, "--font": t.font } as React.CSSProperties;
+  const vars = { "--ac0": t.accent === t.bg ? t.ink : t.accent, "--aci0": t.accent === t.bg ? t.bg : t.accentInk, "--light": sf.light, "--dark": sf.dark, "--acP": sf.p.ac, "--aciP": sf.p.aci, "--acD": sf.d.ac, "--aciD": sf.d.aci, "--bg": t.bg, "--ink": t.ink, "--ac": t.accent === t.bg ? t.ink : t.accent, "--aci": t.accent === t.bg ? t.bg : t.accentInk, "--font": t.font, "--body": t.body || "Manrope, Arial, sans-serif" } as React.CSSProperties;
   const stars = (n: number) => "★".repeat(Math.max(1, Math.min(5, Math.round(n || 5))));
   const city = biz.city.split(",")[0];
   const links = [{ label: "Book online", href: book }, { label: "Google reviews", href: biz.mapsUrl || "#reviews" }, { label: "Call us", href: tel }, { label: "Directions", href: biz.mapsUrl || "#visit" }];
   const kicker = cat === "food" ? "On the menu" : "Services";
   const slideshow = bp.slideshow && photos.length >= 3;
 
-  const title = <h1 className="cs-title">{words.map((w, i) => <span key={i} className="cs-word" style={{ animationDelay: `${0.15 + i * 0.09}s` }}>{w} </span>)}</h1>;
+  const kinetic = t.id === "bold" || t.id === "street";
+  let li = 0;
+  const title = kinetic
+    ? <h1 className="cs-title cs-kinetic" aria-label={biz.name}>{words.map((w, i) => <span key={i} className="cs-kw" aria-hidden="true">{w.split("").map((c, j) => <span key={j} className="cs-ch" style={{ animationDelay: `${0.12 + (li++) * 0.045}s` }}>{c}</span>)}{" "}</span>)}</h1>
+    : <h1 className="cs-title">{words.map((w, i) => <span key={i} className="cs-word" style={{ animationDelay: `${0.15 + i * 0.09}s` }}>{w} </span>)}</h1>;
   const pill = biz.rating ? <p className="cs-pill cs-up" style={{ animationDelay: ".05s" }}><span className="cs-stars">{stars(biz.rating)}</span> {biz.rating} on Google{biz.reviewCount ? ` · ${biz.reviewCount} reviews` : ""}</p> : null;
   const tagline = <p className="cs-tag cs-up" style={{ animationDelay: `${0.3 + words.length * 0.09}s` }}>{biz.tagline}</p>;
   const ctas = <div className="cs-ctas cs-up" style={{ animationDelay: `${0.45 + words.length * 0.09}s` }}><a href={book} className="cs-btn">{cat === "food" ? "Reserve a table" : "Book online"}</a><a href={tel} className="cs-btn ghost">Call {biz.phone}</a></div>;
