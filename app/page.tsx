@@ -3,6 +3,7 @@ import HoverNav from "@/components/HoverNav";
 import VideoButton from "@/components/home/VideoButton";
 import CallDemo from "@/components/home/CallDemo";
 import ExampleShowcase from "@/components/home/ExampleShowcase";
+import CinemaHero from "@/components/home/CinemaHero";
 import { TEMPLATES } from "@/lib/templates";
 import { SAMPLE_LIST } from "@/lib/samples";
 
@@ -101,6 +102,8 @@ export default function Home() {
           </div>
         </div>
       </section>
+
+      <CinemaHero />
 
       <section id="demo" className="hm-sec dark">
         <div className="hm-wrap hm-demo">

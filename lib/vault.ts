@@ -24,7 +24,7 @@ export const VAULT: VaultItem[] = [
   { id: "hero-poster", name: "Poster", kind: "hero", status: "live", what: "Huge name, photo layered with parallax.", where: "Customer sites" },
   { id: "hero-collage", name: "Collage", kind: "hero", status: "live", what: "A mosaic of their Google photos.", where: "Customer sites" },
   { id: "hero-arch", name: "Arch", kind: "hero", status: "live", what: "Photo in an arch frame with a spinning badge.", where: "Customer sites" },
-  { id: "hero-cinematic", name: "Cinematic scroll video", kind: "scroll", status: "planned", what: "A short video plays forward and back as you scroll.", where: "Home hero", source: "Archer Jet, watch, camera videos" },
+  { id: "hero-cinematic", name: "Cinematic scroll video", kind: "scroll", status: "live", what: "A short video plays forward and back as you scroll.", where: "Home page, between Examples and the receptionist demo", source: "Archer Jet, watch, camera videos" },
 
   { id: "3d-pushin", name: "Live 3D photo", kind: "3d", status: "live", what: "Hero photo slowly pushes in and shifts with the mouse in layers.", where: "All customer designs", source: "Casa Pietra / Living Room" },
   { id: "3d-tilt", name: "3D card tilt", kind: "3d", status: "live", what: "Cards tilt toward the cursor.", where: "Customer sites" },
