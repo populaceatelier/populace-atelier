@@ -1223,3 +1223,4 @@ body:has(.cs){background:var(--cs-bg,#000)}
 .cs .cs-ctas .cs-btn:not(.ghost){background:var(--ac0)!important;color:var(--aci0)!important;border:0;box-shadow:0 10px 30px color-mix(in srgb,var(--ac0) 40%,transparent);position:relative;overflow:hidden}
 .cs .cs-ctas .cs-btn:not(.ghost)::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 35%,rgba(255,255,255,.45) 50%,transparent 65%) no-repeat;background-size:250% 100%;animation:xs-shine2 3.6s ease-in-out infinite}
 @media (prefers-reduced-motion:reduce){.cs .cs-svc::before,.cs .cs-ctas .cs-btn::after{animation:none}}
+.xs-btn.ghost{overflow:visible;position:relative}.xs-btn.ghost .xs-free{right:14px}
