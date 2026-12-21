@@ -1,6 +1,7 @@
 import "./globals.css";
 import SiteChrome from "@/components/SiteChrome";
 import SiteFeel from "@/components/SiteFeel";
+import { Analytics } from "@vercel/analytics/react";
 import type { Metadata } from "next";
 
 const SITE = process.env.SITE_URL || "https://populaceatelier.com";
@@ -20,6 +21,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <SiteChrome />
         <div id="main">{children}</div>
         <SiteFeel />
+        <Analytics />
       </body>
     </html>
   );

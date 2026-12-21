@@ -26,7 +26,22 @@ export default function SiteFeel() {
     const move = (e: PointerEvent) => { const b = (e.target as HTMLElement)?.closest?.(sel) as HTMLElement | null; if (!b) return; const r = b.getBoundingClientRect(); b.style.transform = `translate(${(e.clientX - r.left - r.width / 2) * 0.18}px, ${(e.clientY - r.top - r.height / 2) * 0.28}px)`; b.dataset.mag = "1"; };
     const leave = (e: PointerEvent) => { const b = (e.target as HTMLElement)?.closest?.(sel) as HTMLElement | null; if (b && b.dataset.mag) { b.style.transform = ""; delete b.dataset.mag; } };
     if (fine && !calm) { document.addEventListener("pointermove", move); document.addEventListener("pointerout", leave); }
-    return () => { cancelAnimationFrame(raf); lenis?.destroy(); bar.remove(); removeEventListener("scroll", onScroll); document.removeEventListener("pointermove", move); document.removeEventListener("pointerout", leave); };
+    // Custom cursor on our own pages (not customer sites or admin): a gold dot that grows into "View" or "Book".
+    let cur: HTMLDivElement | null = null, curMove: ((e: PointerEvent) => void) | null = null;
+    if (fine && !calm && !path.startsWith("/s/") && !path.startsWith("/admin")) {
+      cur = document.createElement("div"); cur.className = "sf-cur"; cur.innerHTML = "<span></span>"; document.body.appendChild(cur); document.documentElement.classList.add("has-cur");
+      let x = -100, y = -100, cx = -100, cy = -100, r2 = 0;
+      const loop = () => { cx += (x - cx) * 0.22; cy += (y - cy) * 0.22; cur!.style.transform = `translate(${cx}px,${cy}px)`; r2 = requestAnimationFrame(loop); }; r2 = requestAnimationFrame(loop);
+      curMove = (e) => {
+        x = e.clientX; y = e.clientY; const t = e.target as HTMLElement;
+        const lab = t.closest?.(".xs-stage,.xs-screen,.dv,.hm-sample") ? "View" : t.closest?.(".hm-btn,.xs-btn,.ck-go,.btn,.cs-btn") ? (/(book|try|demo|call|pay|start|get)/i.test(t.closest?.("a,button")?.textContent || "") ? "Go" : "") : "";
+        const hover = !!t.closest?.("a,button,summary,label,input,select,textarea");
+        cur!.className = `sf-cur ${lab ? "big" : hover ? "hov" : ""}`; cur!.firstElementChild!.textContent = lab;
+      };
+      document.addEventListener("pointermove", curMove, { passive: true });
+      const stop = () => cancelAnimationFrame(r2); (cur as unknown as { _stop: () => void })._stop = stop;
+    }
+    return () => { if (cur) { (cur as unknown as { _stop: () => void })._stop(); cur.remove(); document.documentElement.classList.remove("has-cur"); } if (curMove) document.removeEventListener("pointermove", curMove); cancelAnimationFrame(raf); lenis?.destroy(); bar.remove(); removeEventListener("scroll", onScroll); document.removeEventListener("pointermove", move); document.removeEventListener("pointerout", leave); };
   }, [path]);
   return <button className={`sf-top ${top ? "on" : ""}`} aria-label="Back to top" onClick={() => scrollTo({ top: 0, behavior: "smooth" })}>↑</button>;
 }

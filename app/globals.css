@@ -1357,3 +1357,27 @@ html.lenis,html.lenis body{height:auto}.lenis.lenis-smooth{scroll-behavior:auto!
 .cs-kinetic::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.35) 50%,transparent 65%) no-repeat;background-size:250% 100%;-webkit-mask:linear-gradient(#000 0 0);mix-blend-mode:overlay;animation:xs-shine2 5s 1.6s ease-in-out infinite;pointer-events:none}
 @media (prefers-reduced-motion:reduce){.cs-kinetic .cs-ch{animation:none}.cs-kinetic::after{display:none}}
 .cs-kinetic::after{display:none!important}
+/* ===== FAQs ===== */
+.hm-faq{display:grid;grid-template-columns:minmax(260px,.8fr) 1.4fr;gap:48px;align-items:start}
+.faq-list{display:grid;gap:10px}
+.faq{border:1px solid #e4dccb;border-radius:18px;background:#fff;transition:border-color .25s,box-shadow .25s}
+.faq[open]{border-color:#D4AE62;box-shadow:0 12px 30px rgba(0,0,0,.06)}
+.faq summary,.cs-fq summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:16px;padding:18px 22px;font-weight:700;font-size:17px}
+.faq summary::-webkit-details-marker,.cs-fq summary::-webkit-details-marker{display:none}
+.faq summary i,.cs-fq summary i{font-style:normal;width:30px;height:30px;flex:none;border-radius:50%;display:grid;place-items:center;background:#141210;color:#F3D592;transition:transform .3s}
+.faq[open] summary i,.cs-fq[open] summary i{transform:rotate(45deg)}
+.faq p{margin:0;padding:0 22px 20px;color:#4d463b;line-height:1.6}
+.cs-faqs{display:grid;gap:10px;max-width:860px}
+.cs-fq{border:1px solid var(--line);border-radius:18px;background:color-mix(in srgb,var(--ink) 4%,transparent)}
+.cs-fq[open]{border-color:var(--ac0)}
+.cs-fq summary i{background:var(--ac0);color:var(--aci0)}
+.cs-fq p{margin:0;padding:0 22px 20px;opacity:.85;line-height:1.6}
+@media (max-width:860px){.hm-faq{grid-template-columns:1fr;gap:20px}}
+/* ===== Custom cursor (our own pages, computers only) ===== */
+.sf-cur{position:fixed;left:0;top:0;z-index:10000;pointer-events:none;width:0;height:0}
+.sf-cur span{position:absolute;left:-6px;top:-6px;width:12px;height:12px;border-radius:50%;background:#D4AE62;display:grid;place-items:center;font:800 12px/1 Manrope,sans-serif;color:#141210;letter-spacing:.04em;transition:width .3s cubic-bezier(.3,1.4,.5,1),height .3s cubic-bezier(.3,1.4,.5,1),left .3s,top .3s,background .3s,opacity .3s;box-shadow:0 0 0 1px rgba(20,18,16,.35)}
+.sf-cur.hov span{width:36px;height:36px;left:-18px;top:-18px;background:rgba(212,174,98,.35)}
+.sf-cur.big span{width:74px;height:74px;left:-37px;top:-37px;background:#F3D592}
+.cs-faqs{max-width:1180px;margin:0 auto;padding:0 24px;box-sizing:border-box}.cs-faqs>.cs-fq{max-width:860px}
+.cs-bookwrap.teaser{display:grid!important}
+.cs-bookcard.cs-bookteaser{display:flex!important;flex-direction:column;justify-content:center;align-items:flex-start}

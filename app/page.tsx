@@ -25,6 +25,17 @@ const PLANS = [
 
 const brand = <>Populace <i>Atelier</i></>;
 
+const FAQ = [
+  { q: "Do I need a website already?", a: "No. We build your site from your Google photos, reviews, services and hours. If you already have a website, you can get just the AI receptionist." },
+  { q: "How do the six free designs work?", a: "Tell us your business name and city. In about 10 seconds you get six different designs of your real website. You only pay if you love one." },
+  { q: "I already use Booksy, Square or Vagaro. Will this work?", a: "Yes. The receptionist books into Google Calendar or Outlook. If you use another booking app, you get an instant alert for each booking so you can add it there." },
+  { q: "Does the AI receptionist sound like a robot?", a: "No. It sounds like a friendly front-desk person, answers as your business, and knows your services, prices and hours. Call the demo line to hear it." },
+  { q: "What happens if a caller wants a real person?", a: "It transfers the call to your front desk or cell phone right away." },
+  { q: "Do I keep my phone number?", a: "Yes. You forward your existing number to the receptionist when you're busy or closed. Customers call the same number they always have." },
+  { q: "Can I cancel?", a: "Yes, any time. Monthly plans stay live until the end of the month you paid for. There are no contracts." },
+  { q: "Can I change my colors or design later?", a: "Yes. Every design comes in 12 color schemes, and we update your info for you on the monthly plan." },
+];
+
 export default function Home() {
   return (
     <main className="hm">
@@ -33,7 +44,7 @@ export default function Home() {
 
       <HoverNav brand={brand}
         theme={{ bg: "#100E0C", ink: "#F2E9DA", muted: "#A99C86", accent: "#D4AE62", line: "#2a2520" }}
-        items={[{ href: "#top", label: "Home" }, { href: "#how", label: "How it works" }, { href: "#examples", label: "Examples" }, { href: "#demo", label: "AI receptionist" }, { href: "#pricing", label: "Pricing" }, { href: "#puzzle", label: "10% off puzzle", hot: true }, { href: "/account", label: "My account" }]}
+        items={[{ href: "#top", label: "Home" }, { href: "#how", label: "How it works" }, { href: "#examples", label: "Examples" }, { href: "#demo", label: "AI receptionist" }, { href: "#pricing", label: "Pricing" }, { href: "#faq", label: "FAQ" }, { href: "#puzzle", label: "10% off puzzle", hot: true }, { href: "/account", label: "My account" }]}
         cards={[
           { href: "#examples", label: "Websites", sub: "Six designs from your own photos and reviews." },
           { href: "#demo", label: "AI receptionist", sub: "Answers every call and books into your calendar." },
@@ -133,6 +144,15 @@ export default function Home() {
           {[...REVIEWS, ...REVIEWS].map((r, i) => (
             <div key={i} className="hm-rev" aria-hidden={i >= REVIEWS.length}><span>★★★★★</span><p>&ldquo;{r.text}&rdquo;</p><small>{r.who}</small></div>
           ))}
+        </div>
+      </section>
+
+      <section id="faq" className="hm-sec white">
+        <div className="hm-wrap hm-faq">
+          <div><p className="hm-k">QUESTIONS</p><h2 className="hm-h2">Before you ask.</h2><p className="hm-lead">Still wondering? Call our demo line and ask the receptionist, or email success@populaceatelier.com.</p></div>
+          <div className="faq-list">
+            {FAQ.map((f, i) => <details key={i} className="faq"><summary>{f.q}<i aria-hidden="true">+</i></summary><p>{f.a}</p></details>)}
+          </div>
         </div>
       </section>
 

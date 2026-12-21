@@ -51,6 +51,15 @@ export default function CustomerSite({ biz, t, page = "home", base = `/s/${biz.s
   const links = [{ label: "Book online", href: book }, { label: "Google reviews", href: biz.mapsUrl || "#reviews" }, { label: "Call us", href: tel }, { label: "Directions", href: biz.mapsUrl || "#visit" }];
   const kicker = cat === "food" ? "On the menu" : "Services";
   const slideshow = bp.slideshow && photos.length >= 3;
+  // Short FAQ built only from facts we have (services, prices, hours, address), nothing invented.
+  const priced = biz.services.filter((s) => s.price).slice(0, 4);
+  const faqs = [
+    { q: cat === "food" ? "Can I reserve a table online?" : "How do I book?", a: cat === "food" ? `Yes. Use Reservations on this site any time, day or night, or call ${biz.phone}.` : `Book online any time, day or night, on our Book page. Or call ${biz.phone}. Our phone is answered 24/7.` },
+    ...(priced.length ? [{ q: cat === "food" ? "What's on the menu?" : "How much do services cost?", a: priced.map((s) => `${s.name}: ${s.price}`).join(" · ") + (biz.services.length > priced.length ? ". See all prices on our Services page." : ".") }] : []),
+    ...(biz.hours ? [{ q: "What are your hours?", a: biz.hours }] : []),
+    ...(biz.address ? [{ q: "Where are you located?", a: `${biz.address}. Tap Directions below for a map.` }] : []),
+    { q: "Can I change or cancel my booking?", a: `Yes. Call or text ${biz.phone} and we'll take care of it.` },
+  ];
 
   const kinetic = t.id === "bold" || t.id === "street";
   let li = 0;
@@ -319,6 +328,13 @@ export default function CustomerSite({ biz, t, page = "home", base = `/s/${biz.s
 
       {home ? heroEl : pageHead}
       {panels}
+
+      {(home || page === "services") && <div className={`cs-panel ${shade++ % 2 ? "deep" : "paper"}`}>
+      <section id="faq" className="cs-sec cs-faq">
+        <div className="cs-head" data-r><p className="cs-k">Good to know</p><h2>Questions, answered</h2></div>
+        <div className="cs-faqs" data-r>{faqs.map((f, i) => <details key={i} className="cs-fq"><summary>{f.q}<i aria-hidden="true">+</i></summary><p>{f.a}</p></details>)}</div>
+      </section>
+      </div>}
 
       <div className={`cs-panel ${shade++ % 2 ? "deep" : "paper"}`}>
       <section id="visit" className="cs-sec cs-visit">
