@@ -6,7 +6,7 @@ export const metadata = { title: "Browse every design", description: "Six websit
 
 // "Pick your style": a spinning wall of every design, then all six designs for a business like yours, live.
 export default function Styles() {
-  const biz = Object.values(SAMPLES).map((s) => ({ slug: s.slug, name: s.name, trade: s.trade, photo: s.photos[0] }));
+  const biz = Object.values(SAMPLES).map((s) => ({ slug: s.slug, name: s.name, trade: s.trade, photo: s.photos[0].replace("w=1200", "w=360").replace("q=70", "q=55") }));
   const cards = biz.flatMap((b, i) => TEMPLATES.map((t, j) => ({ key: `${b.slug}-${t.id}`, name: b.name, photo: b.photo, font: t.font, bg: t.bg, ink: t.ink, accent: t.accent === t.bg ? t.ink : t.accent, aci: t.accent === t.bg ? t.bg : t.accentInk, look: t.name, n: i * 6 + j })));
   const ring = (list: typeof cards, cls: string) => (
     <div className={`sw-ring ${cls}`} aria-hidden="true">
@@ -23,7 +23,7 @@ export default function Styles() {
   return (
     <main className="sw">
       <section className="sw-hero">
-        <div className="sw-stage">{ring(cards.filter((c) => c.n % 2 === 0), "a")}{ring(cards.filter((c) => c.n % 2 === 1), "b")}</div>
+        <div className="sw-stage">{ring(cards.filter((c) => c.n % 2 === 0), "a")}{ring(cards.filter((c) => c.n % 2 === 1), "b")}{ring(cards.filter((c) => c.n % 3 === 0), "m")}</div>
         <div className="sw-copy">
           <p className="hm-k">EVERY DESIGN, LIVE</p>
           <h1>Find the look that <span>fits your business</span></h1>

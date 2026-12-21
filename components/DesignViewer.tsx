@@ -15,7 +15,7 @@ export default function DesignViewer({ src, name }: { src: string; name: string 
     // Phones get the lighter phone-size page by default.
     if (matchMedia("(max-width: 700px)").matches) setView("phone");
     const small = matchMedia("(max-width: 860px), (pointer: coarse)").matches;
-    const io = new IntersectionObserver((e) => setLive(e[0].isIntersecting), { rootMargin: small ? "150px 0px" : "600px 0px" });
+    const io = new IntersectionObserver((e) => setLive(e[0].isIntersecting), { rootMargin: small ? "0px" : "600px 0px" });
     io.observe(el);
     return () => { ro.disconnect(); io.disconnect(); };
   }, []);

@@ -1508,3 +1508,11 @@ html.lenis,html.lenis body{height:auto}.lenis.lenis-smooth{scroll-behavior:auto!
 @keyframes dv-shim{from{background-position:120% 0}to{background-position:-80% 0}}
 .dv-box{position:relative}
 @media (prefers-reduced-motion:reduce){.dv-wait span{animation:none}}
+/* Designs page wall: phones get one light ring of 10 cards (two full rings crashed iPhone Safari) */
+.sw-ring.m{display:none}
+@media (max-width:760px),(pointer:coarse){
+  .sw-ring.a,.sw-ring.b{display:none}
+  .sw-ring.m{display:block;--r:380px;width:170px;height:112px;top:calc(50% - 250px);animation-duration:60s}
+  .sw-card{box-shadow:none;border:1px solid rgba(255,255,255,.08)}
+  .sw-ph{opacity:.45}
+}
