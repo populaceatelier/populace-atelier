@@ -65,6 +65,8 @@ export async function POST(req: Request) {
   if (limited(ip, 8)) return NextResponse.json({ error: "Too many tries. Please wait a minute." }, { status: 429 });
   const b = await req.json().catch(() => null);
   if (!b || typeof b.slug !== "string") return NextResponse.json({ error: "Bad request" }, { status: 400 });
+  // Spam guard: a hidden "website" field people never see, and a form filled in under 3 seconds, both mean a bot.
+  if (b.website || (typeof b.t === "number" && b.t < 3000)) return NextResponse.json({ ok: true, demo: true, when: "", staff: null });
   const x = await load(b.slug); if (!x) return NextResponse.json({ error: "Online booking isn't available." }, { status: 404 });
   const name = String(b.name || "").trim().slice(0, 80), phone = String(b.phone || "").replace(/\D/g, "");
   if (name.length < 2 || !name.includes(" ")) return NextResponse.json({ error: "Please enter your first and last name." }, { status: 400 });

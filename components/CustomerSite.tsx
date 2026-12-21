@@ -344,11 +344,11 @@ export default function CustomerSite({ biz, t, page = "home", base = `/s/${biz.s
           {biz.hours.includes(" · ") && biz.hours.split(" · ").length > 3
             ? <ul className="cs-hours">{biz.hours.split(" · ").map((h) => { const [d, ...rest] = h.split(" "); return <li key={h}><b>{d}</b><span>{rest.join(" ")}</span></li>; })}</ul>
             : <p className="cs-big">{biz.hours}</p>}
-          <p><a href={biz.mapsUrl} target="_blank" rel="noreferrer">{biz.address}</a></p>
-          <p><a href={tel}>{biz.phone}</a></p>
+          <p className="cs-copyrow"><a href={biz.mapsUrl} target="_blank" rel="noreferrer">{biz.address}</a><button type="button" className="cs-copy" data-copy={biz.address} aria-label="Copy address">Copy</button></p>
+          <p className="cs-copyrow"><a href={tel}>{biz.phone}</a><button type="button" className="cs-copy" data-copy={biz.phone} aria-label="Copy phone number">Copy</button></p>
           <div className="cs-ctas"><a href={book} className="cs-btn">{cat === "food" ? "Reserve" : "Book online"}</a><a href={biz.mapsUrl} target="_blank" rel="noreferrer" className="cs-btn ghost">Directions</a></div>
         </div>
-        <div className="cs-map" data-r>
+        <div className={`cs-map ${["classic", "bold", "street"].includes(t.id) && !/^(#F|#E)/i.test(t.bg) ? "dark" : ""}`} data-r>
           <iframe title={`Map to ${biz.name}`} loading="lazy" referrerPolicy="no-referrer-when-downgrade" src={`https://www.google.com/maps?q=${encodeURIComponent(biz.address)}&output=embed`} />
         </div>
       </section>

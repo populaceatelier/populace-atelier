@@ -22,7 +22,7 @@ export default function BookingWidget({ slug, t, phone, anchor = "book" }: { slu
   const [party, setParty] = useState(2);
   const [date, setDate] = useState(""); const [slots, setSlots] = useState<Slot[] | null>(null); const [slot, setSlot] = useState<Slot | null>(null);
   const [name, setName] = useState(""); const [tel, setTel] = useState("");
-  const [busy, setBusy] = useState(false); const [err, setErr] = useState(""); const [done, setDone] = useState("");
+  const [busy, setBusy] = useState(false); const [hp, setHp] = useState(""); const opened = useRef(Date.now()); const [doneAt, setDoneAt] = useState<{ date: string; time: string; mins: number } | null>(null); const [err, setErr] = useState(""); const [done, setDone] = useState("");
 
   useEffect(() => {
     fetch(`/api/book?slug=${encodeURIComponent(slug)}`).then((r) => r.json()).then((j: Info) => {
@@ -74,9 +74,10 @@ export default function BookingWidget({ slug, t, phone, anchor = "book" }: { slu
   async function confirm() {
     if (!slot) return;
     setBusy(true); setErr("");
-    const r = await fetch("/api/book", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ slug, date, time: slot.time, staff: slot.staff || staff, service, party, name, phone: tel }) }).catch(() => null);
+    const r = await fetch("/api/book", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ slug, date, time: slot.time, staff: slot.staff || staff, service, party, name, phone: tel, website: hp, t: Date.now() - opened.current }) }).catch(() => null);
     const j = r ? await r.json().catch(() => ({})) : {};
     setBusy(false);
+    if (r?.ok) setDoneAt({ date, time: slot.time, mins: totalMin || 60 });
     if (r?.ok) setDone(`${j.when}${j.staff ? ` with ${j.staff}` : ""}${j.demo ? " (example, nothing was booked)" : ""}`);
     else { setErr(j.error || "Booking failed. Please call us instead."); if (r?.status === 409) { setSlot(null); setStep("time"); } }
   }
@@ -102,6 +103,15 @@ export default function BookingWidget({ slug, t, phone, anchor = "book" }: { slu
           <h3>You&apos;re booked!</h3>
           <p>{service ? `${service} · ` : ""}{done}</p>
           <p className="bk-small">Need to change it? Call <a href={`tel:${phone.replace(/[^\d+]/g, "")}`}>{phone}</a>.</p>
+          {doneAt && !info.demo && (() => {
+            const [y, mo, d] = doneAt.date.split("-").map(Number); const [h, mi] = doneAt.time.split(":").map(Number);
+            const st = new Date(y, mo - 1, d, h, mi), en = new Date(st.getTime() + doneAt.mins * 60000);
+            const f = (x: Date) => x.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+            const title = `${service || "Appointment"} at ${document.title.split("·")[0].trim()}`;
+            const g = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(title)}&dates=${f(st)}/${f(en)}`;
+            const ics = `data:text/calendar;charset=utf-8,${encodeURIComponent(`BEGIN:VCALENDAR\nVERSION:2.0\nBEGIN:VEVENT\nDTSTART:${f(st)}\nDTEND:${f(en)}\nSUMMARY:${title}\nEND:VEVENT\nEND:VCALENDAR`)}`;
+            return <div className="bk-cal-add"><a href={g} target="_blank" rel="noreferrer">＋ Google Calendar</a><a href={ics} download="appointment.ics">＋ Apple / Outlook</a></div>;
+          })()}
         </div>
       ) : (
         <>
@@ -180,6 +190,7 @@ export default function BookingWidget({ slug, t, phone, anchor = "book" }: { slu
               </div>
             </div>
             <div className="bk-form">
+              <input className="bk-hp" tabIndex={-1} autoComplete="off" aria-hidden="true" value={hp} onChange={(e) => setHp(e.target.value)} name="website" />
               <input value={name} onChange={(e) => setName(e.target.value)} placeholder="First and last name" autoComplete="name" />
               <input value={tel} onChange={(e) => setTel(e.target.value)} placeholder="Phone number" inputMode="tel" autoComplete="tel" />
               <p className="bk-small">We&apos;ll text you a confirmation.</p>

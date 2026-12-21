@@ -54,6 +54,13 @@ export default function SiteFx() {
     };
     document.addEventListener("pointermove", onMove, { passive: true });
 
+    // Tap to copy (address, phone).
+    const onCopy = (e: MouseEvent) => {
+      const b = (e.target as HTMLElement).closest<HTMLButtonElement>(".cs-copy"); if (!b) return;
+      navigator.clipboard?.writeText(b.dataset.copy || "").then(() => { const t = b.textContent; b.textContent = "Copied ✓"; b.classList.add("ok"); setTimeout(() => { b.textContent = t; b.classList.remove("ok"); }, 1600); }).catch(() => {});
+    };
+    document.addEventListener("click", onCopy);
+
     // Colors from the photo: read the main photo's strongest color and tint the hero and glows with it.
     const site = document.querySelector<HTMLElement>(".cs");
     const heroPic = document.querySelector<HTMLElement>(".cs #top [style*='background-image']");
@@ -91,6 +98,7 @@ export default function SiteFx() {
       hero.addEventListener("pointermove", heroMove); hero.addEventListener("pointerleave", heroLeave); hero.addEventListener("pointerdown", heroDown);
     }
     return () => {
+      document.removeEventListener("click", onCopy);
       if (hero && heroMove) { hero.removeEventListener("pointermove", heroMove); hero.removeEventListener("pointerleave", heroLeave!); hero.removeEventListener("pointerdown", heroDown!); hero.querySelector(".cs-touch")?.remove(); } io?.disconnect(); window.removeEventListener("scroll", onScroll); document.removeEventListener("pointermove", onMove); };
   }, []);
   return null;
