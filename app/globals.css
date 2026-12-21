@@ -1324,3 +1324,23 @@ html.lenis,html.lenis body{height:auto}.lenis.lenis-smooth{scroll-behavior:auto!
 .vd-cur b{position:absolute;left:var(--x);top:var(--y);transform:translate(-50%,-50%);font-size:12px;color:#141210;pointer-events:none}
 .vt-st{align-self:center;height:auto;min-height:0}
 .vd-letters{display:flex;align-items:center;justify-content:center}.vd-hero{place-items:stretch}.vd-hero i{display:block}.vd-pal{place-items:center stretch}
+/* ===== Live 3D hero + touchable surface (customer sites) ===== */
+.cs #top{--hx:0;--hy:0}
+.cs-hero-img>div{translate:calc(var(--hx) * -34px) calc(var(--hy) * -24px)}
+.cs-hero-in{translate:calc(var(--hx) * 14px) calc(var(--hy) * 10px);transition:none}
+.cs-poster-pics>div:nth-child(1){translate:calc(var(--hx) * -18px) calc(var(--hy) * -14px)}
+.cs-poster-pics>div:nth-child(2){translate:calc(var(--hx) * -34px) calc(var(--hy) * -22px)}
+.cs-poster-pics>div:nth-child(3){translate:calc(var(--hx) * -50px) calc(var(--hy) * -30px)}
+.cs-mosaic>div:nth-child(1){translate:calc(var(--hx) * -20px) calc(var(--hy) * -16px)}
+.cs-mosaic>div:nth-child(2){translate:calc(var(--hx) * -40px) calc(var(--hy) * -26px)}
+.cs-mosaic>div:nth-child(3){translate:calc(var(--hx) * -28px) calc(var(--hy) * -34px)}
+.cs-archpic>div{translate:calc(var(--hx) * -26px) calc(var(--hy) * -18px);scale:1.08}
+.cs-badge{translate:calc(var(--hx) * 30px) calc(var(--hy) * 24px)}
+.cs-float{translate:calc(var(--hx) * 26px) calc(var(--hy) * 18px)}
+.cs-poster-name{translate:calc(var(--hx) * 10px) 0}
+.cs-touch{position:absolute;inset:0;z-index:1;pointer-events:none;opacity:0;transition:opacity .5s;background:radial-gradient(380px circle at var(--tx,50%) var(--ty,50%),color-mix(in srgb,var(--ac0) 22%,transparent),transparent 65%);mix-blend-mode:screen}
+.cs-hero-in,.cs-poster-row,.cs-poster-name{position:relative;z-index:2}
+.cs #top.touching .cs-touch{opacity:1}
+.cs-ripple{position:absolute;width:20px;height:20px;margin:-10px;border-radius:50%;border:2px solid color-mix(in srgb,var(--ac0) 80%,#fff);animation:cs-ripple 1.1s cubic-bezier(.2,.7,.2,1) forwards}
+@keyframes cs-ripple{to{transform:scale(22);opacity:0;border-width:.5px}}
+.clean #top .cs-touch,.cs:not(.cs-full) #top .cs-touch{mix-blend-mode:normal}

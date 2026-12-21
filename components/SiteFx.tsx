@@ -53,7 +53,23 @@ export default function SiteFx() {
       card.style.setProperty("--mx", `${e.clientX - r.left}px`); card.style.setProperty("--my", `${e.clientY - r.top}px`);
     };
     document.addEventListener("pointermove", onMove, { passive: true });
-    return () => { io?.disconnect(); window.removeEventListener("scroll", onScroll); document.removeEventListener("pointermove", onMove); };
+
+    // Live 3D hero: photo layers drift against the mouse, text drifts with it, so a flat photo feels deep.
+    // Touchable surface: a soft light follows the cursor across the hero, and a ripple spreads where you click.
+    const hero = document.querySelector<HTMLElement>(".cs #top");
+    const fine = matchMedia("(hover: hover) and (pointer: fine)").matches;
+    let heroMove: ((e: PointerEvent) => void) | null = null, heroDown: ((e: PointerEvent) => void) | null = null, heroLeave: (() => void) | null = null;
+    if (hero && fine && !reduce) {
+      const touch = document.createElement("div"); touch.className = "cs-touch"; touch.setAttribute("aria-hidden", "true"); hero.appendChild(touch);
+      let tx = 0, ty = 0, cx = 0, cy = 0, raf3 = 0;
+      const tick = () => { cx += (tx - cx) * 0.08; cy += (ty - cy) * 0.08; hero.style.setProperty("--hx", cx.toFixed(4)); hero.style.setProperty("--hy", cy.toFixed(4)); raf3 = Math.abs(tx - cx) + Math.abs(ty - cy) > 0.0005 ? requestAnimationFrame(tick) : 0; };
+      heroMove = (e) => { const r = hero.getBoundingClientRect(); tx = (e.clientX - r.left) / r.width - 0.5; ty = (e.clientY - r.top) / r.height - 0.5; hero.style.setProperty("--tx", `${e.clientX - r.left}px`); hero.style.setProperty("--ty", `${e.clientY - r.top}px`); hero.classList.add("touching"); if (!raf3) raf3 = requestAnimationFrame(tick); };
+      heroLeave = () => { tx = 0; ty = 0; hero.classList.remove("touching"); if (!raf3) raf3 = requestAnimationFrame(tick); };
+      heroDown = (e) => { if ((e.target as HTMLElement).closest("a,button")) return; const r = hero.getBoundingClientRect(); const w = document.createElement("i"); w.className = "cs-ripple"; w.style.left = `${e.clientX - r.left}px`; w.style.top = `${e.clientY - r.top}px`; touch.appendChild(w); setTimeout(() => w.remove(), 1200); };
+      hero.addEventListener("pointermove", heroMove); hero.addEventListener("pointerleave", heroLeave); hero.addEventListener("pointerdown", heroDown);
+    }
+    return () => {
+      if (hero && heroMove) { hero.removeEventListener("pointermove", heroMove); hero.removeEventListener("pointerleave", heroLeave!); hero.removeEventListener("pointerdown", heroDown!); hero.querySelector(".cs-touch")?.remove(); } io?.disconnect(); window.removeEventListener("scroll", onScroll); document.removeEventListener("pointermove", onMove); };
   }, []);
   return null;
 }
