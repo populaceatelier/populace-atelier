@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { isAdmin } from "@/lib/admin";
 import { supabase } from "@/lib/data";
+import { isSample } from "@/lib/samples";
 import { runQA, checkSite, checkDraft, checkReceptionist } from "@/lib/qa";
 
 export const maxDuration = 60;
@@ -9,7 +10,10 @@ export async function GET() {
   if (!(await isAdmin())) return NextResponse.json({ error: "Admin only" }, { status: 401 });
   const db = supabase(); if (!db) return NextResponse.json({ error: "Database not connected" }, { status: 503 });
   const { data } = await db.from("qa_checks").select("kind,ref,label,ok,issues,checked_at").order("checked_at", { ascending: false }).limit(1500);
-  return NextResponse.json({ checks: data || [] });
+  // Test setups made on the sample shops aren't real customers: leave them out.
+  const { data: recs } = await db.from("receptionists").select("session_id,slug");
+  const test = new Set((recs || []).filter((r) => isSample(r.slug || "")).map((r) => r.session_id));
+  return NextResponse.json({ checks: (data || []).filter((c) => !(c.kind === "receptionist" && test.has(c.ref))) });
 }
 export async function POST(req: Request) {
   if (!(await isAdmin())) return NextResponse.json({ error: "Admin only" }, { status: 401 });

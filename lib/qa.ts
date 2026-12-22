@@ -6,6 +6,7 @@ import { category } from "@/lib/blueprints";
 import { draftFor } from "@/lib/prospect";
 import { withDefaults, type RecConfig } from "@/lib/receptionist";
 import type { Service } from "@/lib/types";
+import { isSample } from "@/lib/samples";
 
 // Quality checks, done by two "agents" in a row:
 //  1) the Researcher looks the business up again (Google + its own website) and writes a fact sheet,
@@ -136,7 +137,9 @@ export async function checkDraft(id: string, retry = true): Promise<QAResult> {
   for (const w of PERSONAL()) if (new RegExp(`\\b${w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i").test(text) && !new RegExp(`\\b${w}\\b`, "i").test(p.name)) bad.push(`Mentions a personal name ("${w}").`);
   if (p.slug && !d.body.includes(`/p/${p.slug}`)) bad.push("Link to their designs is missing or points to the wrong page.");
   if (p.slug) { const { data: biz } = await db.from("businesses").select("slug").eq("slug", p.slug).maybeSingle(); if (!biz) bad.push("The link goes to a page that doesn't exist."); }
-  if (!norm(text).includes(norm(p.name.split(/\s+/).filter((w: string) => !/^(the|a)$/i.test(w)).slice(0, 2).join("")))) bad.push("Doesn't mention the business by name.");
+  // Named if the full name, or its first two words as written ("As the", "Woof Gang"), appear anywhere.
+  const words = p.name.trim().split(/\s+/);
+  if (![p.name, words.slice(0, 2).join(" "), words.filter((w: string) => !/^(the|a|an)$/i.test(w)).slice(0, 2).join(" ")].some((n) => norm(n).length >= 4 && norm(text).includes(norm(n)))) bad.push("Doesn't mention the business by name.");
   if (d.channel !== "call") {
     if (!/populaceatelier\.com/i.test(d.body)) bad.push("Footer is missing the website.");
     if (!/no thanks/i.test(d.body)) bad.push("Missing the opt-out line.");
@@ -208,13 +211,13 @@ export async function runQA(opts: { onlyNew?: boolean; limitMs?: number } = {}) 
   const [{ data: sites }, { data: drafts }, { data: recs }] = await Promise.all([
     db.from("businesses").select("slug").order("created_at", { ascending: false }).limit(1000),
     db.from("email_drafts").select("id").eq("status", "draft").order("created_at", { ascending: false }).limit(1000),
-    db.from("receptionists").select("session_id").limit(1000),
+    db.from("receptionists").select("session_id,slug").limit(1000),
   ]);
   // Sites first (emails link to them), then emails, then receptionists.
   const queue: [string, string][] = [
     ...(sites || []).filter((x) => due("site", x.slug)).map((x) => ["site", x.slug] as [string, string]),
     ...(drafts || []).filter((x) => due("email", x.id)).map((x) => ["email", x.id] as [string, string]),
-    ...(recs || []).filter((x) => due("receptionist", x.session_id)).map((x) => ["receptionist", x.session_id] as [string, string]),
+    ...(recs || []).filter((x) => !isSample(x.slug || "") && due("receptionist", x.session_id)).map((x) => ["receptionist", x.session_id] as [string, string]), // test setups on the sample shops are skipped
   ];
   let done = 0, failed = 0;
   for (const [k, ref] of queue) {
