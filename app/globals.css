@@ -1755,3 +1755,5 @@ html.has-cur.cur-native a, html.has-cur.cur-native button{cursor:pointer!importa
 .px-aside{border:1px solid #e2d8c6;background:#fff;border-radius:999px;padding:6px 10px;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
 .px-aside.big{padding:10px 14px;font-size:14px}
 .px-st.set_aside,.px-st.skipped{background:#F3EFEA;color:#6E665C}
+.px-preview{margin:6px 0 14px}.px-mail{background:#fff;border:1px solid #ECE4D4;border-radius:14px;padding:20px 22px;box-shadow:0 8px 24px rgba(20,18,16,.06)}
+.px-subj{margin:0 0 16px;padding-bottom:12px;border-bottom:1px solid #F1EBE0;font-weight:800;font-size:16px}

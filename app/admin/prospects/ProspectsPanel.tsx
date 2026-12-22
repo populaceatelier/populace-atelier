@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { styledEmail } from "@/lib/emailStyle";
 
 type Settings = { enabled: boolean; find_websites: boolean; find_receptionist: boolean; draft_emails: boolean; city: string; nearby: string[]; trades: string[]; per_run: number; per_day: number; last_run: string | null; last_report: Report | null };
 type Report = { searched: string[]; found: number; built: number; emails: number; drafts: number; skipped: number; note?: string };
@@ -134,6 +135,13 @@ function DraftCard({ x, p, post, reload }: { x: Draft; p?: Prospect; post: (b: o
   const [to, setTo] = useState(x.to_email || ""); const [subject, setSubject] = useState(x.subject); const [body, setBody] = useState(x.body); const [copied, setCopied] = useState("");
   const saveEdit = () => post({ action: "edit-draft", id: x.id, to, subject, body });
   const copy = async (t: string, what: string) => { try { await navigator.clipboard.writeText(t); setCopied(what); setTimeout(() => setCopied(""), 1800); } catch { /* ignore */ } };
+  const [look, setLook] = useState(false);
+  const html = styledEmail(body, p?.kind || "website");
+  // Copies the branded version as rich text: paste into Gmail/Outlook and it keeps the design (plain text as a fallback).
+  const copyStyled = async () => {
+    try { await navigator.clipboard.write([new ClipboardItem({ "text/html": new Blob([html], { type: "text/html" }), "text/plain": new Blob([body], { type: "text/plain" }) })]); setCopied("styled"); setTimeout(() => setCopied(""), 1800); }
+    catch { copy(body, "body"); }
+  };
   const mailto = `mailto:${encodeURIComponent(to)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
   return (
     <div className="card px-draft">
@@ -154,9 +162,12 @@ function DraftCard({ x, p, post, reload }: { x: Draft; p?: Prospect; post: (b: o
       )}
       <label className="rs-field">{x.channel === "call" ? "Title" : "Subject"}<input value={subject} onChange={(e) => setSubject(e.target.value)} onBlur={saveEdit} /></label>
       <label className="rs-field">{x.channel === "call" ? "What to say" : "Email"}<textarea rows={9} value={body} onChange={(e) => setBody(e.target.value)} onBlur={saveEdit} /></label>
+      {look && x.channel !== "call" && <div className="px-preview"><p className="small">How it looks after you paste it into Gmail or Outlook:</p><div className="px-mail"><p className="px-subj">{subject}</p><div dangerouslySetInnerHTML={{ __html: html }} /></div></div>}
       <div className="px-actions">
         {x.channel !== "call" && <a className="btn" href={mailto} onClick={saveEdit}>Open in my email</a>}
-        <button className="btn ghost" onClick={() => copy(body, "body")}>{copied === "body" ? "Copied ✓" : "Copy text"}</button>
+        {x.channel !== "call" && <button className="btn" onClick={copyStyled}>{copied === "styled" ? "Copied ✓ Paste into your email" : "Copy styled email"}</button>}
+        <button className="btn ghost" onClick={() => copy(body, "body")}>{copied === "body" ? "Copied ✓" : "Copy plain text"}</button>
+        {x.channel !== "call" && <button className="btn ghost" onClick={() => setLook(!look)}>{look ? "Hide preview" : "Preview styled"}</button>}
         {x.channel !== "call" && <button className="btn ghost" onClick={() => copy(subject, "subject")}>{copied === "subject" ? "Copied ✓" : "Copy subject"}</button>}
         <button className="btn ghost" onClick={async () => { await post({ action: "draft-status", id: x.id, status: "sent" }); reload(); }}>Mark {x.channel === "call" ? "called" : "sent"} ✓</button>
         {p && <SetAside onPick={async (reason) => { await post({ action: "set-aside", prospectId: p.id, reason }); reload(); }} big />}
