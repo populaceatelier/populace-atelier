@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { supabase } from "@/lib/data";
 import { getSettings, runProspecting } from "@/lib/prospect";
+import { runQA } from "@/lib/qa";
 import { beat, managerCheck } from "@/lib/manager";
 import { adminAlert } from "@/lib/alerts";
 
@@ -23,6 +24,9 @@ export async function GET(req: Request) {
     await beat("prospect", !r.note || /Daily limit/.test(r.note), r.note || `${r.found} found`);
     action = r.note ? `finder: ${r.note}` : `ran the finder: ${r.found} new, ${r.drafts} drafts`;
   }
+  // Quality checks for anything new (sites, emails, receptionists), with whatever time is left.
+  const qa = await runQA({ onlyNew: true, limitMs: action === "all good" ? 35_000 : 8_000 }).catch(() => null);
+  if (qa?.done) action += ` · checked ${qa.done}${qa.failed ? ` (${qa.failed} need a look)` : ""}`;
   const checks = await managerCheck();
   const bad = checks.filter((c) => c.level === "bad" && c.name !== "Manager");
   await beat("manager", !bad.length, action);

@@ -29,7 +29,7 @@ export async function findPlace(business: string, city: string): Promise<Place |
 }
 
 const DAY: Record<string, string> = { Monday: "Mon", Tuesday: "Tue", Wednesday: "Wed", Thursday: "Thu", Friday: "Fri", Saturday: "Sat", Sunday: "Sun" };
-function hoursText(lines?: string[]) {
+export function hoursText(lines?: string[]) {
   if (!lines?.length) return "";
   return lines.map((l) => l.replace(/^(\w+):\s*/, (_, d) => (DAY[d] || d) + " ").replace(/\u202f|\u2009/g, " ")).join(" · ");
 }

@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 type Settings = { enabled: boolean; find_websites: boolean; find_receptionist: boolean; draft_emails: boolean; city: string; nearby: string[]; trades: string[]; per_run: number; per_day: number; last_run: string | null; last_report: Report | null };
 type Report = { searched: string[]; found: number; built: number; emails: number; drafts: number; skipped: number; note?: string };
 type Prospect = { id: string; name: string; trade: string; city: string; address: string; phone: string; website: string | null; rating: number | null; review_count: number | null; maps_url: string; kind: string; slug: string | null; email: string | null; status: string; created_at: string };
-type Draft = { id: string; prospect_id: string; channel: string; to_email: string | null; subject: string; body: string; status: string; created_at: string };
+type Draft = { id: string; prospect_id: string; channel: string; to_email: string | null; subject: string; body: string; status: string; created_at: string; qa?: string | null; qa_note?: string | null };
 type Check = { name: string; level: "ok" | "warn" | "bad"; detail: string };
 type Data = { manager: Check[]; settings: Settings; prospects: Prospect[]; drafts: Draft[]; ready: { places: boolean; ai: boolean; address: boolean; tables: boolean } };
 
@@ -136,6 +136,8 @@ function DraftCard({ x, p, post, reload }: { x: Draft; p?: Prospect; post: (b: o
         <div><b style={{ fontSize: 18 }}>{p?.name || "Business"}</b> <span className={`px-kind ${p?.kind}`}>{p?.kind === "website" ? "No website" : "Receptionist"}</span><br />
           <span className="small">{p?.trade} · {p?.city}{p?.rating ? ` · ★ ${p.rating}` : ""}{p?.slug && <> · <a href={`/p/${p.slug}`} target="_blank" rel="noreferrer">their designs ↗</a></>}</span></div>
         <span className="small">{x.channel === "call" ? "📞 Call script (no email found)" : "✉️ Email"}</span>
+        {x.qa ? <span className={`px-qa ${x.qa}`}>{x.qa === "ok" ? "✓ Checked" : x.qa === "warn" ? "Checked · see note" : "⚠ Needs a look"}</span> : <span className="px-qa warn">Not checked yet</span>}
+        {x.qa_note && x.qa !== "ok" && <p className="px-qanote">{x.qa_note}</p>}
       </div>
       {x.channel === "call" ? (
         <p style={{ margin: "10px 0" }}>Call <a href={`tel:${(p?.phone || "").replace(/[^\d+]/g, "")}`}><b>{p?.phone || "no phone listed"}</b></a></p>
