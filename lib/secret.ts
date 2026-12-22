@@ -1,6 +1,9 @@
 import { createCipheriv, createDecipheriv, createHmac, randomBytes, createHash, timingSafeEqual } from "crypto";
 
-const key = () => createHash("sha256").update(process.env.TOKEN_KEY || process.env.RETELL_WEBHOOK_TOKEN || "").digest();
+// With no secret configured, use a random key for this server only: sign-ins and links just stop working,
+// instead of everyone being able to forge them with an empty key.
+const fallback = randomBytes(32);
+const key = () => { const k = process.env.TOKEN_KEY || process.env.RETELL_WEBHOOK_TOKEN; if (!k) { console.error("TOKEN_KEY is not set"); return fallback; } return createHash("sha256").update(k).digest(); };
 export function encrypt(text: string) {
   const iv = randomBytes(12); const c = createCipheriv("aes-256-gcm", key(), iv);
   const enc = Buffer.concat([c.update(text, "utf8"), c.final()]);

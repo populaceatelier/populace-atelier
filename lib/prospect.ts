@@ -153,8 +153,6 @@ export function siteNote(p: { kind: string; website: string | null }, note = "")
 
 // First-person outreach (from the owner, not "the team"): one hook, one ask, the link once. Prices only when asked.
 export async function draftFor(p: Prospect, note = ""): Promise<{ channel: string; subject: string; body: string }> {
-  const person = process.env.OUTREACH_PERSON || "Ethan Hamilton";
-  const first = person.split(" ")[0];
   const address = process.env.BUSINESS_ADDRESS || "[add your mailing address: set BUSINESS_ADDRESS in Vercel]";
   const link = p.slug ? `${siteUrl()}/p/${p.slug}${p.kind === "receptionist" ? "?plan=receptionist" : ""}` : `${siteUrl()}/start?plan=receptionist`;
   const demo = process.env.NEXT_PUBLIC_DEMO_NUMBER || "(252) 516-6095";
@@ -163,13 +161,13 @@ export async function draftFor(p: Prospect, note = ""): Promise<{ channel: strin
   const pos = /s$/i.test(p.name.trim()) ? `${p.name.trim()}'` : `${p.name.trim()}'s`; // matches the demo button ("Nails'", "Bar's")
   const now = siteNote(p, note);
   const gap = now === "social" ? "you don't have a website yet, just your social page" : now === "free" ? "you're on a basic free page instead of a real website" : now === "dead" ? `your listed website${p.website ? ` (${p.website.replace(/^https?:\/\//, "").replace(/\/$/, "")})` : ""} isn't loading right now` : "you don't have a website yet";
-  const sign = `\n\nBest,\n${person}\nFounder, Populace Atelier`;
-  const footer = `${sign}\npopulaceatelier.com · ${address}\n\nIf you'd rather not hear from me, just reply "no thanks" and I won't email again.`;
+  // Signed by the business only (no personal name). The mailing address is required by law (CAN-SPAM); a P.O. box works.
+  const footer = `\n\nBest,\nPopulace Atelier\npopulaceatelier.com\n${address}\n\nIf you'd rather not hear from us, just reply "no thanks" and we won't email again.`;
 
   if (!p.email) {
     return { channel: "call", subject: `Call script: ${p.name}`, body: p.kind === "website"
-      ? `Hi, is this the owner of ${p.name}?\n\nHi, this is ${first} with Populace Atelier, a small web design studio ${local}. I'll be quick. I came across ${p.name} on Google${praise ? ` (${praise}, which is impressive)` : ""} and noticed ${gap}. So I went ahead and built you six website designs using your own Google photos and reviews, with online booking built in.\n\nCould I text or email you the link? There's no cost to look and no obligation.\n\n[If they're interested]\nWe can also add an AI receptionist that answers every call 24/7, books straight into your calendar and texts you after each call. You can hear it right now at ${demo}, and the voice is fully customizable.\n\n[If they ask about price]\nIt's a simple monthly plan, and you only pay if you love it. I'm happy to walk you through the options.\n\n(Their designs: ${link})`
-      : `Hi, is this the owner of ${p.name}?\n\nHi, this is ${first} with Populace Atelier. Quick question: when you're with a customer or after you close, what happens to the calls coming in?\n\n[Pause and let them answer.]\n\nThat's exactly why I'm calling. I set up an AI receptionist for ${p.name}. It answers every call 24/7 as ${p.name}, books straight into your calendar and texts you a summary after each call. I already made a demo of yours, so you can talk to it in your browser and hear it answer as your business.\n\nCould I text or email you the link? It takes about 30 seconds.\n\n[If they ask about price]\nIt's a simple monthly plan with no setup fee, and the voice is fully customizable. I'm happy to walk you through it.\n\n(Their receptionist demo: ${link})` };
+      ? `Hi, is this the owner of ${p.name}?\n\nHi, I'm calling from Populace Atelier, a small web design studio ${local}. I'll be quick. I came across ${p.name} on Google${praise ? ` (${praise}, which is impressive)` : ""} and noticed ${gap}. So I went ahead and built you six website designs using your own Google photos and reviews, with online booking built in.\n\nCould I text or email you the link? There's no cost to look and no obligation.\n\n[If they're interested]\nWe can also add an AI receptionist that answers every call 24/7, books straight into your calendar and texts you after each call. You can hear it right now at ${demo}, and the voice is fully customizable.\n\n[If they ask about price]\nIt's a simple monthly plan, and you only pay if you love it. I'm happy to walk you through the options.\n\n(Their designs: ${link})`
+      : `Hi, is this the owner of ${p.name}?\n\nHi, I'm calling from Populace Atelier. Quick question: when you're with a customer or after you close, what happens to the calls coming in?\n\n[Pause and let them answer.]\n\nThat's exactly why I'm calling. I set up an AI receptionist for ${p.name}. It answers every call 24/7 as ${p.name}, books straight into your calendar and texts you a summary after each call. I already made a demo of yours, so you can talk to it in your browser and hear it answer as your business.\n\nCould I text or email you the link? It takes about 30 seconds.\n\n[If they ask about price]\nIt's a simple monthly plan with no setup fee, and the voice is fully customizable. I'm happy to walk you through it.\n\n(Their receptionist demo: ${link})` };
   }
 
   const facts = p.kind === "website"
@@ -177,9 +175,9 @@ export async function draftFor(p: Prospect, note = ""): Promise<{ channel: strin
     : `They already have a website (${p.website}), so ONLY pitch the AI receptionist. It answers every call 24/7 as ${p.name}, books straight into their calendar and texts them a summary after each call. I already set up a demo of THEIR OWN receptionist: at the link they tap the "Talk to ${pos} receptionist now" button and hear it answer as their business, right in the browser (about 30 seconds). No setup fee, voice is customizable. Link: ${link}.`;
   const key = process.env.ANTHROPIC_API_KEY;
   if (key) {
-    const prompt = `Write a short cold email (90 to 130 words) from ${person}, founder of Populace Atelier, a small web design and AI receptionist studio ${local}, to the owner of "${p.name}", a ${p.trade || "local business"} in ${p.city}${praise ? `, rated ${praise}` : ""}.
+    const prompt = `Write a short cold email (90 to 130 words) from Populace Atelier, a small web design and AI receptionist studio ${local}, to the owner of "${p.name}", a ${p.trade || "local business"} in ${p.city}${praise ? `, rated ${praise}` : ""}.
 Facts: ${facts}
-Voice: first person singular ("I"), like a real owner writing to another owner. Professional, warm, confident, plain words.
+Voice: first person ("I" or "we"), like a small studio writing to a business owner. Professional, warm, confident, plain words. Never include any personal name; the sender is only "Populace Atelier".
 Structure: a specific first line that hooks (a question about their missed calls, or something true and specific about their business), what I built for them, the link on its own line, one easy next step.
 Rules: never use third person about the reader ("they"), no hype, no fake urgency, no exclamation marks, no em dashes, no prices, no claims beyond the facts, don't pretend we've met. Include the link exactly once. No greeting other than "Hi there," and no signature or unsubscribe line (added separately).
 Subject: under 55 characters, specific to them, no clickbait.
@@ -193,15 +191,15 @@ Reply ONLY as JSON: {"subject": "...", "body": "..."}`;
     try { const o = JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1)); if (o.subject && o.body && String(o.body).includes(link)) return { channel: "email", subject: String(o.subject).slice(0, 140), body: String(o.body).trim() + footer }; } catch { /* fall back */ }
   }
   return p.kind === "website"
-    ? { channel: "email", subject: `I built ${p.name} six website designs`, body: `Hi there,\n\nI'm ${first}, founder of Populace Atelier, a small web design studio ${local}. I came across ${p.name} on Google${praise ? `, and ${praise} says a lot about your work` : ""}.\n\nWhat I noticed is that ${gap}. So I built you one. Six, actually, each designed from your own Google photos, reviews and hours, with online booking built in.\n\nYou can see all six here:\n${link}\n\nThere's no cost to look and no obligation. If one feels right, it can be live today.\n\nI can also add an AI receptionist that answers every call 24/7 and books straight into your calendar. Call ${demo} to hear it.${footer}` }
-    : { channel: "email", subject: `${p.name}'s AI receptionist is ready to try`, body: `Hi there,\n\nWhen you're with a customer or after you close, who answers ${p.name}'s phone?\n\nI'm ${first}, founder of Populace Atelier. I build AI receptionists for local businesses, and I set one up for ${p.name} so you can hear it before deciding anything. It answers every call 24/7 as ${p.name}, books straight into your calendar and texts you a summary after each call.\n\nTry it in your browser, it takes about 30 seconds:\n${link}\n\nTap "Talk to ${pos} receptionist now" and ask it anything a customer would. There's no setup fee, and the voice is fully customizable.${footer}` };
+    ? { channel: "email", subject: `I built ${p.name} six website designs`, body: `Hi there,\n\nI'm reaching out from Populace Atelier, a small web design studio ${local}. I came across ${p.name} on Google${praise ? `, and ${praise} says a lot about your work` : ""}.\n\nWhat I noticed is that ${gap}. So I built you one. Six, actually, each designed from your own Google photos, reviews and hours, with online booking built in.\n\nYou can see all six here:\n${link}\n\nThere's no cost to look and no obligation. If one feels right, it can be live today.\n\nI can also add an AI receptionist that answers every call 24/7 and books straight into your calendar. Call ${demo} to hear it.${footer}` }
+    : { channel: "email", subject: `${p.name}'s AI receptionist is ready to try`, body: `Hi there,\n\nWhen you're with a customer or after you close, who answers ${p.name}'s phone?\n\nI'm reaching out from Populace Atelier. We build AI receptionists for local businesses, and I set one up for ${p.name} so you can hear it before deciding anything. It answers every call 24/7 as ${p.name}, books straight into your calendar and texts you a summary after each call.\n\nTry it in your browser, it takes about 30 seconds:\n${link}\n\nTap "Talk to ${pos} receptionist now" and ask it anything a customer would. There's no setup fee, and the voice is fully customizable.${footer}` };
 }
 
 // Rewrites every unsent draft with the current wording (keeps the email address the owner may have edited).
 export async function rewriteDrafts(limitMs = 45_000) {
   const db = supabase(); if (!db) return { rewritten: 0, left: 0 };
   const { data: all } = await db.from("email_drafts").select("id,prospect_id,to_email,body").eq("status", "draft").order("created_at", { ascending: false }).limit(400);
-  const fresh = (b: string) => b.includes("Founder, Populace Atelier") || /^Hi, is this the owner of [^\n]*\n\nHi, this is /.test(b); // already in the new wording
+  const fresh = (b: string) => /\n\nBest,\nPopulace Atelier\n/.test(b) || /^Hi, is this the owner of [^\n]*\n\nHi, I'm calling from Populace Atelier/.test(b); // already in the current wording
   const drafts = (all || []).filter((d) => !fresh(d.body || ""));
   const start = Date.now(); let done = 0;
   for (const d of drafts) {

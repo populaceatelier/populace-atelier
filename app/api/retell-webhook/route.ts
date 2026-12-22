@@ -1,3 +1,5 @@
+import { createHash, timingSafeEqual } from "crypto";
+const sameToken = (a: string, b: string) => timingSafeEqual(createHash("sha256").update(a).digest(), createHash("sha256").update(b).digest());
 import { NextResponse } from "next/server";
 import { notifyOwner } from "@/lib/alerts";
 import { EXTRA_MINUTE } from "@/lib/plans";
@@ -6,7 +8,7 @@ import { supabase } from "@/lib/data";
 // Retell calls this when a call ends. It logs minutes per shop and flags shops at 80% of their plan.
 export async function POST(req: Request) {
   const token = new URL(req.url).searchParams.get("token");
-  if (!process.env.RETELL_WEBHOOK_TOKEN || token !== process.env.RETELL_WEBHOOK_TOKEN) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  if (!process.env.RETELL_WEBHOOK_TOKEN || !sameToken(token || "", process.env.RETELL_WEBHOOK_TOKEN)) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   const b = await req.json().catch(() => null);
   const call = b?.call;
   if (!call?.call_id || !["call_started", "call_ended", "call_analyzed"].includes(b.event)) return NextResponse.json({ ok: true });

@@ -15,7 +15,7 @@ export default async function Admin({ searchParams }: { searchParams: { msg?: st
   if (!isAdmin()) return (
     <main className="band"><div className="wrap" style={{ maxWidth: 420 }}>
       <h1>Admin</h1>
-      {searchParams.wrong && <p className="note">Wrong key.</p>}
+      {searchParams.wrong && <p className="note">{searchParams.wrong === "wait" ? "Too many wrong tries. Wait 15 minutes." : "Wrong key."}</p>}
       <form method="post" action="/api/admin/login" className="rs">
         <label className="rs-field">Admin key<input name="key" type="password" autoComplete="current-password" /></label>
         <button className="btn">Sign in</button>
