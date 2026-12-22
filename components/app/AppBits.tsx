@@ -109,5 +109,5 @@ export function PauseButton({ s, paused }: { s: string; paused: boolean }) {
     setBusy(false);
     if (r.ok) { setP(!p); location.reload(); } else alert(r.error || "Something went wrong.");
   };
-  return <button className="ow-tbtn" onClick={go} disabled={busy}>{p ? "▶ Resume" : "❚❚ Pause"}</button>;
+  return <button className="ow-tbtn" onClick={go} disabled={busy} aria-label={p ? "Resume receptionist" : "Pause receptionist"}>{p ? "▶" : "❚❚"}<span className="ow-hide">{p ? " Resume" : " Pause"}</span></button>;
 }

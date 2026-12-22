@@ -59,6 +59,7 @@ export default function SiteFeel() {
   }, [path]);
   const ours = !path.startsWith("/s/") && !path.startsWith("/admin") && !path.startsWith("/p/") && !path.startsWith("/app") && !path.startsWith("/paid");
   const demo = process.env.NEXT_PUBLIC_DEMO_NUMBER || "(252) 516-6095";
+  if (path.startsWith("/app") || path.startsWith("/paid")) return null; // the owner app and payment page have none of the website extras
   return <>
     <button className={`sf-top ${top ? "on" : ""}`} aria-label="Back to top" onClick={() => scrollTo({ top: 0, behavior: "smooth" })}>↑</button>
     {ours && <div className={`sf-ask ${ask ? "open" : ""}`}>

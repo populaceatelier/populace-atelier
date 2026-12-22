@@ -4,11 +4,19 @@ import { ownerData, RANGES, type Range, type Outcome, type OwnerData } from "@/l
 import { ordersOn } from "@/lib/receptionist";
 import { localParts } from "@/lib/tz";
 import { OrderButtons, OrderSettings, InstallNudge, HourChart, PauseButton } from "@/components/app/AppBits";
+import ReceptionistSetup, { type SetupSection } from "@/components/ReceptionistSetup";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Your receptionist", robots: { index: false } };
 
-type View = "dashboard" | "calls" | "bookings" | "analytics" | "orders" | "payments";
+type View = "dashboard" | "calls" | "bookings" | "analytics" | "orders" | "payments" | SetupSection;
+const SETTINGS: Record<SetupSection, [string, string, string]> = {
+  voice: ["✎", "Greeting & voice", "How your receptionist sounds and what it says."],
+  hours: ["⏲", "Hours & services", "When you're open, and what you offer with prices and times."],
+  team: ["☺", "Team", "How people book, and who they can book with."],
+  transfers: ["⇄", "Transfers", "When a caller wants a real person, and where your call alerts go."],
+  calendar: ["▣", "Calendar", "Where bookings go, so phone and online bookings never double up."],
+};
 const money = (c: number) => "$" + (c / 100).toFixed(2).replace(/\.00$/, "");
 const phone = (n?: string | null) => { const d = (n || "").replace(/\D/g, "").slice(-10); return d.length === 10 ? `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}` : n ? "Blocked number" : "Unknown"; };
 const PILL: Record<Outcome, [string, string]> = { booked: ["Booked ✓", "p-book"], answered: ["Answered", "p-ans"], desk: ["Sent to desk", "p-tr"], hungup: ["Hung up", "p-vm"] };
@@ -28,9 +36,8 @@ export default async function OwnerApp(props: { searchParams: Promise<{ s?: stri
   const range = (Object.keys(RANGES).includes(searchParams.range || "") ? searchParams.range : "month") as Range;
   const d = await ownerData(s, range, shop.tier);
   const orders = ordersOn(d.c);
-  const view = (["calls", "bookings", "analytics", "payments", ...(orders ? ["orders"] : [])].includes(searchParams.view || "") ? searchParams.view : "dashboard") as View;
+  const view = (["calls", "bookings", "analytics", "payments", ...Object.keys(SETTINGS), ...(orders ? ["orders"] : [])].includes(searchParams.view || "") ? searchParams.view : "dashboard") as View;
   const q = (v: View, extra = "") => `/app?s=${encodeURIComponent(s)}${v === "dashboard" ? "" : `&view=${v}`}${range !== "month" ? `&range=${range}` : ""}${extra}`;
-  const set = (id: string) => `/my-receptionist?session_id=${encodeURIComponent(s)}#${id}`;
   const paused = d.rec?.status === "paused";
   const newOrders = d.orders.filter((o) => o.status === "new").length;
   const hour = parseInt(localParts(new Date(), d.tz).time.slice(0, 2), 10);
@@ -38,7 +45,7 @@ export default async function OwnerApp(props: { searchParams: Promise<{ s?: stri
   const fmtDay = (x: Date) => x.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: d.tz });
   const span = `${fmtDay(d.from)} – ${fmtDay(new Date(+d.to - 1))}, ${d.to.getFullYear()}`;
   const when = (iso: string, opt: Intl.DateTimeFormatOptions = { hour: "numeric", minute: "2-digit" }) => new Date(iso).toLocaleString("en-US", { timeZone: d.tz, ...opt });
-  const nav = (v: View, icon: string, label: string, badge?: number) => <a href={q(v)} className={view === v ? "on" : ""}><span className="ic" aria-hidden="true">{icon}</span>{label}{badge ? <em>{badge}</em> : null}</a>;
+  const nav = (v: View, icon: string, label: string, badge?: number) => <a key={v} href={q(v)} className={view === v ? "on" : ""}><span className="ic" aria-hidden="true">{icon}</span>{label}{badge ? <em>{badge}</em> : null}</a>;
 
   return (
     <div className="ow">
@@ -53,11 +60,7 @@ export default async function OwnerApp(props: { searchParams: Promise<{ s?: stri
         {nav("analytics", "▥", "Analytics")}
         {nav("payments", "$", "Payments")}
         <div className="ow-gr">YOUR RECEPTIONIST</div>
-        <a href={set("voice")}><span className="ic" aria-hidden="true">✎</span>Greeting &amp; voice</a>
-        <a href={set("hours")}><span className="ic" aria-hidden="true">⏲</span>Hours &amp; services</a>
-        <a href={set("team")}><span className="ic" aria-hidden="true">☺</span>Team</a>
-        <a href={set("transfers")}><span className="ic" aria-hidden="true">⇄</span>Transfers</a>
-        <a href={set("calendar")}><span className="ic" aria-hidden="true">▣</span>Calendar</a>
+        {(Object.keys(SETTINGS) as SetupSection[]).map((k) => nav(k, SETTINGS[k][0], SETTINGS[k][1]))}
         <div className="ow-gr">ACCOUNT</div>
         {shop.website && <a href={`/s/${shop.slug}`} target="_blank" rel="noopener"><span className="ic" aria-hidden="true">◎</span>Website</a>}
         <a href="/account"><span className="ic" aria-hidden="true">⊞</span>Billing</a>
@@ -70,19 +73,19 @@ export default async function OwnerApp(props: { searchParams: Promise<{ s?: stri
           <label htmlFor="ow-menu" className="ow-burger" aria-label="Menu"><span /><span /><span /></label>
           <span className="ow-toplg">Populace <i>Atelier</i></span>
           <div className="ow-tops">
-            {d.rec?.phone_number && <a className="ow-tbtn" href={`tel:${d.rec.phone_number}`}>🎧 <span className="ow-hide">Test my receptionist</span></a>}
+            {d.rec?.phone_number && <a className="ow-tbtn" href={`tel:${d.rec.phone_number}`} aria-label="Test my receptionist">🎧 <span className="ow-hide">Test my receptionist</span></a>}
             {d.rec?.phone_number && <PauseButton s={s} paused={paused} />}
             <a className="ow-av" href="/account" title={email}>{shop.name.trim()[0]?.toUpperCase() || "P"}</a>
           </div>
         </header>
         <main className="ow-panel">
           <div className="ow-head">
-            <div><h1>{view === "dashboard" ? `${hello}, ${shop.name}` : view === "calls" ? "Call log" : view === "bookings" ? "Bookings" : view === "orders" ? "Phone orders" : view === "analytics" ? "Analytics" : "Payments"}</h1>
-              <p className="ow-mut">{span}</p></div>
-            <div className="ow-sels">
+            <div><h1>{view === "dashboard" ? `${hello}, ${shop.name}` : view === "calls" ? "Call log" : view === "bookings" ? "Bookings" : view === "orders" ? "Phone orders" : view === "analytics" ? "Analytics" : view === "payments" ? "Payments" : SETTINGS[view][1]}</h1>
+              <p className="ow-mut">{view in SETTINGS ? SETTINGS[view as SetupSection][2] : span}</p></div>
+            {!(view in SETTINGS) && <div className="ow-sels">
               {shops.length > 1 && <details className="ow-dd"><summary className="ow-sel">📍 {shop.name} ▾</summary><div>{shops.map((x) => <a key={x.session} href={`/app?s=${encodeURIComponent(x.session)}${view !== "dashboard" ? `&view=${view}` : ""}`} className={x.session === s ? "on" : ""}>{x.name}</a>)}</div></details>}
               <details className="ow-dd"><summary className="ow-sel">📅 {RANGES[range]} ▾</summary><div>{(Object.keys(RANGES) as Range[]).map((r) => <a key={r} href={`/app?s=${encodeURIComponent(s)}${view !== "dashboard" ? `&view=${view}` : ""}${r !== "month" ? `&range=${r}` : ""}`} className={r === range ? "on" : ""}>{RANGES[r]}</a>)}</div></details>
-            </div>
+            </div>}
           </div>
 
           {view === "dashboard" && <Dashboard d={d} q={q} when={when} paused={paused} />}
@@ -91,6 +94,7 @@ export default async function OwnerApp(props: { searchParams: Promise<{ s?: stri
           {view === "analytics" && <Analytics d={d} />}
           {view === "orders" && <Orders d={d} s={s} />}
           {view === "payments" && <Payments d={d} s={s} pay={searchParams.pay} />}
+          {view in SETTINGS && <div className="ow-card ow-setup"><ReceptionistSetup key={view} session={s} mode="section" section={view as SetupSection} /></div>}
           <InstallNudge />
           <p className="ow-foot">Signed in as {email} · <a href="/account">Account and billing</a> · <a href="/get-app">Get the app</a></p>
         </main>

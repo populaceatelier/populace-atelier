@@ -20,8 +20,11 @@ function Days({ value, onChange }: { value: number[]; onChange: (v: number[]) =>
 }
 
 // mode "full": first-time setup (step 6). mode "live": the owner's update page.
-export default function ReceptionistSetup({ session, mode, onDone }: { session: string; mode: "full" | "live" | "booking"; onDone?: () => void }) {
-  const rec = mode === "full";
+// mode "section": one topic at a time inside the owner app (voice, hours, team, calendar, transfers).
+export type SetupSection = "voice" | "hours" | "team" | "calendar" | "transfers";
+export default function ReceptionistSetup({ session, mode, onDone, section }: { session: string; mode: "full" | "live" | "booking" | "section"; onDone?: () => void; section?: SetupSection }) {
+  const show = (k: SetupSection) => mode !== "section" || section === k;
+  const rec = mode === "full" || mode === "section";
   const [c, setC] = useState<RecConfig | null>(null);
   const [meta, setMeta] = useState<{ status: string; phone: string; tier: string; minutes: number; googleEmail: string } | null>(null);
   const [autofill, setAutofill] = useState<Partial<RecConfig> | null>(null);
@@ -41,7 +44,7 @@ export default function ReceptionistSetup({ session, mode, onDone }: { session: 
     fetch(`/api/receptionist?session=${encodeURIComponent(session)}`).then((r) => r.json()).then((j) => {
       if (j.error) { setErr(j.error); return; }
       setC(j.config); setAutofill(j.autofill || null);
-      if (j.status === "new" && mode !== "live") setReview(true);
+      if (j.status === "new" && mode !== "live" && mode !== "section") setReview(true);
       setMeta({ status: j.status, phone: j.phone, tier: j.tier, minutes: j.minutes, googleEmail: j.googleEmail || "" });
     }).catch(() => setErr("Couldn't load your setup. Please refresh."));
     if (mode === "full") fetch("/api/voices").then((r) => r.json()).then((v) => setVoices(Array.isArray(v) && v.length ? v : FALLBACK_VOICES)).catch(() => setVoices(FALLBACK_VOICES));
@@ -146,10 +149,10 @@ export default function ReceptionistSetup({ session, mode, onDone }: { session: 
       )}
 
       {(mode === "full" || mode === "booking") && review && reviewView}
-      {(mode === "full" || mode === "booking") && !review && (
+      {(mode === "full" || mode === "booking" || mode === "section") && !review && (
         <>
-          {rec && <p className="rec-explain">This also powers the <b>Book online</b> button on your website, so phone and web bookings share one calendar.</p>}
-          {autofill && (
+          {rec && (mode !== "section" || section === "calendar") && <p className="rec-explain">This also powers the <b>Book online</b> button on your website, so phone and web bookings share one calendar.</p>}
+          {autofill && mode !== "section" && (
             <div className="rs-auto">
               <span><b>We filled this in from your shop&apos;s info.</b> Check it{rec ? ", pick a voice," : ""} and save.</span>
               <button className="btn tiny ghost" onClick={() => { setC({ ...c, ...autofill, voiceId: c.voiceId, voiceLabel: c.voiceLabel }); setMsg("Filled in from your shop's info."); }}>↻ Fill in again</button>
@@ -159,7 +162,7 @@ export default function ReceptionistSetup({ session, mode, onDone }: { session: 
           {mode === "booking" && (
             <label className="rs-checks"><span><input type="checkbox" checked={c.onlineBooking !== "no"} onChange={(e) => set("onlineBooking", e.target.checked ? "yes" : "no")} /> Show a <b>Book online</b> button on my website</span></label>
           )}
-          {rec && <>
+          {rec && show("voice") && <>
           <h4 id="voice">Voice</h4>
           <div className="rs-voices">
             {voices.map((v, i) => (
@@ -174,8 +177,15 @@ export default function ReceptionistSetup({ session, mode, onDone }: { session: 
 
           <h4 id="greeting">Greeting</h4>
           {Field("What it says when it picks up. Type your own if you like.", "greeting", "Thanks for calling…", true)}
+          {mode === "section" && <>
+            <h4>Things to mention</h4>
+            {Field("Current promotions or deals", "promos", "e.g. 20% off beard trims through December", true)}
+            {Field("Announcements", "announcements", "e.g. We now take walk-ins on Saturdays.", true)}
+            {Field("Anything it should never say or do?", "neverSay", "e.g. Don't book kids' cuts on Saturdays", true)}
+          </>}
           </>}
 
+          {show("hours") && <>
           <h4>Your shop</h4>
           {Field("Shop name", "shopName")}
           {Field("Address", "address")}
@@ -185,7 +195,10 @@ export default function ReceptionistSetup({ session, mode, onDone }: { session: 
               {ZONES.map((z) => <option key={z} value={z}>{z.split("/")[1].replace("_", " ")}</option>)}
             </select>
           </label>
+          {mode === "section" && Field("Holiday or special hours", "holidayHours", "e.g. Open 9–3 on Dec 24.", true)}
+          </>}
 
+          {show("team") && <>
           <h4 id="team">How people book</h4>
           <label className="rs-field">What do callers usually want?
             <select value={c.bookingType} onChange={(e) => set("bookingType", e.target.value)}>
@@ -242,6 +255,8 @@ export default function ReceptionistSetup({ session, mode, onDone }: { session: 
             </label>
           )}
 
+          </>}
+          {show("hours") && <>
           <h4 id="services">{c.bookingType === "reservations" || c.bookingType === "orders" ? "Menu highlights (optional)" : "Services"}</h4>
           {c.services.length > 8 && <p className="small">{c.services.length} items loaded from your shop&apos;s info.</p>}
           {c.services.map((s, i) => (
@@ -261,7 +276,9 @@ export default function ReceptionistSetup({ session, mode, onDone }: { session: 
           </div>
           {c.bookingType === "appointments" && <p className="small">Leave times blank and we fill in typical lengths (haircut 30 min, fade 45, color 2 hrs…).</p>}
 
-          <h4 id="calendar">{rec ? "Calendar and calls" : "Calendar"}</h4>
+          </>}
+          {show("calendar") && <>
+          <h4 id="calendar">{rec && mode !== "section" ? "Calendar and calls" : "Calendar"}</h4>
           <label className="rs-field">Where do you keep bookings?
             <select value={c.calendar} onChange={(e) => set("calendar", e.target.value)}>{CALENDARS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
           </label>
@@ -270,7 +287,8 @@ export default function ReceptionistSetup({ session, mode, onDone }: { session: 
           {["square", "booksy", "vagaro", "other"].includes(c.calendar) && books && (
             <p className="rec-explain">{rec ? "Your receptionist takes each booking" : "Online booking needs Google Calendar for now. Until then, customers call to book. We"} {rec ? "and sends you an instant alert to add it in" : "can help you switch from"} {CALENDARS.find(([v]) => v === c.calendar)?.[1]}.</p>
           )}
-          {rec && <>
+          </>}
+          {rec && show("transfers") && <>
           <h4 id="transfers">When a caller wants a person</h4>
           <label className="rs-field">Transfer calls to
             <select value={c.transferMode || "desk"} onChange={(e) => set("transferMode", e.target.value)}>
@@ -302,8 +320,8 @@ export default function ReceptionistSetup({ session, mode, onDone }: { session: 
               <option value="busy">When busy or after hours</option>
             </select>
           </label>
-          {Field("Area code for your receptionist's number", "areaCode", "e.g. 214")}
-          {Field("Anything it should never say or do? (optional)", "neverSay", "e.g. Don't book kids' cuts on Saturdays", true)}
+          {mode !== "section" && Field("Area code for your receptionist's number", "areaCode", "e.g. 214")}
+          {mode !== "section" && Field("Anything it should never say or do? (optional)", "neverSay", "e.g. Don't book kids' cuts on Saturdays", true)}
           </>}
         </>
       )}

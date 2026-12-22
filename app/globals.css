@@ -1718,3 +1718,22 @@ html.lenis,html.lenis body{height:auto}.lenis.lenis-smooth{scroll-behavior:auto!
 .ow-toplg,.ow-tbtn{white-space:nowrap}
 @media (max-width:900px){.ow-tbtn{padding:8px 11px;font-size:13px}.ow-tops{gap:8px}}
 @media (max-width:380px){.ow-toplg{font-size:15px}.ow-toplg i{font-size:18px}}
+/* Settings screens inside the owner app */
+.ow-setup{padding:22px 24px}
+.ow-setup .rs h4{margin:22px 0 10px;font-size:17px}.ow-setup .rs h4:first-of-type{margin-top:0}
+.ow-setup input,.ow-setup select,.ow-setup textarea{max-width:100%;box-sizing:border-box}
+@media (max-width:900px){.ow-setup{padding:16px}.ow-setup .rs-row{flex-wrap:wrap}.ow-setup .rs-two{grid-template-columns:1fr}}
+/* Phones: top bar must fit any iPhone (320+), and the menu overlay never widens the page */
+@media (max-width:900px){
+  .ow{overflow-x:clip}
+  .ow-scrim{width:100vw;right:auto}
+  .ow-top{gap:8px}
+  .ow-toplg{min-width:0;overflow:hidden;text-overflow:ellipsis}
+  .ow-tops{flex:none;gap:6px}
+  .ow-tbtn{width:38px;height:38px;padding:0;justify-content:center;font-size:14px}
+  .ow-av{width:34px;height:34px}
+  .ow-dd>div{right:auto;left:0}
+}
+@media (max-width:360px){.ow-toplg{font-size:14px}.ow-toplg i{font-size:17px}.ow-burger{padding:8px 6px}}
+@media (max-width:900px){.ow-livet{min-width:0}.ow-live{gap:14px}.ow-orb{width:48px;height:48px}.ow-orb i{inset:7px}.ow-l1{font-size:16px}.ow-mins{flex-basis:100%}}
+@media (max-width:900px){.ow-setup .rs-row>input:first-child{flex:1 1 100%;min-width:0}.ow-setup .rs-row>input{min-width:0}}
