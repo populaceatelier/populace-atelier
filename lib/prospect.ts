@@ -118,9 +118,12 @@ async function siteLoads(site: string): Promise<boolean> {
 
 // Looks for a contact email on the business's own website (home page, then /contact).
 const BAD = /\.(png|jpe?g|gif|webp|svg)$|example\.|sentry|wixpress|godaddy|domain\.com|yourdomain|email\.com$|@2x/i;
-export async function findEmail(site: string): Promise<string | null> {
-  let base: URL; try { base = new URL(site); } catch { return null; }
-  if (!/^https?:$/.test(base.protocol) || /^(localhost|\d+\.\d+\.\d+\.\d+|\[.*\])$/i.test(base.hostname) || !base.hostname.includes(".") || /\.(local|internal)$/i.test(base.hostname)) return null; // public websites only
+export async function findEmail(site: string): Promise<string | null> { return (await findEmails(site))[0] || null; }
+// Every contact email on the business's own site, best first (its own domain, then info@/contact@...).
+// Multi-location businesses often have one per location, so all are kept for you to pick.
+export async function findEmails(site: string): Promise<string[]> {
+  let base: URL; try { base = new URL(site); } catch { return []; }
+  if (!/^https?:$/.test(base.protocol) || /^(localhost|\d+\.\d+\.\d+\.\d+|\[.*\])$/i.test(base.hostname) || !base.hostname.includes(".") || /\.(local|internal)$/i.test(base.hostname)) return []; // public websites only
   const host = base.hostname.replace(/^www\./, "");
   // All pages at once, 4 s each, so one slow site can't eat the run's time.
   const pages = await Promise.all(["", "/contact", "/contact-us", "/about", "/about-us"].map(async (path) => {
@@ -131,11 +134,9 @@ export async function findEmail(site: string): Promise<string | null> {
       return (await r.text()).slice(0, 400_000);
     } catch { return ""; } finally { clearTimeout(t); }
   }));
-  for (const html of pages) {
-    const found = Array.from(new Set((html.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi) || []).map((e) => e.toLowerCase()))).filter((e) => !BAD.test(e));
-    if (found.length) return found.find((e) => e.endsWith("@" + host)) || found.find((e) => /^(info|contact|hello|book|appointments|office)@/.test(e)) || found[0];
-  }
-  return null;
+  const all = Array.from(new Set(pages.flatMap((html) => (html.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi) || []).map((e) => e.toLowerCase())))).filter((e) => !BAD.test(e));
+  const rank = (e: string) => (e.endsWith("@" + host) ? 0 : 2) + (/^(info|contact|hello|book|appointments|office)@/.test(e) ? 0 : 1);
+  return all.sort((a, b) => rank(a) - rank(b)).slice(0, 6);
 }
 
 type Prospect = { id: string; name: string; trade: string; city: string; phone: string; website: string | null; rating: number | null; review_count: number | null; kind: string; slug: string | null; email: string | null };
@@ -251,6 +252,7 @@ export async function runProspecting(force = false): Promise<Report> {
       if (budget <= 0 || Date.now() - start > 36_000) break; // leave time to build the last one and save
       if (known.has(h.id)) continue;
       known.add(h.id);
+      if (h.businessStatus && h.businessStatus !== "OPERATIONAL") { report.skipped++; continue; } // closed for good, or closed for now
       const listed = realWebsite(h.websiteUri);
       // Rule: needs photos and Google reviews (skip thin listings).
       if ((h.photos?.length || 0) < RULES.minPhotos || (h.userRatingCount || 0) < (listed ? RULES.minReviews : RULES.minReviewsNoSite) || (h.rating || 0) < RULES.minRating) { report.skipped++; continue; }
@@ -267,8 +269,10 @@ export async function runProspecting(force = false): Promise<Report> {
         maps_url: h.googleMapsUri || "", kind, status: "new" };
       let email: string | null = null;
       if (kind === "receptionist") {
-        // Receptionist leads need an email (they're the secondary pitch).
-        email = await findEmail(h.websiteUri!).catch(() => null);
+        // Receptionist leads need an email (they're the secondary pitch). Others found are kept for you to choose from.
+        const emails = await findEmails(h.websiteUri!).catch(() => [] as string[]);
+        email = emails[0] || null;
+        if (emails.length > 1) row.alt_emails = emails.slice(1).join(", ");
         if (!email) { report.skipped++; continue; }
         recLeft--;
       }

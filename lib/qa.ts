@@ -16,7 +16,7 @@ import type { Service } from "@/lib/types";
 
 export type Issue = { level: "fixed" | "warn" | "error"; what: string };
 export type QAResult = { kind: "site" | "email" | "receptionist"; ref: string; label: string; ok: boolean; issues: Issue[] };
-type Facts = { name: string; phone: string; address: string; hours: string; trade: string; photos: number; photoRefs: string[]; reviews: number; website: string | null; siteServices: Service[]; found: boolean };
+type Facts = { status: string; name: string; phone: string; address: string; hours: string; trade: string; photos: number; photoRefs: string[]; reviews: number; website: string | null; siteServices: Service[]; found: boolean };
 
 const MODEL = () => process.env.QA_MODEL || process.env.HELP_MODEL || "claude-haiku-5-5";
 const norm = (s: string) => (s || "").toLowerCase().replace(/&/g, "and").replace(/[^a-z0-9]/g, "");
@@ -49,7 +49,7 @@ export async function research(slug: string): Promise<Facts | null> {
   const website = place?.websiteUri || pr?.website || null;
   const siteServices = website && !/(facebook|instagram|tiktok|yelp|google)\./i.test(website) ? await pricesFromSite(website).catch(() => []) : [];
   return {
-    found: !!place, name: place?.displayName?.text || b.name, phone: place?.nationalPhoneNumber || "", address: place?.formattedAddress || "",
+    found: !!place, status: place?.businessStatus || "", name: place?.displayName?.text || b.name, phone: place?.nationalPhoneNumber || "", address: place?.formattedAddress || "",
     hours: hoursText(place?.regularOpeningHours?.weekdayDescriptions), trade: place?.primaryTypeDisplayName?.text || b.trade || "",
     photos: place?.photos?.length || 0, photoRefs: (place?.photos || []).slice(0, 8).map((ph) => `/api/photo?n=${encodeURIComponent(ph.name)}`),
     reviews: place?.reviews?.length || 0, website, siteServices,
@@ -66,6 +66,13 @@ export async function checkSite(slug: string, given?: Facts | null): Promise<QAR
   const fix: Record<string, unknown> = {};
   const services: Service[] = Array.isArray(b.services) ? b.services : [];
   if (!f?.found) res.issues.push({ level: "warn", what: "Couldn't find this business on Google to double-check it (Google search may be off or at its daily limit)." });
+  if (f?.status && f.status !== "OPERATIONAL") {
+    // Closed: never pitch it. Its prospect and unsent drafts are skipped.
+    const { data: pr } = await db.from("prospects").select("id").eq("slug", slug);
+    for (const x of pr || []) { await db.from("prospects").update({ status: "skipped" }).eq("id", x.id); await db.from("email_drafts").update({ status: "skipped", qa: "fail", qa_note: "Google says this business is closed." }).eq("prospect_id", x.id).eq("status", "draft"); }
+    res.issues.push({ level: "error", what: `Google says this business is ${f.status === "CLOSED_PERMANENTLY" ? "permanently closed" : "temporarily closed"}. Removed from your send list.` });
+    res.ok = false; await save(res, { facts: { ...f, photoRefs: undefined } }); return res;
+  }
   if (f?.found) {
     if (norm(f.name) && norm(f.name) !== norm(b.name) && !norm(f.name).includes(norm(b.name)) && !norm(b.name).includes(norm(f.name)))
       res.issues.push({ level: "warn", what: `Name on Google is "${f.name}", the site says "${b.name}".` });
@@ -120,7 +127,7 @@ export async function checkDraft(id: string, retry = true): Promise<QAResult> {
   const { data: d } = await db.from("email_drafts").select("*").eq("id", id).maybeSingle();
   const res: QAResult = { kind: "email", ref: id, label: d?.subject || "Draft", ok: false, issues: [] };
   if (!d) { res.issues.push({ level: "error", what: "Draft not found." }); return res; }
-  const { data: p } = await db.from("prospects").select("id,name,trade,city,phone,website,rating,review_count,kind,slug,email").eq("id", d.prospect_id).maybeSingle();
+  const { data: p } = await db.from("prospects").select("id,name,trade,city,phone,website,rating,review_count,kind,slug,email,alt_emails,status").eq("id", d.prospect_id).maybeSingle();
   if (!p) { res.issues.push({ level: "error", what: "Its business was deleted." }); await save(res); return res; }
   res.label = `${p.name}: ${d.channel === "call" ? "call script" : "email"}`;
   const text = `${d.subject}\n${d.body}`;
@@ -136,6 +143,7 @@ export async function checkDraft(id: string, retry = true): Promise<QAResult> {
     if (/\[add your mailing address/i.test(d.body) || !process.env.BUSINESS_ADDRESS) res.issues.push({ level: "warn", what: "Mailing address isn't set (BUSINESS_ADDRESS in Vercel). It's required by law; a P.O. box works." });
     if (/\$\s?\d/.test(d.body)) bad.push("Quotes a price (emails shouldn't).");
     if (!d.to_email) res.issues.push({ level: "warn", what: "No email address to send to." });
+    if (p.alt_emails) res.issues.push({ level: "warn", what: `They have more than one email (${[d.to_email, p.alt_emails].filter(Boolean).join(", ")}), often one per location. Pick the one for this location.` });
   }
   if (p.kind === "receptionist" && /six (website )?designs|six designs/i.test(text)) bad.push("Pitches website designs to a business that already has a website.");
   if (p.kind === "website" && !/design|website/i.test(text)) bad.push("Doesn't mention the website designs.");

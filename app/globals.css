@@ -1751,3 +1751,4 @@ html.has-cur.cur-native a, html.has-cur.cur-native button{cursor:pointer!importa
 .qa-row ul{margin:10px 0 0;padding-left:20px;display:grid;gap:4px;font-size:14px}.qa-row li.fixed{color:#1F7A43}.qa-row li.error{color:#B03A2E}.qa-row li.warn{color:#7A5C17}
 .px-qa{display:inline-block;font-size:12px;font-weight:800;padding:3px 9px;border-radius:999px;margin-left:6px}.px-qa.ok{background:#E6F6EC;color:#1F7A43}.px-qa.warn{background:#F6EBD2;color:#7A5C17}.px-qa.fail{background:#FBE3DF;color:#B03A2E}
 .px-qanote{font-size:13px;color:#7A5C17;margin:6px 0 0}
+.px-alt{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:-4px 0 10px}

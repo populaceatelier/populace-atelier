@@ -62,6 +62,9 @@ alter table qa_checks enable row level security;
 alter table email_drafts add column if not exists qa text;       -- ok, warn, fail
 alter table email_drafts add column if not exists qa_note text;
 
+-- Other contact emails found on a business's site (multi-location businesses often have one per location).
+alter table prospects add column if not exists alt_emails text;
+
 -- A plan cancelled early keeps its receptionist answering until the paid period ends (the daily check ends it then).
 alter table receptionists add column if not exists end_at timestamptz;
 

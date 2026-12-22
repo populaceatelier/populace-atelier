@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 
 type Settings = { enabled: boolean; find_websites: boolean; find_receptionist: boolean; draft_emails: boolean; city: string; nearby: string[]; trades: string[]; per_run: number; per_day: number; last_run: string | null; last_report: Report | null };
 type Report = { searched: string[]; found: number; built: number; emails: number; drafts: number; skipped: number; note?: string };
-type Prospect = { id: string; name: string; trade: string; city: string; address: string; phone: string; website: string | null; rating: number | null; review_count: number | null; maps_url: string; kind: string; slug: string | null; email: string | null; status: string; created_at: string };
+type Prospect = { id: string; name: string; trade: string; city: string; address: string; phone: string; website: string | null; rating: number | null; review_count: number | null; maps_url: string; kind: string; slug: string | null; email: string | null; status: string; created_at: string; alt_emails?: string | null };
 type Draft = { id: string; prospect_id: string; channel: string; to_email: string | null; subject: string; body: string; status: string; created_at: string; qa?: string | null; qa_note?: string | null };
 type Check = { name: string; level: "ok" | "warn" | "bad"; detail: string };
 type Data = { manager: Check[]; settings: Settings; prospects: Prospect[]; drafts: Draft[]; ready: { places: boolean; ai: boolean; address: boolean; tables: boolean } };
@@ -142,7 +142,10 @@ function DraftCard({ x, p, post, reload }: { x: Draft; p?: Prospect; post: (b: o
       {x.channel === "call" ? (
         <p style={{ margin: "10px 0" }}>Call <a href={`tel:${(p?.phone || "").replace(/[^\d+]/g, "")}`}><b>{p?.phone || "no phone listed"}</b></a></p>
       ) : (
+        <>
         <label className="rs-field">To<input value={to} onChange={(e) => setTo(e.target.value)} onBlur={saveEdit} /></label>
+        {p?.alt_emails && <p className="px-alt"><span className="small">Also found (often one per location):</span> {[p.email, ...p.alt_emails.split(/,\s*/)].filter((e): e is string => !!e).map((e) => <button key={e} className={`btn tiny ${e === to ? "" : "ghost"}`} onClick={() => { setTo(e); post({ action: "edit-draft", id: x.id, to: e, subject, body }); }}>{e}</button>)}</p>}
+        </>
       )}
       <label className="rs-field">{x.channel === "call" ? "Title" : "Subject"}<input value={subject} onChange={(e) => setSubject(e.target.value)} onBlur={saveEdit} /></label>
       <label className="rs-field">{x.channel === "call" ? "What to say" : "Email"}<textarea rows={9} value={body} onChange={(e) => setBody(e.target.value)} onBlur={saveEdit} /></label>

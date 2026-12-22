@@ -6,13 +6,13 @@ import type { Business, Service } from "./types";
 // Builds a business's proposal automatically from Google (Places API, New).
 // Needs GOOGLE_PLACES_API_KEY in Vercel (Google Cloud → enable "Places API (New)" → create an API key).
 const FIELDS = ["places.id", "places.displayName", "places.formattedAddress", "places.nationalPhoneNumber", "places.rating", "places.userRatingCount",
-  "places.regularOpeningHours.weekdayDescriptions", "places.photos", "places.reviews", "places.primaryTypeDisplayName", "places.googleMapsUri", "places.addressComponents", "places.websiteUri"].join(",");
+  "places.regularOpeningHours.weekdayDescriptions", "places.photos", "places.reviews", "places.primaryTypeDisplayName", "places.googleMapsUri", "places.addressComponents", "places.websiteUri", "places.businessStatus"].join(",");
 
 export const placesReady = () => !!process.env.GOOGLE_PLACES_API_KEY;
 
 export type Place = {
   id: string; displayName?: { text: string }; formattedAddress?: string; nationalPhoneNumber?: string; rating?: number; userRatingCount?: number;
-  regularOpeningHours?: { weekdayDescriptions?: string[] }; photos?: { name: string }[]; primaryTypeDisplayName?: { text: string }; googleMapsUri?: string; websiteUri?: string;
+  regularOpeningHours?: { weekdayDescriptions?: string[] }; photos?: { name: string }[]; primaryTypeDisplayName?: { text: string }; googleMapsUri?: string; websiteUri?: string; businessStatus?: string;
   reviews?: { rating?: number; text?: { text?: string }; originalText?: { text?: string }; authorAttribution?: { displayName?: string; photoUri?: string } }[];
   addressComponents?: { longText: string; shortText: string; types: string[] }[];
 };
