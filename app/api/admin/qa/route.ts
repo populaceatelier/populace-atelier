@@ -13,7 +13,12 @@ export async function GET() {
   // Test setups made on the sample shops aren't real customers: leave them out.
   const { data: recs } = await db.from("receptionists").select("session_id,slug");
   const test = new Set((recs || []).filter((r) => isSample(r.slug || "")).map((r) => r.session_id));
-  return NextResponse.json({ checks: (data || []).filter((c) => !(c.kind === "receptionist" && test.has(c.ref))) });
+  // Businesses you set aside (closed, not a fit) are left out too, along with their emails.
+  const { data: away } = await db.from("prospects").select("slug").in("status", ["set_aside", "skipped"]);
+  const gone = new Set((away || []).map((x) => x.slug).filter(Boolean));
+  const { data: live } = await db.from("email_drafts").select("id").eq("status", "draft");
+  const open = new Set((live || []).map((x) => x.id));
+  return NextResponse.json({ checks: (data || []).filter((c) => !(c.kind === "receptionist" && test.has(c.ref)) && !(c.kind === "site" && gone.has(c.ref)) && !(c.kind === "email" && !open.has(c.ref))) });
 }
 export async function POST(req: Request) {
   if (!(await isAdmin())) return NextResponse.json({ error: "Admin only" }, { status: 401 });
