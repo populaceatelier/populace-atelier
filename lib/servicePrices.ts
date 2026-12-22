@@ -45,14 +45,16 @@ const text = (html: string) => html.replace(/<(script|style|noscript)[\s\S]*?<\/
 export async function pricesFromSite(site: string): Promise<Service[]> {
   const base = publicSite(site); if (!base) return [];
   const found = new Map<string, string>();
-  for (const path of ["", "/services", "/prices", "/pricing", "/menu", "/service-menu"]) {
-    if (found.size >= 8) break;
-    const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 6000);
-    const r = await fetch(new URL(path || "/", base).toString(), { signal: ctl.signal, redirect: "follow", headers: { "User-Agent": "Mozilla/5.0 (compatible; PopulaceAtelierBot/1.0; +https://populaceatelier.com)" } }).catch(() => null);
-    clearTimeout(t);
-    if (!r?.ok || !(r.headers.get("content-type") || "").includes("text/html")) continue;
-    readPairs((await r.text().catch(() => "")).slice(0, 400_000), found);
-  }
+  // All pages at once, 3.5 s each: the finder has ~60 s per run, so this must stay quick.
+  const pages = await Promise.all(["", "/services", "/prices", "/pricing", "/menu", "/service-menu"].map(async (path) => {
+    const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 3500);
+    try {
+      const r = await fetch(new URL(path || "/", base).toString(), { signal: ctl.signal, redirect: "follow", headers: { "User-Agent": "Mozilla/5.0 (compatible; PopulaceAtelierBot/1.0; +https://populaceatelier.com)" } });
+      if (!r.ok || !(r.headers.get("content-type") || "").includes("text/html")) return "";
+      return (await r.text()).slice(0, 400_000);
+    } catch { return ""; } finally { clearTimeout(t); }
+  }));
+  for (const html of pages) if (found.size < 8 && html) readPairs(html, found);
   const list = Array.from(found.values()).map((v) => { const [name, price] = v.split("|"); return { name, price }; });
   return list.length >= 3 ? list : [];
 }

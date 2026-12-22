@@ -109,7 +109,7 @@ async function cityTiles(city: string): Promise<Rect[]> {
 async function siteLoads(site: string): Promise<boolean> {
   try {
     const u = new URL(site); if (!/^https?:$/.test(u.protocol) || !u.hostname.includes(".")) return false;
-    const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 7000);
+    const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 4000); // slow sites count as down: a run only has ~60 s
     const r = await fetch(u.toString(), { signal: ctl.signal, redirect: "follow", headers: { "User-Agent": "Mozilla/5.0 (compatible; PopulaceAtelierBot/1.0; +https://populaceatelier.com)" } }).catch(() => null);
     clearTimeout(t);
     return !!r && r.status < 500 && r.status !== 404 && r.status !== 410;
@@ -122,12 +122,16 @@ export async function findEmail(site: string): Promise<string | null> {
   let base: URL; try { base = new URL(site); } catch { return null; }
   if (!/^https?:$/.test(base.protocol) || /^(localhost|\d+\.\d+\.\d+\.\d+|\[.*\])$/i.test(base.hostname) || !base.hostname.includes(".") || /\.(local|internal)$/i.test(base.hostname)) return null; // public websites only
   const host = base.hostname.replace(/^www\./, "");
-  for (const path of ["", "/contact", "/contact-us", "/about", "/about-us"]) {
-    const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 6000);
-    const r = await fetch(new URL(path || "/", base).toString(), { signal: ctl.signal, redirect: "follow", headers: { "User-Agent": "Mozilla/5.0 (compatible; PopulaceAtelierBot/1.0; +https://populaceatelier.com)" } }).catch(() => null);
-    clearTimeout(t);
-    if (!r?.ok || !(r.headers.get("content-type") || "").includes("text/html")) continue;
-    const html = (await r.text().catch(() => "")).slice(0, 400_000);
+  // All pages at once, 4 s each, so one slow site can't eat the run's time.
+  const pages = await Promise.all(["", "/contact", "/contact-us", "/about", "/about-us"].map(async (path) => {
+    const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 4000);
+    try {
+      const r = await fetch(new URL(path || "/", base).toString(), { signal: ctl.signal, redirect: "follow", headers: { "User-Agent": "Mozilla/5.0 (compatible; PopulaceAtelierBot/1.0; +https://populaceatelier.com)" } });
+      if (!r.ok || !(r.headers.get("content-type") || "").includes("text/html")) return "";
+      return (await r.text()).slice(0, 400_000);
+    } catch { return ""; } finally { clearTimeout(t); }
+  }));
+  for (const html of pages) {
     const found = Array.from(new Set((html.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi) || []).map((e) => e.toLowerCase()))).filter((e) => !BAD.test(e));
     if (found.length) return found.find((e) => e.endsWith("@" + host)) || found.find((e) => /^(info|contact|hello|book|appointments|office)@/.test(e)) || found[0];
   }
@@ -232,12 +236,12 @@ export async function runProspecting(force = false): Promise<Report> {
   let cursor = s.cursor % combos.length, budget = Math.min(s.per_run, left);
   // Website leads first; receptionist-only leads fill at most ~30% of the run.
   let recLeft = Math.max(1, Math.round(budget * RULES.receptionistShare));
-  let probes = 10; // website checks per run (each can take a few seconds)
+  let probes = 6; // website checks per run (up to 4 s each)
   const start = Date.now();
   const tiles = new Map<string, Rect[]>();
 
   capHit = false;
-  for (let i = 0; i < Math.min(combos.length, 8) && budget > 0 && !capHit && Date.now() - start < 38_000; i++) {
+  for (let i = 0; i < Math.min(combos.length, 8) && budget > 0 && !capHit && Date.now() - start < 30_000; i++) {
     const cb = combos[cursor]; cursor = (cursor + 1) % combos.length; report.searched.push(cb.label);
     let rect: Rect | undefined;
     if (cb.tile >= 0) { if (!tiles.has(cb.city)) tiles.set(cb.city, await cityTiles(cb.city)); rect = tiles.get(cb.city)![cb.tile]; if (!rect) continue; }
@@ -246,7 +250,7 @@ export async function runProspecting(force = false): Promise<Report> {
     const { data: seen } = ids.length ? await db.from("prospects").select("place_id").in("place_id", ids) : { data: [] };
     const known = new Set((seen || []).map((x) => x.place_id));
     for (const h of hits) {
-      if (budget <= 0 || Date.now() - start > 45_000) break;
+      if (budget <= 0 || Date.now() - start > 36_000) break; // leave time to build the last one and save
       if (known.has(h.id)) continue;
       known.add(h.id);
       const listed = realWebsite(h.websiteUri);
@@ -285,12 +289,13 @@ export async function runProspecting(force = false): Promise<Report> {
         report.drafts++;
       }
     }
+    await db.from("prospect_settings").upsert({ id: 1, cursor, last_run: new Date().toISOString(), last_report: report }); // progress so far
   }
   // Older receptionist leads (from before they got their own page): give a few a page and rewrite their unsent draft.
-  if (Date.now() - start < 40_000) {
+  if (Date.now() - start < 30_000) {
     const { data: old } = await db.from("prospects").select("id,place_id,name,trade,city,phone,website,rating,review_count,kind,slug,email").eq("kind", "receptionist").is("slug", null).eq("status", "drafted").limit(3);
     for (const o of old || []) {
-      if (Date.now() - start > 50_000) break;
+      if (Date.now() - start > 38_000) break;
       const full = await placeDetails(o.place_id); const built = full ? await buildFromPlace(full, o.city, "") : null;
       if (!built) continue;
       await db.from("prospects").update({ slug: built.slug }).eq("id", o.id);
