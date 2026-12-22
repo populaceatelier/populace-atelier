@@ -1,4 +1,5 @@
 import { PET, AUTO } from "./blueprints";
+import { tailoredFor, isTailored, type BrandInfo } from "./tailor";
 // The 6 website designs every proposal shows. Each one is filled with the
 // business's own name, photos, services, hours and reviews.
 export type Template = {
@@ -12,6 +13,8 @@ export type Template = {
   font: string; // CSS font-family for headings
   body?: string; // CSS font-family for body text (one special font + one plain font)
   heroStyle: "photo-top" | "photo-full" | "split";
+  // "Made for you" designs (lib/tailor.ts) borrow one of the six layouts and add their own touches.
+  layout?: string; decor?: string; logo?: string; fontUrl?: string; tailored?: boolean;
 };
 
 // Six styles, each built around a feeling rather than a color. Ids stay the same (saved orders use them).
@@ -46,3 +49,15 @@ export function designOrder(trade: string, name = ""): string[] {
     ["clean", "calm", "vintage"];
   return [...pick, ...TEMPLATES.map((x) => x.id).filter((id) => !pick.includes(id))];
 }
+
+// Every proposal's six designs: our three best styles for this kind of business, then three made around the business itself.
+type Biz = { trade: string; name: string; brand?: BrandInfo };
+export function designsFor(biz: Biz): Template[] {
+  return [...designOrder(biz.trade, biz.name).slice(0, 3).map(templateById), ...tailoredFor(biz)];
+}
+export function designById(id: string | undefined | null, biz: Biz): Template | null {
+  if (!id) return null;
+  if (isTailored(id)) return tailoredFor(biz).find((t) => t.id === id) || null;
+  return TEMPLATES.find((t) => t.id === id) || null;
+}
+export const isDesignId = (id: string) => isTailored(id) || TEMPLATES.some((t) => t.id === id);

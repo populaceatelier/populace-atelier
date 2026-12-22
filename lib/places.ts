@@ -1,6 +1,7 @@
 import { supabase } from "./data";
 import { starterServices } from "./starters";
 import { pricesFromSite } from "./servicePrices";
+import { brandFromSite } from "./brand";
 import type { Business, Service } from "./types";
 
 // Builds a business's proposal automatically from Google (Places API, New).
@@ -66,7 +67,7 @@ export async function buildFromPlace(p: Place, city: string, email: string): Pro
   const photos = (p.photos || []).slice(0, 8).map((ph) => `/api/photo?n=${encodeURIComponent(ph.name)}`);
   const reviews = (p.reviews || []).map((r) => ({ author: r.authorAttribution?.displayName || "Google user", text: r.originalText?.text || r.text?.text || "", stars: r.rating || 5, photo: r.authorAttribution?.photoUri || "" })).filter((r) => r.text);
   // Real prices from their own website when it lists them; otherwise the starter list (typical prices are filled in when shown).
-  const fromSite = p.websiteUri ? await pricesFromSite(p.websiteUri).catch(() => []) : [];
+  const [fromSite, brand] = p.websiteUri ? await Promise.all([pricesFromSite(p.websiteUri).catch(() => []), brandFromSite(p.websiteUri).catch(() => null)]) : [[], null];
   const row = {
     slug, name, trade, city: [cityName, state].filter(Boolean).join(", "), address: p.formattedAddress || "", phone: p.nationalPhoneNumber || "",
     hours: hoursText(p.regularOpeningHours?.weekdayDescriptions), rating: p.rating ?? null, review_count: p.userRatingCount ?? null,
@@ -75,6 +76,8 @@ export async function buildFromPlace(p: Place, city: string, email: string): Pro
   };
   const { error } = await db.from("businesses").insert(row);
   if (error) { console.error("businesses insert failed", error); return null; }
+  // Their own colors/logo for the "made for you" designs (needs the brand column; skipped quietly without it).
+  if (brand) await db.from("businesses").update({ brand }).eq("slug", slug).then(() => {}, () => {});
   return { slug, name };
 }
 

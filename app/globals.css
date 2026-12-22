@@ -1,4 +1,4 @@
-@import url("https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600&family=DM+Serif+Display&family=Manrope:wght@400;500;600;700;800&family=Hanken+Grotesk:wght@400;500;600;700&family=Oswald:wght@500;600&family=Playfair+Display:wght@600;700&family=Syne:wght@600;700;800&family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Inter:wght@400;500;600;700&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600&family=DM+Serif+Display&family=Manrope:wght@400;500;600;700;800&family=Hanken+Grotesk:wght@400;500;600;700&family=Oswald:wght@500;600&family=Playfair+Display:wght@600;700&family=Syne:wght@600;700;800&family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Inter:wght@400;500;600;700&family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&family=Baloo+2:wght@600;700;800&family=Italiana&family=Bebas+Neue&family=Archivo+Black&family=Righteous&family=Abril+Fatface&family=Quicksand:wght@500;600;700&display=swap");
 
 :root{--bg:#F6F1E7;--ink:#161412;--muted:#6B645A;--brass:#A9843C;--line:#E2D8C5;--card:#FFFDF8;--dark:#141210}
 *{box-sizing:border-box}
@@ -1769,3 +1769,21 @@ html.has-cur.cur-native a, html.has-cur.cur-native button{cursor:pointer!importa
 .pp-dark .wv-n,.pp-dark .wv-c b{color:#7FD3A0}
 .pp-dark .wv-s,.pp-dark .wv-f{color:#A99C86}
 .pp-dark .wv-c{color:#EDE4D3}
+
+/* ===== "Made for you" designs (lib/tailor.ts): decor patterns, logo, softer shapes ===== */
+.cs.mine .cs-panel{isolation:isolate}
+.cs.mine .cs-panel::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:inherit;opacity:.16}
+.cs.mine .cs-panel.deep::before{opacity:.1}
+.cs.dc-confetti .cs-panel::before{background:var(--ac);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cg fill='none' stroke='%23000' stroke-width='7' stroke-linecap='round'%3E%3Cpath d='M20 40q14-18 28 0'/%3E%3Cpath d='M150 30l22 14'/%3E%3Cpath d='M110 120q14 18 28 0'/%3E%3Cpath d='M30 170l18-20'/%3E%3Cpath d='M180 160q-10 20 10 30'/%3E%3C/g%3E%3Cg fill='%23000'%3E%3Ccircle cx='90' cy='40' r='6'/%3E%3Ccircle cx='200' cy='95' r='5'/%3E%3Ccircle cx='60' cy='110' r='4'/%3E%3Ccircle cx='120' cy='195' r='6'/%3E%3Crect x='160' y='118' width='12' height='12' rx='2' transform='rotate(25 166 124)'/%3E%3C/g%3E%3C/svg%3E") 0 0/220px 220px;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cg fill='none' stroke='%23000' stroke-width='7' stroke-linecap='round'%3E%3Cpath d='M20 40q14-18 28 0'/%3E%3Cpath d='M150 30l22 14'/%3E%3Cpath d='M110 120q14 18 28 0'/%3E%3Cpath d='M30 170l18-20'/%3E%3Cpath d='M180 160q-10 20 10 30'/%3E%3C/g%3E%3Cg fill='%23000'%3E%3Ccircle cx='90' cy='40' r='6'/%3E%3Ccircle cx='200' cy='95' r='5'/%3E%3Ccircle cx='60' cy='110' r='4'/%3E%3Ccircle cx='120' cy='195' r='6'/%3E%3Crect x='160' y='118' width='12' height='12' rx='2' transform='rotate(25 166 124)'/%3E%3C/g%3E%3C/svg%3E") 0 0/220px 220px}
+.cs.dc-dots .cs-panel::before{background:radial-gradient(var(--ac) 2.2px,transparent 2.6px) 0 0/26px 26px;opacity:.2}
+.cs.dc-stripes .cs-panel::before{background:repeating-linear-gradient(-45deg,var(--ac) 0 10px,transparent 10px 34px);opacity:.07}
+.cs.dc-waves .cs-panel::before{background:var(--ac);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='40'%3E%3Cpath d='M0 20q20-16 40 0t40 0 40 0 40 0' fill='none' stroke='%23000' stroke-width='3'/%3E%3C/svg%3E") 0 0/160px 40px;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='40'%3E%3Cpath d='M0 20q20-16 40 0t40 0 40 0 40 0' fill='none' stroke='%23000' stroke-width='3'/%3E%3C/svg%3E") 0 0/160px 40px;opacity:.12}
+.cs.dc-grain .cs-panel::before{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");opacity:.09;mix-blend-mode:overlay}
+/* Playful kits get rounder, friendlier shapes. */
+.cs.dc-confetti .cs-btn,.cs.dc-dots .cs-btn,.cs.dc-waves .cs-btn{border-radius:999px!important}
+.cs.dc-confetti .cs-svc,.cs.dc-dots .cs-svc,.cs.dc-waves .cs-svc{border-radius:28px!important}
+.cs.dc-confetti h1,.cs.dc-confetti h2{letter-spacing:-.01em}
+.cs-brandlogo{height:34px;width:auto;max-width:120px;object-fit:contain;vertical-align:middle;margin-right:10px;border-radius:8px}
+@media (max-width:640px){.cs-brandlogo{height:28px}}
+.px-pick.mine{background:linear-gradient(135deg,#F3D9A4,#C99A45);color:#141210}
+@media (prefers-reduced-motion:reduce){.cs.mine .cs-panel::before{animation:none}}

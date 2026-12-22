@@ -15,6 +15,7 @@ export type Business = {
   photos: string[]; // image URLs from their Google listing or reviews
   reviews: { author: string; text: string; stars: number; photo?: string }[];
   mapsUrl: string;
+  brand?: { colors?: string[]; logo?: string; font?: string; from?: string } | null; // read from their own website (lib/brand.ts)
 };
 
 export type PlanId = "monthly" | "onetime" | "none"; // none = AI receptionist only, no website

@@ -6,7 +6,7 @@ import DesignViewer from "./DesignViewer";
 import CallDemo from "./home/CallDemo";
 import LiveDemo from "./LiveDemo";
 import { isSample } from "@/lib/samples";
-import { TEMPLATES, designOrder } from "@/lib/templates";
+import { designsFor } from "@/lib/templates";
 import { PALETTES, paletteById } from "@/lib/palettes";
 import type { Business, PlanId } from "@/lib/types";
 import { REC_PLANS, EXTRA_STAFF, EXTRA_MINUTE, TIERS, SETUP_CALL_PRICE, tierFor, type RecTier, type RecBilling } from "@/lib/plans";
@@ -83,7 +83,8 @@ export default function Proposal({ biz, account = null }: { biz: Business; accou
   const suggested = tierFor(calls);
   function setCallsAndTier(n: number) { setCalls(n); const t = tierFor(n); if (t !== "custom") setTier(t); }
   const worth = Math.round(miss * 4.3 * (pct / 100) * price);
-  const chosen = useMemo(() => TEMPLATES.find((t) => t.id === pick), [pick]);
+  const designs = useMemo(() => designsFor(biz), [biz]);
+  const chosen = useMemo(() => designs.find((t) => t.id === pick), [pick, designs]);
 
   // Sign-in first: remember every choice in the link, come back to the review step and continue to payment.
   const resumeUrl = () => {
@@ -135,9 +136,9 @@ export default function Proposal({ biz, account = null }: { biz: Business; accou
       {!recView && <section className="band" id="designs">
         <div className="wrap">
           <h2>Your designs</h2>
-          <p className="muted" style={{ marginTop: -8 }}>These are real, working websites. Scroll inside each one, switch to phone view, or open it full size.</p>
+          <p className="muted" style={{ marginTop: -8 }}>These are real, working websites. The first three are our signature styles. The last three are made around {biz.name}{biz.brand?.colors?.length ? ", using your own colors" + (biz.brand.logo ? " and logo" : "") : ""}. Scroll inside each one, switch to phone view, or open it full size.</p>
           <div className="rail dv-rail">
-            {designOrder(biz.trade, biz.name).map((id) => TEMPLATES.find((x) => x.id === id)!).map((t, i) => (
+            {designs.map((t, i) => (
               <div key={t.id} className={`slide ${pick === t.id ? "sel" : ""}`}>
                 <DesignViewer src={`/s/${biz.slug}?d=${t.id}${colors[t.id] ? `&c=${colors[t.id]}` : ""}`} name={biz.name} />
                 <div className="swatches" role="group" aria-label={`Colors for ${t.name}`}>
@@ -147,7 +148,7 @@ export default function Proposal({ biz, account = null }: { biz: Business; accou
                   <span className="small sw-name">{colors[t.id] ? PALETTES.find((p) => p.id === colors[t.id])?.name : "Original"}</span>
                 </div>
                 <div className="slide-row">
-                  <span>{i === 0 && <span className="px-pick">★ Picked for you</span>} <b>{t.name}</b> <span className="small">{t.mood}</span> <a className="small" href={`/s/${biz.slug}?d=${t.id}${colors[t.id] ? `&c=${colors[t.id]}` : ""}`} target="_blank" rel="noreferrer">Full size ↗</a></span>
+                  <span>{i === 0 && <span className="px-pick">★ Picked for you</span>}{i === 3 && <span className="px-pick mine">✦ Made around {biz.name}</span>} <b>{t.name}</b> <span className="small">{t.mood}</span> <a className="small" href={`/s/${biz.slug}?d=${t.id}${colors[t.id] ? `&c=${colors[t.id]}` : ""}`} target="_blank" rel="noreferrer">Full size ↗</a></span>
                   <button className={`btn ${pick === t.id ? "" : "ghost"}`} onClick={() => setPick(t.id)}>
                     {pick === t.id ? "Chosen" : "Choose this one"}
                   </button>

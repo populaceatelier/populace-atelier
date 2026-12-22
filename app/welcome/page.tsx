@@ -5,7 +5,7 @@ import QRCode from "qrcode";
 import Onboarding from "@/components/Onboarding";
 import { ensureYearlyRenewal } from "@/lib/renewal";
 import { getBusiness } from "@/lib/data";
-import { templateById } from "@/lib/templates";
+import { templateById, designById } from "@/lib/templates";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Your setup · Populace Atelier", robots: { index: false } };
@@ -34,7 +34,7 @@ export default async function Welcome(props: { searchParams: Promise<{ session_i
     );
   }
   const pd = parseDesign(design);
-  const t = withPalette(templateById(pd.id), pd.palette);
+  const t = withPalette((biz && designById(pd.id, biz)) || templateById(pd.id), pd.palette);
   const base = process.env.SITE_URL || "https://populaceatelier.com";
   const siteUrl = `${base}/s/${biz.slug}?d=${t.id}${pd.palette ? `&c=${pd.palette}` : ""}`;
   const qrSvg = await QRCode.toString(siteUrl, { type: "svg", margin: 1, width: 160, color: { dark: "#141210", light: "#FFFDF8" } });

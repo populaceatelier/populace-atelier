@@ -1,6 +1,7 @@
 import { supabase, getBusiness } from "@/lib/data";
 import { placeDetails, findPlace, hoursText, type Place } from "@/lib/places";
 import { pricesFromSite } from "@/lib/servicePrices";
+import { brandFromSite } from "@/lib/brand";
 import { starterServices, fixStarter } from "@/lib/starters";
 import { category } from "@/lib/blueprints";
 import { draftFor } from "@/lib/prospect";
@@ -74,6 +75,11 @@ export async function checkSite(slug: string, given?: Facts | null): Promise<QAR
     for (const x of pr || []) { const { error } = await db.from("prospects").update({ status: "set_aside", set_aside_reason: why }).eq("id", x.id); if (error) await db.from("prospects").update({ status: "set_aside" }).eq("id", x.id); await db.from("email_drafts").update({ status: "skipped", qa: "fail", qa_note: "Google says this business is closed." }).eq("prospect_id", x.id).eq("status", "draft"); }
     res.issues.push({ level: "error", what: `Google says this business is ${f.status === "CLOSED_PERMANENTLY" ? "permanently closed" : "temporarily closed"}. Moved to Set aside.` });
     res.ok = false; await save(res, { facts: { ...f, photoRefs: undefined } }); return res;
+  }
+  // Read their own colors and logo once (for the "made for you" designs). Needs the brand column.
+  if (f?.website && !("brand" in b && b.brand) && "brand" in b) {
+    const brand = await brandFromSite(f.website).catch(() => null);
+    if (brand) { const { error } = await db.from("businesses").update({ brand }).eq("slug", slug); if (!error) res.issues.push({ level: "fixed", what: `Read their brand colors${brand.logo ? " and logo" : ""} from ${brand.from} for the made-for-you designs.` }); }
   }
   if (f?.found) {
     if (norm(f.name) && norm(f.name) !== norm(b.name) && !norm(f.name).includes(norm(b.name)) && !norm(b.name).includes(norm(f.name)))

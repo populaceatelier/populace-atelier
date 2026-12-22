@@ -4,7 +4,7 @@ import CustomerSite, { type SitePage } from "@/components/CustomerSite";
 import HoverNav from "@/components/HoverNav";
 import { getBusiness, supabase } from "@/lib/data";
 import { isSample } from "@/lib/samples";
-import { templateById, designOrder } from "@/lib/templates";
+import { designById, designOrder, templateById } from "@/lib/templates";
 import { withPalette, paletteById } from "@/lib/palettes";
 
 // A customer's live website: /s/<slug> (home), /s/<slug>/services, /gallery, /reviews.
@@ -22,8 +22,9 @@ export async function siteMetadata(slug: string, page: SitePage): Promise<Metada
 export default async function LiveSite({ slug, page, d, c }: { slug: string; page: SitePage; d?: string; c?: string }) {
   const biz = await getBusiness(slug);
   if (!biz) notFound();
-  const id = d && templateById(d).id === d ? d : designOrder(biz.trade, biz.name)[0];
-  const t = withPalette(templateById(id), c);
+  const found = designById(d, biz);
+  const id = found ? d! : designOrder(biz.trade, biz.name)[0];
+  const t = withPalette(found || templateById(id), c);
   const qs = `?d=${id}${paletteById(c) ? `&c=${c}` : ""}`;
   const base = `/s/${slug}`;
   const items = [
@@ -36,7 +37,7 @@ export default async function LiveSite({ slug, page, d, c }: { slug: string; pag
   ];
   return (
     <div className="live" style={{ background: t.bg }}>
-      <HoverNav brand={<span style={{ fontFamily: t.font }}>{biz.name}</span>} items={items}
+      <HoverNav brand={<span style={{ fontFamily: t.font }}>{t.logo && <img src={t.logo} alt="" referrerPolicy="no-referrer" style={{ height: 26, width: "auto", verticalAlign: "middle", marginRight: 8, borderRadius: 6 }} />}{biz.name}</span>} items={items}
         theme={{ bg: t.bg, ink: t.ink, muted: t.ink + "AA", accent: t.accent === t.bg ? t.ink : t.accent, line: t.ink + "22" }} />
       <CustomerSite biz={biz} t={t} page={page} base={base} qs={qs} />
     </div>

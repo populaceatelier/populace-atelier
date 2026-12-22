@@ -52,5 +52,6 @@ async function getBase(slug: string): Promise<Business | null> {
     photos: data.photos ?? [],
     reviews: data.reviews ?? [],
     mapsUrl: data.maps_url ?? "",
+    brand: data.brand ?? null,
   };
 }

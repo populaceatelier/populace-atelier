@@ -28,7 +28,9 @@ export type SitePage = "home" | "services" | "gallery" | "reviews" | "book";
 // Bigger photo for the top of the page (sharper on large screens).
 const hi = (u?: string) => !u ? u : u.includes("images.unsplash.com") ? u.replace(/w=\d+/, "w=2000") : u.startsWith("/api/photo") ? u + "&w=1600" : u;
 
-export default function CustomerSite({ biz: raw, t, page = "home", base = `/s/${raw.slug}`, qs = "" }: { biz: Business; t: Template; page?: SitePage; base?: string; qs?: string }) {
+export default function CustomerSite({ biz: raw, t: t0, page = "home", base = `/s/${raw.slug}`, qs = "" }: { biz: Business; t: Template; page?: SitePage; base?: string; qs?: string }) {
+  // "Made for you" designs borrow one of the six layouts: style everything by that layout.
+  const t: Template = { ...t0, id: t0.layout || t0.id };
   const biz = { ...raw, services: withPrices(raw.services) }; // blank prices get a typical "From $X" (marked est)
   const est = hasEstimates(biz.services);
   const P = (p: SitePage) => `${base}${p === "home" ? "" : "/" + p}${qs}`;
@@ -314,17 +316,18 @@ export default function CustomerSite({ biz: raw, t, page = "home", base = `/s/${
   flush();
 
   return (
-    <div className={`cs t-${t.id} ${HERO_CLASS[bp.hero]} cs-nav-${bp.nav} fx-${REVEAL[t.id] || "fade"}`} style={vars}>
+    <div className={`cs t-${t.id} ${HERO_CLASS[bp.hero]} cs-nav-${bp.nav} fx-${REVEAL[t.id] || "fade"}${t0.tailored ? ` mine dc-${t0.decor || "none"}` : ""}`} style={vars}>
+      {t0.fontUrl && <link rel="stylesheet" href={t0.fontUrl} />}
       {t.id === "vintage" && home && <a href={book} className="cs-orb" aria-label={cat === "food" ? "Reserve a table" : "Book online"}><span>{cat === "food" ? "Reserve" : "Book"}</span></a>}
       <div className="cs-progress" aria-hidden="true" />
       <SiteFx />
       <header className="cs-nav">
         {bp.nav === "center" ? <>
           <nav className="l"><a href={P("services")}>{kicker}</a>{gallery.length > 0 && <a href={P("gallery")}>Gallery</a>}</nav>
-          <a href={P("home")} className="cs-logo">{biz.name}</a>
+          <a href={P("home")} className="cs-logo">{t0.logo && <img className="cs-brandlogo" src={t0.logo} alt="" referrerPolicy="no-referrer" />}{biz.name}</a>
           <nav className="r">{reviews.length > 0 && <a href={P("reviews")}>Reviews</a>}<a href="#visit">Visit</a><a href={book} className={`cs-btn sm ${page === "book" ? "on" : ""}`}>Book now</a></nav>
         </> : <>
-          <a href={P("home")} className="cs-logo">{biz.name}</a>
+          <a href={P("home")} className="cs-logo">{t0.logo && <img className="cs-brandlogo" src={t0.logo} alt="" referrerPolicy="no-referrer" />}{biz.name}</a>
           <nav><a href={P("services")} className={page === "services" ? "on" : ""}>{kicker}</a>{gallery.length > 0 && <a href={P("gallery")} className={page === "gallery" ? "on" : ""}>Gallery</a>}{reviews.length > 0 && <a href={P("reviews")} className={page === "reviews" ? "on" : ""}>Reviews</a>}<a href="#visit">Visit</a></nav>
           <a href={book} className={`cs-btn sm ${page === "book" ? "on" : ""}`}>Book now</a>
         </>}
