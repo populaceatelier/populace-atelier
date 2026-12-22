@@ -178,7 +178,7 @@ export default function Proposal({ biz, account = null }: { biz: Business; accou
             <label>% who would have booked <input type="number" min={0} max={100} value={pct} onChange={(e) => setPct(+e.target.value || 0)} /></label>
             <label>Average visit price ($) <input type="number" min={0} value={price} onChange={(e) => setPrice(+e.target.value || 0)} /></label>
             <div className={`wv ${worth > rp.monthly ? "up" : ""}`}>
-              <p className="wv-k">Money you could win back</p>
+              <p className="wv-k">Money you could be saving?</p>
               <p className="wv-n">+${worth.toLocaleString()}<em>/mo</em></p>
               <p className="wv-s">in bookings from calls you're missing now</p>
               {worth > rp.monthly ? (

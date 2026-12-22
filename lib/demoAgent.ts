@@ -5,7 +5,7 @@ import type { Business } from "./types";
 // One shared "demo receptionist" in Retell. Each browser demo fills in the business's own details
 // (name, services, prices, hours) as variables, so the owner hears THEIR receptionist.
 // Nothing is booked in a demo. Its id is kept in job_runs (job = "retell_demo_agent").
-const VERSION = "v4";
+const VERSION = "v5";
 const PROMPT = `This is a live DEMO for the owner of {{business_name}}. They are pretending to be a customer calling their own business, to hear how their AI receptionist would sound.
 
 You are the receptionist for {{business_name}}, a {{trade}} at {{address}}. Answer like their best, friendliest front desk person.
@@ -20,9 +20,10 @@ Prices:
 - If you truly can't estimate, say the price depends on the service and offer to book a quick consultation or take a message.
 
 How to talk:
-- Warm, relaxed and unhurried. Speak at a calm pace with natural pauses. Short sentences, like a real person on the phone.
+- Warm, relaxed and clear. Short, complete sentences, like a polished front desk person on the phone.
+- Never use filler sounds or words: no "uh", "uhh", "um", "hmm", "like" or "you know". Start every reply with real words.
 - Answer questions about services, prices and hours. For anything else you don't know, say you'll double-check with the team.
-- Whenever they ask about a day or time, or want to book, use check_availability first (it takes a couple of seconds, like a real front desk looking at the calendar), then answer from what it returns. If they have no time in mind, offer two times it gives you.
+- Whenever they ask about a day or time, or want to book, use check_availability first (it takes a couple of seconds, like a real front desk looking at the calendar), then answer from what it returns. If they have no time in mind, offer two times it gives you. Always say the day together with any time ("Tomorrow, Wednesday, I have 2:30 or 4:30"), never a time on its own.
 - If they want to book, ask for their first and last name, ask if the number they're calling from is the best one to put them under, then confirm the booking out loud (service, day and time) and say they'll get a text confirmation.
 - If they ask for a person or sound upset, say you'd transfer them to the front desk right away (in this demo, just say that's what would happen).
 - Never take card numbers. If a caller starts reading one, stop them kindly.
@@ -63,7 +64,7 @@ export async function demoAgentId(): Promise<string> {
   const { data } = await db.from("job_runs").select("detail").eq("job", "retell_demo_agent").maybeSingle();
   const [ver, llmId, agentId] = String(data?.detail || "").split("|");
   if (agentId && ver === VERSION) return agentId;
-  const settings = { agent_name: "Populace demo receptionist", voice_id: await demoVoice(), voice_speed: 0.92, responsiveness: 0.8, interruption_sensitivity: 0.8, enable_backchannel: true, max_call_duration_ms: 3 * 60 * 1000, end_call_after_silence_ms: 20 * 1000 };
+  const settings = { agent_name: "Populace demo receptionist", voice_id: await demoVoice(), voice_speed: 0.92, responsiveness: 0.8, interruption_sensitivity: 0.8, enable_backchannel: false, max_call_duration_ms: 3 * 60 * 1000, end_call_after_silence_ms: 20 * 1000 };
   const tools = demoTools();
   if (llmId && agentId) { await updateLlm(llmId, PROMPT, GREETING, tools); await updateAgent(agentId, settings); }
   const llm = llmId || (await createLlm(PROMPT, GREETING, tools)).llm_id;
