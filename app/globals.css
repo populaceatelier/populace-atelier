@@ -434,7 +434,7 @@ main h3{font-size:22px;letter-spacing:-.02em}
 .top .nav a.btn{background:linear-gradient(135deg,#F3D592,#B8872F);color:#141210;font-weight:800}
 /* dark hero band with rising text and a gold-to-light headline */
 .hero-band{background:radial-gradient(ellipse at 75% 0%,#2a2116 0%,#0A0908 60%);padding:90px 0 120px}
-.hero-band h1{background:linear-gradient(180deg,#8a8175 0%,#F2E9DA 75%);-webkit-background-clip:text;background-clip:text;color:transparent;max-width:1000px}
+.hero-band h1{background:linear-gradient(180deg,#8a8175 0%,#F2E9DA 75%);-webkit-background-clip:text;background-clip:text;color:transparent;max-width:1000px;padding-bottom:.14em}
 .hero-band .eyebrow{display:inline-flex;align-items:center;gap:10px;color:#D4AE62;border:1px solid #3A332B;border-radius:999px;padding:7px 14px;letter-spacing:.14em;font-weight:700}
 .hero-band .eyebrow::before{content:"";width:8px;height:8px;border-radius:50%;background:#D4AE62;animation:hm-ring 1.6s ease-out infinite}
 .hero-band .lead{color:#B9B0A0}
