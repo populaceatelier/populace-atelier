@@ -70,8 +70,9 @@ export async function checkSite(slug: string, given?: Facts | null): Promise<QAR
   if (f?.status && f.status !== "OPERATIONAL") {
     // Closed: never pitch it. Its prospect and unsent drafts are skipped.
     const { data: pr } = await db.from("prospects").select("id").eq("slug", slug);
-    for (const x of pr || []) { await db.from("prospects").update({ status: "skipped" }).eq("id", x.id); await db.from("email_drafts").update({ status: "skipped", qa: "fail", qa_note: "Google says this business is closed." }).eq("prospect_id", x.id).eq("status", "draft"); }
-    res.issues.push({ level: "error", what: `Google says this business is ${f.status === "CLOSED_PERMANENTLY" ? "permanently closed" : "temporarily closed"}. Removed from your send list.` });
+    const why = f.status === "CLOSED_PERMANENTLY" ? "Closed (Google says permanently)" : "Closed (Google says temporarily)";
+    for (const x of pr || []) { const { error } = await db.from("prospects").update({ status: "set_aside", set_aside_reason: why }).eq("id", x.id); if (error) await db.from("prospects").update({ status: "set_aside" }).eq("id", x.id); await db.from("email_drafts").update({ status: "skipped", qa: "fail", qa_note: "Google says this business is closed." }).eq("prospect_id", x.id).eq("status", "draft"); }
+    res.issues.push({ level: "error", what: `Google says this business is ${f.status === "CLOSED_PERMANENTLY" ? "permanently closed" : "temporarily closed"}. Moved to Set aside.` });
     res.ok = false; await save(res, { facts: { ...f, photoRefs: undefined } }); return res;
   }
   if (f?.found) {

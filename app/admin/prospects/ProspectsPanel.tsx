@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 
 type Settings = { enabled: boolean; find_websites: boolean; find_receptionist: boolean; draft_emails: boolean; city: string; nearby: string[]; trades: string[]; per_run: number; per_day: number; last_run: string | null; last_report: Report | null };
 type Report = { searched: string[]; found: number; built: number; emails: number; drafts: number; skipped: number; note?: string };
-type Prospect = { id: string; name: string; trade: string; city: string; address: string; phone: string; website: string | null; rating: number | null; review_count: number | null; maps_url: string; kind: string; slug: string | null; email: string | null; status: string; created_at: string; alt_emails?: string | null };
+type Prospect = { id: string; name: string; trade: string; city: string; address: string; phone: string; website: string | null; rating: number | null; review_count: number | null; maps_url: string; kind: string; slug: string | null; email: string | null; status: string; created_at: string; alt_emails?: string | null; set_aside_reason?: string | null };
 type Draft = { id: string; prospect_id: string; channel: string; to_email: string | null; subject: string; body: string; status: string; created_at: string; qa?: string | null; qa_note?: string | null };
 type Check = { name: string; level: "ok" | "warn" | "bad"; detail: string };
 type Data = { manager: Check[]; settings: Settings; prospects: Prospect[]; drafts: Draft[]; ready: { places: boolean; ai: boolean; address: boolean; tables: boolean } };
@@ -13,7 +13,7 @@ const when = (d: string) => new Date(d).toLocaleString("en-US", { month: "short"
 export default function ProspectsPanel() {
   const [d, setD] = useState<Data | null>(null);
   const [s, setS] = useState<Settings | null>(null);
-  const [tab, setTab] = useState<"drafts" | "website" | "receptionist">("drafts");
+  const [tab, setTab] = useState<"drafts" | "website" | "receptionist" | "aside">("drafts");
   const [busy, setBusy] = useState(""); const [msg, setMsg] = useState("");
   const [newCity, setNewCity] = useState(""); const [newTrade, setNewTrade] = useState("");
 
@@ -34,9 +34,11 @@ export default function ProspectsPanel() {
   };
   if (!d || !s) return <p className="small">Loading…</p>;
   const pById = Object.fromEntries(d.prospects.map((p) => [p.id, p]));
-  const drafts = d.drafts.filter((x) => x.status === "draft");
-  const web = d.prospects.filter((p) => p.kind === "website");
-  const recs = d.prospects.filter((p) => p.kind === "receptionist");
+  const away = (p?: Prospect) => !!p && (p.status === "set_aside" || p.status === "skipped");
+  const drafts = d.drafts.filter((x) => x.status === "draft" && !away(pById[x.prospect_id]));
+  const web = d.prospects.filter((p) => p.kind === "website" && !away(p));
+  const recs = d.prospects.filter((p) => p.kind === "receptionist" && !away(p));
+  const aside = d.prospects.filter((p) => away(p));
 
   return (
     <div className="px">
@@ -101,21 +103,24 @@ export default function ProspectsPanel() {
         <button className={tab === "drafts" ? "on" : ""} onClick={() => setTab("drafts")}>Drafts to send <b>{drafts.length}</b></button>
         <button className={tab === "website" ? "on" : ""} onClick={() => setTab("website")}>No website · designs built <b>{web.length}</b></button>
         <button className={tab === "receptionist" ? "on" : ""} onClick={() => setTab("receptionist")}>Receptionist leads <b>{recs.length}</b></button>
+        <button className={tab === "aside" ? "on" : ""} onClick={() => setTab("aside")}>Set aside <b>{aside.length}</b></button>
       </div>
 
       {tab === "drafts" && drafts.length > 0 && <div className="px-rewrite"><span className="small">Changed the wording? Update every unsent draft at once. Sent ones aren't touched.</span><button className="btn ghost" onClick={rewriteAll} disabled={!!busy}>{busy === "rewrite" ? "Rewriting…" : "Rewrite unsent drafts"}</button></div>}
       {tab === "drafts" && (drafts.length ? drafts.map((x) => <DraftCard key={x.id} x={x} p={pById[x.prospect_id]} post={post} reload={load} />) : <p className="adm-empty">No drafts waiting. Press Run now to find businesses.</p>)}
-      {tab !== "drafts" && ((tab === "website" ? web : recs).length ? (
+      {tab === "aside" && <p className="small">Closed, already set, or not a fit. These never show in your send list, and the finder won&apos;t pick them up again. Restore one if you change your mind.</p>}
+      {tab !== "drafts" && ((tab === "website" ? web : tab === "aside" ? aside : recs).length ? (
         <div className="card" style={{ padding: 0, overflow: "hidden" }}>
-          {(tab === "website" ? web : recs).map((p) => (
+          {(tab === "website" ? web : tab === "aside" ? aside : recs).map((p) => (
             <div key={p.id} className="px-row">
               <div><b>{p.name}</b><br /><span className="small">{p.trade} · {p.city}{p.rating ? ` · ★ ${p.rating} (${p.review_count})` : ""}</span></div>
               <div className="small">{p.phone && <a href={`tel:${p.phone.replace(/[^\d+]/g, "")}`}>{p.phone}</a>}{p.email && <><br />{p.email}</>}</div>
               <div className="small">{p.slug ? <a href={`/p/${p.slug}`} target="_blank" rel="noreferrer">Their 6 designs ↗</a> : p.website ? <a href={p.website} target="_blank" rel="noreferrer">Their website ↗</a> : "—"}<br /><a href={p.maps_url} target="_blank" rel="noreferrer">Google ↗</a></div>
-              <div><span className={`px-st ${p.status}`}>{p.status}</span></div>
+              <div><span className={`px-st ${p.status}`}>{p.status === "set_aside" || p.status === "skipped" ? "set aside" : p.status}</span>{away(p) && <><br /><span className="small">{p.set_aside_reason || "Skipped"}</span></>}</div>
               <div style={{ display: "flex", gap: 6 }}>
+                {away(p) ? <button className="btn ghost tiny" onClick={async () => { await post({ action: "restore", prospectId: p.id }); load(); }}>Restore</button> : <>
                 <button className="btn ghost tiny" onClick={async () => { await post({ action: "redraft", prospectId: p.id }); load(); setTab("drafts"); }}>Draft</button>
-                {p.status !== "skipped" && <button className="btn ghost tiny" onClick={async () => { await post({ action: "skip-prospect", prospectId: p.id }); load(); }}>Skip</button>}
+                <SetAside onPick={async (reason) => { await post({ action: "set-aside", prospectId: p.id, reason }); load(); }} /></>}
               </div>
             </div>
           ))}
@@ -154,8 +159,23 @@ function DraftCard({ x, p, post, reload }: { x: Draft; p?: Prospect; post: (b: o
         <button className="btn ghost" onClick={() => copy(body, "body")}>{copied === "body" ? "Copied ✓" : "Copy text"}</button>
         {x.channel !== "call" && <button className="btn ghost" onClick={() => copy(subject, "subject")}>{copied === "subject" ? "Copied ✓" : "Copy subject"}</button>}
         <button className="btn ghost" onClick={async () => { await post({ action: "draft-status", id: x.id, status: "sent" }); reload(); }}>Mark {x.channel === "call" ? "called" : "sent"} ✓</button>
-        <button className="btn ghost" onClick={async () => { await post({ action: "draft-status", id: x.id, status: "skipped" }); reload(); }}>Skip</button>
+        {p && <SetAside onPick={async (reason) => { await post({ action: "set-aside", prospectId: p.id, reason }); reload(); }} big />}
       </div>
     </div>
+  );
+}
+
+// "Set aside" with a quick reason: closed, already has a good site, not a fit, wrong info.
+function SetAside({ onPick, big = false }: { onPick: (reason: string) => void; big?: boolean }) {
+  return (
+    <select className={`px-aside ${big ? "big" : ""}`} value="" aria-label="Set aside" onChange={(e) => e.target.value && onPick(e.target.value)}>
+      <option value="">Set aside…</option>
+      <option>Closed</option>
+      <option>Already has a good website</option>
+      <option>Already has a receptionist</option>
+      <option>Not a fit</option>
+      <option>Wrong or bad info</option>
+      <option>Not interested</option>
+    </select>
   );
 }

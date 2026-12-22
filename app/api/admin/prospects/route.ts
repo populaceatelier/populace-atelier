@@ -44,6 +44,21 @@ export async function POST(req: Request) {
     await db.from("email_drafts").insert({ prospect_id: p.id, channel: d.channel, to_email: p.email, subject: d.subject, body: d.body });
     return NextResponse.json({ ok: true });
   }
+  // Set aside: off the send list (its unsent drafts too), with a reason. Restore puts it back.
+  if (b.action === "set-aside" && typeof b.prospectId === "string") {
+    const reason = String(b.reason || "Won't work").slice(0, 120);
+    const { error } = await db.from("prospects").update({ status: "set_aside", set_aside_reason: reason }).eq("id", b.prospectId);
+    if (error) await db.from("prospects").update({ status: "set_aside" }).eq("id", b.prospectId); // database update not run yet
+    await db.from("email_drafts").update({ status: "skipped" }).eq("prospect_id", b.prospectId).eq("status", "draft");
+    return NextResponse.json({ ok: true });
+  }
+  if (b.action === "restore" && typeof b.prospectId === "string") {
+    const { data: ds } = await db.from("email_drafts").select("id").eq("prospect_id", b.prospectId).eq("status", "skipped");
+    await db.from("email_drafts").update({ status: "draft" }).eq("prospect_id", b.prospectId).eq("status", "skipped");
+    const { error } = await db.from("prospects").update({ status: ds?.length ? "drafted" : "new", set_aside_reason: null }).eq("id", b.prospectId);
+    if (error) await db.from("prospects").update({ status: ds?.length ? "drafted" : "new" }).eq("id", b.prospectId);
+    return NextResponse.json({ ok: true });
+  }
   if (b.action === "skip-prospect" && typeof b.prospectId === "string") {
     await db.from("prospects").update({ status: "skipped" }).eq("id", b.prospectId);
     return NextResponse.json({ ok: true });
