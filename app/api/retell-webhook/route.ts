@@ -22,7 +22,8 @@ export async function POST(req: Request) {
   // Call just started: log it right away (the setup page's forwarding check looks for it).
   if (b.event === "call_started") {
     await db.from("calls").upsert({ call_id: String(call.call_id).slice(0, 100), agent_id: String(call.agent_id || "").slice(0, 100), session_id: rec?.session_id ?? null,
-      started_at: new Date(Number(call.start_timestamp) || Date.now()).toISOString(), seconds: 0 }, { onConflict: "call_id", ignoreDuplicates: true });
+      started_at: new Date(Number(call.start_timestamp) || Date.now()).toISOString(), seconds: 0,
+      ...(typeof call.from_number === "string" ? { from_number: call.from_number.replace(/[^\d+]/g, "").slice(0, 20) } : {}) }, { onConflict: "call_id", ignoreDuplicates: true });
     return NextResponse.json({ ok: true });
   }
   await db.from("calls").upsert({
@@ -30,6 +31,11 @@ export async function POST(req: Request) {
     started_at: start ? new Date(start).toISOString() : null, seconds,
     cost_cents: typeof call.call_cost?.combined_cost === "number" ? call.call_cost.combined_cost : null,
     summary: typeof call.call_analysis?.call_summary === "string" ? call.call_analysis.call_summary.slice(0, 2000) : null,
+    // For the owner app: who called, how it ended, how they felt, and the recording (only set when Retell sends them).
+    ...(typeof call.from_number === "string" ? { from_number: call.from_number.replace(/[^\d+]/g, "").slice(0, 20) } : {}),
+    ...(typeof call.disconnection_reason === "string" ? { ended_reason: call.disconnection_reason.slice(0, 60) } : {}),
+    ...(typeof call.call_analysis?.user_sentiment === "string" ? { sentiment: call.call_analysis.user_sentiment.slice(0, 20) } : {}),
+    ...(typeof call.recording_url === "string" && /^https:\/\//.test(call.recording_url) ? { recording_url: call.recording_url.slice(0, 1000) } : {}),
   }, { onConflict: "call_id" });
 
   if (rec?.session_id && rec.minutes_included) {

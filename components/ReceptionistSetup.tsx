@@ -140,7 +140,7 @@ export default function ReceptionistSetup({ session, mode, onDone }: { session: 
           {Field("Current promotions or deals", "promos", "e.g. 20% off beard trims through December", true)}
           {Field("Holiday or special hours", "holidayHours", "e.g. Open 9–3 on Dec 24.", true)}
           {Field("Announcements", "announcements", "e.g. We now take walk-ins on Saturdays.", true)}
-          <h4>Regular hours</h4>
+          <h4 id="hours">Regular hours</h4>
           {hoursEditor}
         </>
       )}
@@ -160,7 +160,7 @@ export default function ReceptionistSetup({ session, mode, onDone }: { session: 
             <label className="rs-checks"><span><input type="checkbox" checked={c.onlineBooking !== "no"} onChange={(e) => set("onlineBooking", e.target.checked ? "yes" : "no")} /> Show a <b>Book online</b> button on my website</span></label>
           )}
           {rec && <>
-          <h4>Voice</h4>
+          <h4 id="voice">Voice</h4>
           <div className="rs-voices">
             {voices.map((v, i) => (
               <div key={(v.id || v.name) + i} className={`rs-voice ${c.voiceId === v.id && c.voiceLabel === v.name ? "on" : ""}`}>
@@ -172,7 +172,7 @@ export default function ReceptionistSetup({ session, mode, onDone }: { session: 
             ))}
           </div>
 
-          <h4>Greeting</h4>
+          <h4 id="greeting">Greeting</h4>
           {Field("What it says when it picks up. Type your own if you like.", "greeting", "Thanks for calling…", true)}
           </>}
 
@@ -186,7 +186,7 @@ export default function ReceptionistSetup({ session, mode, onDone }: { session: 
             </select>
           </label>
 
-          <h4>How people book</h4>
+          <h4 id="team">How people book</h4>
           <label className="rs-field">What do callers usually want?
             <select value={c.bookingType} onChange={(e) => set("bookingType", e.target.value)}>
               <option value="appointments">Appointments (barbers, salons, spas, repairs)</option>
@@ -242,7 +242,7 @@ export default function ReceptionistSetup({ session, mode, onDone }: { session: 
             </label>
           )}
 
-          <h4>{c.bookingType === "reservations" || c.bookingType === "orders" ? "Menu highlights (optional)" : "Services"}</h4>
+          <h4 id="services">{c.bookingType === "reservations" || c.bookingType === "orders" ? "Menu highlights (optional)" : "Services"}</h4>
           {c.services.length > 8 && <p className="small">{c.services.length} items loaded from your shop&apos;s info.</p>}
           {c.services.map((s, i) => (
             <div key={i}>
@@ -261,7 +261,7 @@ export default function ReceptionistSetup({ session, mode, onDone }: { session: 
           </div>
           {c.bookingType === "appointments" && <p className="small">Leave times blank and we fill in typical lengths (haircut 30 min, fade 45, color 2 hrs…).</p>}
 
-          <h4>{rec ? "Calendar and calls" : "Calendar"}</h4>
+          <h4 id="calendar">{rec ? "Calendar and calls" : "Calendar"}</h4>
           <label className="rs-field">Where do you keep bookings?
             <select value={c.calendar} onChange={(e) => set("calendar", e.target.value)}>{CALENDARS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
           </label>
@@ -271,7 +271,7 @@ export default function ReceptionistSetup({ session, mode, onDone }: { session: 
             <p className="rec-explain">{rec ? "Your receptionist takes each booking" : "Online booking needs Google Calendar for now. Until then, customers call to book. We"} {rec ? "and sends you an instant alert to add it in" : "can help you switch from"} {CALENDARS.find(([v]) => v === c.calendar)?.[1]}.</p>
           )}
           {rec && <>
-          <h4>When a caller wants a person</h4>
+          <h4 id="transfers">When a caller wants a person</h4>
           <label className="rs-field">Transfer calls to
             <select value={c.transferMode || "desk"} onChange={(e) => set("transferMode", e.target.value)}>
               <option value="desk">Our front desk line (recommended)</option>

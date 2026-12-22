@@ -40,6 +40,13 @@ alter table pay_links enable row level security;
 alter table receptionists add column if not exists stripe_account text;
 alter table receptionists add column if not exists stripe_ready boolean default false;
 
+-- Owner app: who called, how the call ended, caller mood, and the recording.
+alter table calls add column if not exists from_number text;
+alter table calls add column if not exists ended_reason text;
+alter table calls add column if not exists sentiment text;
+alter table calls add column if not exists recording_url text;
+create index if not exists calls_session_started on calls (session_id, started_at desc);
+
 -- A plan cancelled early keeps its receptionist answering until the paid period ends (the daily check ends it then).
 alter table receptionists add column if not exists end_at timestamptz;
 

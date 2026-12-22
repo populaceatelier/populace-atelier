@@ -1,134 +1,251 @@
 import { redirect } from "next/navigation";
-import { supabase } from "@/lib/data";
 import { myShops } from "@/lib/owner";
-import { withDefaults, ordersOn, type RecConfig } from "@/lib/receptionist";
-import { localParts, toMin } from "@/lib/tz";
-import { OrderButtons, OrderSettings, InstallNudge } from "@/components/app/AppBits";
+import { ownerData, RANGES, type Range, type Outcome, type OwnerData } from "@/lib/ownerData";
+import { ordersOn } from "@/lib/receptionist";
+import { localParts } from "@/lib/tz";
+import { OrderButtons, OrderSettings, InstallNudge, HourChart, PauseButton } from "@/components/app/AppBits";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Your receptionist", robots: { index: false } };
 
-type Call = { started_at: string | null; seconds: number | null; summary: string | null };
-type Booking = { service: string | null; source: string | null; status: string | null; customer_name: string | null; staff: string | null; start_at: string; created_at: string };
-type Order = { id: string; kind: string; customer_name: string; phone: string; items: { name: string; qty: number; notes?: string; price: number | null }[]; total_cents: number | null; pickup: string; details: string; pay_method: string; pay_status: string; status: string; created_at: string };
-type Link = { purpose: string; amount_cents: number | null; customer_name: string; status: string; created_at: string };
-
+type View = "dashboard" | "calls" | "bookings" | "analytics" | "orders" | "payments";
 const money = (c: number) => "$" + (c / 100).toFixed(2).replace(/\.00$/, "");
+const phone = (n?: string | null) => { const d = (n || "").replace(/\D/g, "").slice(-10); return d.length === 10 ? `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}` : n ? "Blocked number" : "Unknown"; };
+const PILL: Record<Outcome, [string, string]> = { booked: ["Booked ✓", "p-book"], answered: ["Answered", "p-ans"], desk: ["Sent to desk", "p-tr"], hungup: ["Hung up", "p-vm"] };
 
-// The owner app (installable on iPhone and Android): today, results, calls, orders, payments.
-export default async function OwnerApp(props: { searchParams: Promise<{ s?: string; pay?: string }> }) {
+// The owner app (installable on iPhone and Android), in the dashboard design: real calls, bookings, orders and payments.
+export default async function OwnerApp(props: { searchParams: Promise<{ s?: string; pay?: string; view?: string; range?: string }> }) {
   const searchParams = await props.searchParams;
   const { email, shops } = await myShops();
   if (!email) redirect("/login?next=/app");
   if (!shops.length) return (
-    <main className="oa"><InstallNudge /><div className="oa-empty"><h1>Your receptionist app</h1>
+    <main className="ow ow-solo"><InstallNudge /><div className="ow-emptyall"><h1>Your receptionist app</h1>
       <p>Nothing here yet for {email}. Once you have an AI receptionist, your calls, bookings, orders and payments show up here.</p>
       <p>Bought with a different email? <a href="/account">Switch accounts</a>.</p><a className="oa-btn" href="/start?plan=receptionist">Get a receptionist</a></div></main>
   );
   const shop = shops.find((x) => x.session === searchParams.s) || shops[0];
   const s = shop.session;
-  const db = supabase()!;
-  const { data: rec } = await db.from("receptionists").select("config,minutes_included,phone_number,status,stripe_account,stripe_ready").eq("session_id", s).maybeSingle();
-  const c = withDefaults((rec?.config || {}) as RecConfig);
-  const tz = c.timezone || "America/Chicago";
-  const monthStart = new Date();monthStart.setDate(1);monthStart.setHours(0, 0, 0, 0);
-  const since30 = new Date(Date.now() - 30 * 86400_000).toISOString();
-  const [{ data: calls }, { data: books }, { data: upcoming }, { data: orders }, { data: links }] = await Promise.all([
-    db.from("calls").select("started_at,seconds,summary").eq("session_id", s).gte("started_at", since30 < monthStart.toISOString() ? since30 : monthStart.toISOString()).order("started_at", { ascending: false }).limit(5000),
-    db.from("bookings").select("service,source,status,customer_name,staff,start_at,created_at").eq("session_id", s).gte("created_at", monthStart.toISOString()).neq("status", "cancelled").limit(5000),
-    db.from("bookings").select("service,source,status,customer_name,staff,start_at,created_at").eq("session_id", s).gte("start_at", new Date().toISOString()).eq("status", "booked").order("start_at").limit(8),
-    db.from("phone_orders").select("*").eq("session_id", s).order("created_at", { ascending: false }).limit(25),
-    db.from("pay_links").select("purpose,amount_cents,customer_name,status,created_at").eq("session_id", s).order("created_at", { ascending: false }).limit(10),
-  ]);
-  const cl = (calls || []) as Call[], bk = (books || []) as Booking[], up = (upcoming || []) as Booking[], od = (orders || []) as Order[], pl = (links || []) as Link[];
-  const thisMonth = cl.filter((x) => x.started_at && new Date(x.started_at) >= monthStart);
-  const after = thisMonth.filter((x) => { const p = localParts(new Date(x.started_at!), tz), m = toMin(p.time); return !c.openDays.includes(p.weekday) || m < toMin(c.openTime) || m >= toMin(c.closeTime); }).length;
-  const price = (svc: string | null) => { const hit = c.services.find((x) => svc && (x.name.toLowerCase() === svc.toLowerCase() || svc.toLowerCase().includes(x.name.toLowerCase()))); const n = parseFloat((hit?.price || "").replace(/[^\d.]/g, "")); return Number.isFinite(n) ? n : 0; };
-  const bookValue = Math.round(bk.reduce((n, b) => n + price(b.service), 0));
-  const ordersMonth = od.filter((o) => new Date(o.created_at) >= monthStart && o.status !== "cancelled");
-  const orderValue = ordersMonth.reduce((n, o) => n + (o.total_cents || 0), 0);
-  const minutes = Math.round(thisMonth.reduce((n, x) => n + (x.seconds || 0), 0) / 60);
-  // Busiest hours: last 30 days of calls, by local hour.
-  const hours = Array(24).fill(0) as number[];
-  for (const x of cl) if (x.started_at && x.started_at >= since30) hours[parseInt(localParts(new Date(x.started_at), tz).time.slice(0, 2), 10)]++;
-  const peak = Math.max(1, ...hours);
-  const shown = hours.map((n, h) => ({ n, h })).filter((x) => x.h >= 6 && x.h <= 23);
-  const hr = (h: number) => (h % 12 || 12) + (h < 12 ? "a" : "p");
-  const when = (iso: string) => { const d = new Date(iso); return d.toLocaleString("en-US", { timeZone: tz, weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }); };
-  const pay = !!(rec?.stripe_account && rec?.stripe_ready);
-  const openOrders = od.filter((o) => ["new", "accepted", "ready"].includes(o.status));
-  const tile = (n: string | number, label: string, hot = false) => <div className={`oa-tile ${hot ? "hot" : ""}`}><b>{n}</b><span>{label}</span></div>;
+  const range = (Object.keys(RANGES).includes(searchParams.range || "") ? searchParams.range : "month") as Range;
+  const d = await ownerData(s, range, shop.tier);
+  const orders = ordersOn(d.c);
+  const view = (["calls", "bookings", "analytics", "payments", ...(orders ? ["orders"] : [])].includes(searchParams.view || "") ? searchParams.view : "dashboard") as View;
+  const q = (v: View, extra = "") => `/app?s=${encodeURIComponent(s)}${v === "dashboard" ? "" : `&view=${v}`}${range !== "month" ? `&range=${range}` : ""}${extra}`;
+  const set = (id: string) => `/my-receptionist?session_id=${encodeURIComponent(s)}#${id}`;
+  const paused = d.rec?.status === "paused";
+  const newOrders = d.orders.filter((o) => o.status === "new").length;
+  const hour = parseInt(localParts(new Date(), d.tz).time.slice(0, 2), 10);
+  const hello = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
+  const fmtDay = (x: Date) => x.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: d.tz });
+  const span = `${fmtDay(d.from)} – ${fmtDay(new Date(+d.to - 1))}, ${d.to.getFullYear()}`;
+  const when = (iso: string, opt: Intl.DateTimeFormatOptions = { hour: "numeric", minute: "2-digit" }) => new Date(iso).toLocaleString("en-US", { timeZone: d.tz, ...opt });
+  const nav = (v: View, icon: string, label: string, badge?: number) => <a href={q(v)} className={view === v ? "on" : ""}><span className="ic" aria-hidden="true">{icon}</span>{label}{badge ? <em>{badge}</em> : null}</a>;
 
   return (
-    <main className="oa">
-      <header className="oa-top">
-        <div><p className="oa-k">YOUR AI RECEPTIONIST</p><h1>{shop.name}</h1>
-          <p className="oa-sub">{rec?.status === "live" ? <><i className="oa-live" />Answering{rec.phone_number ? ` on ${rec.phone_number.replace(/^\+1(\d{3})(\d{3})(\d{4})$/, "($1) $2-$3")}` : ""}</> : "Setting up"}</p></div>
-        {shops.length > 1 && <nav className="oa-switch" aria-label="Your businesses">{shops.map((x) => <a key={x.session} href={`/app?s=${encodeURIComponent(x.session)}`} className={x.session === s ? "on" : ""}>{x.name}</a>)}</nav>}
-      </header>
-      <InstallNudge />
-      <nav className="oa-tabs" aria-label="Sections"><a href="#today">Today</a><a href="#results">Results</a><a href="#calls">Calls</a>{ordersOn(c) && <a href="#orders">Orders{openOrders.length ? ` (${openOrders.length})` : ""}</a>}<a href="#payments">Payments</a><a href={`/my-receptionist?session_id=${encodeURIComponent(s)}`}>Settings</a></nav>
+    <div className="ow">
+      <input type="checkbox" id="ow-menu" className="ow-menu" aria-hidden="true" />
+      <aside className="ow-side" aria-label="App menu">
+        <a className="ow-lg" href={q("dashboard")}>Populace <i>Atelier</i></a>
+        <div className="ow-gr">MAIN</div>
+        {nav("dashboard", "▦", "Dashboard")}
+        {nav("calls", "☏", "Call log")}
+        {nav("bookings", "◷", "Bookings")}
+        {orders && nav("orders", "▤", "Orders", newOrders)}
+        {nav("analytics", "▥", "Analytics")}
+        {nav("payments", "$", "Payments")}
+        <div className="ow-gr">YOUR RECEPTIONIST</div>
+        <a href={set("voice")}><span className="ic" aria-hidden="true">✎</span>Greeting &amp; voice</a>
+        <a href={set("hours")}><span className="ic" aria-hidden="true">⏲</span>Hours &amp; services</a>
+        <a href={set("team")}><span className="ic" aria-hidden="true">☺</span>Team</a>
+        <a href={set("transfers")}><span className="ic" aria-hidden="true">⇄</span>Transfers</a>
+        <a href={set("calendar")}><span className="ic" aria-hidden="true">▣</span>Calendar</a>
+        <div className="ow-gr">ACCOUNT</div>
+        {shop.website && <a href={`/s/${shop.slug}`} target="_blank" rel="noopener"><span className="ic" aria-hidden="true">◎</span>Website</a>}
+        <a href="/account"><span className="ic" aria-hidden="true">⊞</span>Billing</a>
+        <a href="/#faq"><span className="ic" aria-hidden="true">?</span>Help</a>
+      </aside>
+      <label htmlFor="ow-menu" className="ow-scrim" aria-hidden="true" />
 
-      <section id="today" className="oa-sec">
-        <h2>Coming up</h2>
-        {up.length ? <ul className="oa-list">{up.map((b, i) => <li key={i}><b>{when(b.start_at)}</b><span>{b.customer_name || "Customer"}{b.service ? ` · ${b.service}` : ""}{b.staff ? ` · ${b.staff}` : ""}</span><em>{b.source === "web" ? "Online" : "Phone"}</em></li>)}</ul>
-          : <p className="oa-none">No upcoming bookings yet.</p>}
-      </section>
+      <div className="ow-main">
+        <header className="ow-top">
+          <label htmlFor="ow-menu" className="ow-burger" aria-label="Menu"><span /><span /><span /></label>
+          <span className="ow-toplg">Populace <i>Atelier</i></span>
+          <div className="ow-tops">
+            {d.rec?.phone_number && <a className="ow-tbtn" href={`tel:${d.rec.phone_number}`}>🎧 <span className="ow-hide">Test my receptionist</span></a>}
+            {d.rec?.phone_number && <PauseButton s={s} paused={paused} />}
+            <a className="ow-av" href="/account" title={email}>{shop.name.trim()[0]?.toUpperCase() || "P"}</a>
+          </div>
+        </header>
+        <main className="ow-panel">
+          <div className="ow-head">
+            <div><h1>{view === "dashboard" ? `${hello}, ${shop.name}` : view === "calls" ? "Call log" : view === "bookings" ? "Bookings" : view === "orders" ? "Phone orders" : view === "analytics" ? "Analytics" : "Payments"}</h1>
+              <p className="ow-mut">{span}</p></div>
+            <div className="ow-sels">
+              {shops.length > 1 && <details className="ow-dd"><summary className="ow-sel">📍 {shop.name} ▾</summary><div>{shops.map((x) => <a key={x.session} href={`/app?s=${encodeURIComponent(x.session)}${view !== "dashboard" ? `&view=${view}` : ""}`} className={x.session === s ? "on" : ""}>{x.name}</a>)}</div></details>}
+              <details className="ow-dd"><summary className="ow-sel">📅 {RANGES[range]} ▾</summary><div>{(Object.keys(RANGES) as Range[]).map((r) => <a key={r} href={`/app?s=${encodeURIComponent(s)}${view !== "dashboard" ? `&view=${view}` : ""}${r !== "month" ? `&range=${r}` : ""}`} className={r === range ? "on" : ""}>{RANGES[r]}</a>)}</div></details>
+            </div>
+          </div>
 
-      <section id="results" className="oa-sec">
-        <h2>This month</h2>
-        <div className="oa-tiles">
-          {tile(thisMonth.length, "calls answered")}
-          {tile(after, "after-hours calls caught", after > 0)}
-          {tile(bk.filter((b) => b.source !== "web").length, "booked by phone")}
-          {tile(bk.filter((b) => b.source === "web").length, "booked online")}
-          {bookValue > 0 && tile("$" + bookValue.toLocaleString(), "in bookings", true)}
-          {ordersOn(c) && tile(ordersMonth.length, "phone orders")}
-          {orderValue > 0 && tile(money(orderValue), "in phone orders", true)}
-          {tile(Math.round((thisMonth.length * 4) / 6) / 10 + " hrs", "phone time saved")}
-          {rec?.minutes_included ? tile(`${minutes}/${rec.minutes_included}`, "plan minutes used") : null}
-        </div>
-        <h3>Busiest call times <small>last 30 days</small></h3>
-        <div className="oa-bars" role="img" aria-label="Calls by hour of day">
-          {shown.map((x) => <div key={x.h} className="oa-bar"><i style={{ height: `${Math.round((x.n / peak) * 100)}%` }} title={`${x.n} calls`} /><span>{x.h % 3 === 0 ? hr(x.h) : ""}</span></div>)}
-        </div>
-        <p className="oa-foot">Booking value uses your listed prices. Time saved assumes about 4 minutes of staff time per call.</p>
-      </section>
-
-      <section id="calls" className="oa-sec">
-        <h2>Recent calls</h2>
-        {cl.length ? <ul className="oa-calls">{cl.slice(0, 15).map((x, i) => <li key={i}><div><b>{x.started_at ? when(x.started_at) : ""}</b><span>{Math.max(1, Math.round((x.seconds || 0) / 60))} min</span></div>{x.summary && <p>{x.summary}</p>}</li>)}</ul>
-          : <p className="oa-none">Calls show up here as soon as your receptionist answers one.</p>}
-      </section>
-
-      {ordersOn(c) && <section id="orders" className="oa-sec">
-        <h2>Phone orders</h2>
-        {od.length ? <ul className="oa-orders">{od.map((o) => (
-          <li key={o.id} className={`s-${o.status}`}>
-            <div className="oa-oh"><b>{o.customer_name}</b><span>{o.kind === "catering" ? "Catering · " : ""}{o.pickup || "ASAP"}</span></div>
-            <ul>{(o.items || []).map((it, k) => <li key={k}>{it.qty} × {it.name}{it.notes ? <em> ({it.notes})</em> : null}{it.price ? <span>{money(it.price * it.qty)}</span> : null}</li>)}</ul>
-            {o.details && <p className="oa-od">{o.details}</p>}
-            <p className="oa-od"><a href={`tel:${o.phone}`}>{o.phone.replace(/^(\d{3})(\d{3})(\d{4})$/, "($1) $2-$3")}</a> · {o.total_cents !== null ? money(o.total_cents) + " + tax" : "total to confirm"} · {o.pay_status === "paid" ? "Paid online" : o.pay_method === "online" ? (o.pay_status === "link_sent" ? "Pay link sent" : "Wants to pay online") : o.pay_method === "person" ? "Wants to talk about paying" : "Pays at pickup"}</p>
-            <OrderButtons s={s} id={o.id} status={o.status} />
-          </li>))}</ul> : <p className="oa-none">Orders your receptionist takes show up here, and you get a text or email for each one.</p>}
-      </section>}
-
-      <section id="payments" className="oa-sec">
-        <h2>Payments</h2>
-        {searchParams.pay === "connected" && <p className="oa-msg">Stripe connected. Your receptionist can now text secure payment links.</p>}
-        {searchParams.pay === "pending" && <p className="oa-msg">Stripe still needs a few details before you can take payments. Tap Continue below to finish.</p>}
-        {searchParams.pay === "error" && <p className="oa-msg">Couldn&apos;t open Stripe just now. Try again in a minute.</p>}
-        <div className="oa-card">
-          {pay ? <><b>Stripe connected</b><p>When a caller wants to pay, leave a deposit, buy a gift card or save a card on file, your receptionist asks how they&apos;d like to pay. If they choose online, it texts a secure link and the money goes straight to your Stripe account.</p></>
-            : <><b>Take payments by text link</b><p>Connect your own Stripe account (free to set up) and your receptionist can text callers a secure link to pay, leave a deposit, buy a gift card or save a card on file. It never takes card numbers over the phone. Money goes straight to you.</p>
-              <a className="oa-btn" href={`/api/connect?s=${encodeURIComponent(s)}`}>{rec?.stripe_account ? "Continue Stripe setup" : "Connect Stripe"}</a></>}
-          <p className="oa-foot">Callers always choose: a text link, paying in person, or talking to someone on your team.</p>
-        </div>
-        {pl.length > 0 && <ul className="oa-list">{pl.map((l, i) => <li key={i}><b>{l.customer_name}</b><span>{l.purpose === "card_on_file" ? "Card on file" : `${l.purpose.replace("_", " ")} · ${money(l.amount_cents || 0)}`}</span><em className={l.status === "paid" || l.status === "saved" ? "ok" : ""}>{l.status === "paid" ? "Paid" : l.status === "saved" ? "Saved" : l.status === "failed" ? "Not sent" : "Link sent"}</em></li>)}</ul>}
-        <h3>Orders and payment settings</h3>
-        <OrderSettings s={s} init={{ takeOrders: c.takeOrders, catering: c.catering, cateringNotice: c.cateringNotice, cardOnFile: c.cardOnFile, isOrders: c.bookingType === "orders", books: c.bookingType === "appointments" || c.bookingType === "reservations", pay }} />
-      </section>
-      <p className="oa-foot oa-end">Signed in as {email} · <a href="/account">Account and billing</a></p>
-    </main>
+          {view === "dashboard" && <Dashboard d={d} q={q} when={when} paused={paused} />}
+          {view === "calls" && <CallTable rows={d.rows.slice(0, 200)} when={(i) => when(i, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })} title={`${d.rows.length} call${d.rows.length === 1 ? "" : "s"}`} />}
+          {view === "bookings" && <Bookings d={d} when={when} />}
+          {view === "analytics" && <Analytics d={d} />}
+          {view === "orders" && <Orders d={d} s={s} />}
+          {view === "payments" && <Payments d={d} s={s} pay={searchParams.pay} />}
+          <InstallNudge />
+          <p className="ow-foot">Signed in as {email} · <a href="/account">Account and billing</a> · <a href="/get-app">Get the app</a></p>
+        </main>
+      </div>
+    </div>
   );
+}
+
+function Delta({ now, prev, bad = false, unit = "" }: { now: number; prev: number; bad?: boolean; unit?: string }) {
+  if (!prev && !now) return <span className="ow-flat">No change</span>;
+  if (!prev) return <span className={bad ? "ow-dn" : "ow-up"}>New this period</span>;
+  const diff = now - prev, pct = Math.round((diff / prev) * 100);
+  if (!diff) return <span className="ow-flat">Same as before</span>;
+  const good = bad ? diff < 0 : diff > 0;
+  return <span className={good ? "ow-up" : "ow-dn"}>{diff > 0 ? "↑" : "↓"} {unit === "calls" ? `${Math.abs(diff)} call${Math.abs(diff) === 1 ? "" : "s"}` : `${Math.abs(pct)}%`} vs before</span>;
+}
+
+function Dashboard({ d, q, when, paused }: { d: OwnerData; q: (v: View, extra?: string) => string; when: (i: string, o?: Intl.DateTimeFormatOptions) => string; paused: boolean }) {
+  const used = d.rec?.minutes_included ? Math.min(100, Math.round((d.minutesUsed / d.rec.minutes_included) * 100)) : 0;
+  const voice = (d.c.voiceLabel || "").split(/[\s(]/)[0] || "Your receptionist";
+  const liveFor = d.liveAt ? Math.max(0, Math.round((Date.now() - +new Date(d.liveAt)) / 1000)) : 0;
+  const total = d.rows.length || 1;
+  const parts: [Outcome, string, string][] = [["booked", "Booked", "#1F9D55"], ["answered", "Question answered", "#D4AE62"], ["desk", "Sent to your desk", "#5B83D0"], ["hungup", "Hung up / voicemail", "#B9B0A0"]];
+  let off = 0;
+  const times = Math.round(d.kpi.money.now / Math.max(1, d.planPrice));
+  return (<>
+    <div className={`ow-live ${paused ? "off" : ""}`}>
+      <div className="ow-orb" aria-hidden="true"><span /><span /><i /></div>
+      <div className="ow-livet">
+        <p className="ow-l1">{paused ? `${voice} is paused` : `${voice} is answering your calls`} {!paused && <span className="ow-blink" aria-hidden="true">●</span>}</p>
+        <p className="ow-l2">{paused ? "Calls go straight to your shop line. Press Resume to turn it back on." : d.liveAt ? `On a call now · ${Math.floor(liveFor / 60)}:${String(liveFor % 60).padStart(2, "0")}` : d.last ? `Ready 24/7 · last call ${when(d.last, { weekday: "short", hour: "numeric", minute: "2-digit" })}` : "Ready 24/7 · waiting for its first call"}</p>
+      </div>
+      {d.rec?.minutes_included ? <div className="ow-mins">
+        <div><span>Minutes this month</span><b>{d.minutesUsed.toLocaleString()} / {d.rec.minutes_included.toLocaleString()}</b></div>
+        <div className="ow-bar"><i style={{ width: `${used}%` }} /></div>
+      </div> : null}
+    </div>
+
+    <div className="ow-kpis">
+      <div className="ow-card ow-kpi"><div className="lab">Calls answered <span aria-hidden="true">☏</span></div><b>{d.kpi.calls.now}</b><Delta {...d.kpi.calls} /></div>
+      <div className="ow-card ow-kpi"><div className="lab">Bookings made <span aria-hidden="true">◷</span></div><b>{d.kpi.bookings.now}</b><Delta {...d.kpi.bookings} /></div>
+      <div className="ow-card ow-kpi"><div className="lab">After-hours caught <span aria-hidden="true">☾</span></div><b>{d.kpi.after.now}</b><Delta {...d.kpi.after} /></div>
+      <div className="ow-card ow-kpi"><div className="lab">Sent to your desk <span aria-hidden="true">⇄</span></div><b>{d.kpi.desk.now}</b><Delta {...d.kpi.desk} bad unit="calls" /></div>
+      <div className="ow-card ow-kpi gold"><div className="lab">Money booked <span aria-hidden="true">$</span></div><b>${d.kpi.money.now.toLocaleString()}</b>{d.planPrice && d.kpi.money.now >= d.planPrice ? <span className="ow-up">≈ {times}× your plan</span> : <Delta {...d.kpi.money} />}</div>
+    </div>
+
+    <div className="ow-charts">
+      <HourChart today={d.hoursToday} week={d.hoursWeek} open={parseInt(d.c.openTime, 10) || 9} close={parseInt(d.c.closeTime, 10) || 18} />
+      <div className="ow-card">
+        <b className="ow-t">How calls ended</b>
+        {d.rows.length ? <div className="ow-donut">
+          <svg viewBox="0 0 42 42" role="img" aria-label={parts.map(([k, l]) => `${l} ${Math.round((d.ended[k] / total) * 100)}%`).join(", ")}>
+            <circle cx="21" cy="21" r="15.9" fill="none" stroke="#F3EFEA" strokeWidth="6" />
+            {parts.map(([k, , col]) => { const pct = (d.ended[k] / total) * 100; const el = pct ? <circle key={k} cx="21" cy="21" r="15.9" fill="none" stroke={col} strokeWidth="6" strokeDasharray={`${pct} ${100 - pct}`} strokeDashoffset={-off} /> : null; off += pct; return el; })}
+          </svg>
+          <div className="ow-legend">{parts.map(([k, l, col]) => <span key={k}><b style={{ color: col }} aria-hidden="true">●</b> {l} <b>{Math.round((d.ended[k] / total) * 100)}%</b></span>)}</div>
+        </div> : <p className="ow-empty">Once calls come in, you&apos;ll see how many were booked, answered, or sent to you.</p>}
+        {d.happy !== null && <div className={`ow-mood ${d.happy < 70 ? "meh" : ""}`}>{d.happy >= 85 ? "😊 Callers mostly happy" : d.happy >= 70 ? "🙂 Callers mostly fine" : "😐 Some callers unhappy"} · {d.happy}% positive or neutral</div>}
+      </div>
+    </div>
+
+    <CallTable rows={d.rows.slice(0, 6)} when={(i) => when(i)} title="Recent calls" more={d.rows.length > 6 ? q("calls") : undefined} />
+  </>);
+}
+
+function CallTable({ rows, when, title, more }: { rows: OwnerData["rows"]; when: (iso: string) => string; title: string; more?: string }) {
+  return (
+    <div className="ow-card ow-table">
+      <div className="ow-th"><b className="ow-t">{title}</b>{more && <a href={more} className="ow-mut">See all</a>}</div>
+      {rows.length ? <>
+        <div className="ow-tr ow-thead" aria-hidden="true"><span>TIME</span><span>CALLER</span><span>WHAT HAPPENED</span><span>RESULT</span><span /></div>
+        {rows.map((r) => (
+          <div className="ow-tr" key={r.call_id}>
+            <span className="ow-time">{when(r.started_at!)}<small>{Math.max(1, Math.round((r.seconds || 0) / 60))} min</small></span>
+            <span><b>{r.name || (r.from_number ? "New caller" : "Unknown")}</b><br /><span className="ow-mut">{r.from_number ? <a href={`tel:${r.from_number}`}>{phone(r.from_number)}</a> : "Blocked number"}</span></span>
+            <span className="ow-what">{r.summary || (r.outcome === "hungup" ? "Hung up before saying much." : "No summary for this call.")}</span>
+            <span><span className={`ow-pill ${PILL[r.outcome][1]}`}>{PILL[r.outcome][0]}</span></span>
+            <span>{r.recording_url ? <a className="ow-play" href={r.recording_url} target="_blank" rel="noopener noreferrer" aria-label="Play recording">▶</a> : null}</span>
+          </div>))}
+      </> : <p className="ow-empty">No calls in this period yet.</p>}
+    </div>
+  );
+}
+
+function Bookings({ d, when }: { d: OwnerData; when: (i: string, o?: Intl.DateTimeFormatOptions) => string }) {
+  const long: Intl.DateTimeFormatOptions = { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" };
+  return (<>
+    <div className="ow-card ow-table">
+      <div className="ow-th"><b className="ow-t">Coming up</b><span className="ow-mut">{d.upcoming.length} booked</span></div>
+      {d.upcoming.length ? d.upcoming.map((b, i) => <div className="ow-tr ow-tr4" key={i}><span className="ow-time">{when(b.start_at, long)}</span><span><b>{b.customer_name || "Customer"}</b><br /><span className="ow-mut">{phone(b.phone)}</span></span><span>{b.service || "Appointment"}{b.staff ? ` · with ${b.staff}` : ""}</span><span><span className={`ow-pill ${b.source === "web" ? "p-tr" : "p-book"}`}>{b.source === "web" ? "Online" : "By phone"}</span></span></div>)
+        : <p className="ow-empty">No upcoming bookings yet.</p>}
+    </div>
+    <div className="ow-card ow-table">
+      <div className="ow-th"><b className="ow-t">Booked in this period</b><span className="ow-mut">{d.bookings.length}</span></div>
+      {d.bookings.length ? d.bookings.slice(0, 100).map((b, i) => <div className="ow-tr ow-tr4" key={i}><span className="ow-time">{when(b.start_at, long)}</span><span><b>{b.customer_name || "Customer"}</b></span><span>{b.service || "Appointment"}{b.staff ? ` · ${b.staff}` : ""}<br /><span className="ow-mut">Booked {when(b.created_at, { month: "short", day: "numeric" })}</span></span><span><span className={`ow-pill ${b.source === "web" ? "p-tr" : "p-book"}`}>{b.source === "web" ? "Online" : "By phone"}</span></span></div>)
+        : <p className="ow-empty">Nothing booked in this period.</p>}
+    </div>
+  </>);
+}
+
+function Analytics({ d }: { d: OwnerData }) {
+  const wd = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], dmax = Math.max(1, ...d.days), smax = Math.max(1, ...d.topServices.map((x) => x[1]));
+  const after = d.rows.filter((r) => d.afterHours(r.started_at!)).length;
+  return (<>
+    <div className="ow-kpis">
+      <div className="ow-card ow-kpi"><div className="lab">Average call</div><b>{Math.floor(d.avgSec / 60)}:{String(d.avgSec % 60).padStart(2, "0")}</b><span className="ow-flat">minutes</span></div>
+      <div className="ow-card ow-kpi"><div className="lab">After hours</div><b>{d.rows.length ? Math.round((after / d.rows.length) * 100) : 0}%</b><span className="ow-flat">of calls came when you were closed</span></div>
+      <div className="ow-card ow-kpi"><div className="lab">Booking rate</div><b>{d.rows.length ? Math.round((d.ended.booked / d.rows.length) * 100) : 0}%</b><span className="ow-flat">of calls ended in a booking</span></div>
+      <div className="ow-card ow-kpi"><div className="lab">Staff time saved</div><b>{Math.round((d.rows.length * 4) / 6) / 10} hrs</b><span className="ow-flat">about 4 minutes per call</span></div>
+      <div className="ow-card ow-kpi gold"><div className="lab">Minutes used</div><b>{d.minutesUsed.toLocaleString()}</b><span className="ow-flat">of {d.rec?.minutes_included?.toLocaleString() || "your plan"} this month</span></div>
+    </div>
+    <div className="ow-charts">
+      <HourChart today={d.hoursToday} week={d.hoursWeek} open={parseInt(d.c.openTime, 10) || 9} close={parseInt(d.c.closeTime, 10) || 18} />
+      <div className="ow-card"><b className="ow-t">Calls by day</b>
+        <div className="ow-days" role="img" aria-label={wd.map((w, i) => `${w} ${d.days[i]}`).join(", ")}>{wd.map((w, i) => <div key={w}><i style={{ height: `${Math.round((d.days[i] / dmax) * 100)}%` }} /><span>{w}</span><b>{d.days[i]}</b></div>)}</div>
+      </div>
+    </div>
+    <div className="ow-card"><b className="ow-t">Most booked</b>
+      {d.topServices.length ? <div className="ow-hbars">{d.topServices.map(([n, c]) => <div key={n}><span>{n}</span><i style={{ width: `${Math.round((c / smax) * 100)}%` }} /><b>{c}</b></div>)}</div> : <p className="ow-empty">Bookings in this period will show here.</p>}
+    </div>
+  </>);
+}
+
+function Orders({ d, s }: { d: OwnerData; s: string }) {
+  return (
+    <div className="ow-card">
+      {d.orders.length ? <ul className="oa-orders ow-orders">{d.orders.map((o) => (
+        <li key={o.id} className={`s-${o.status}`}>
+          <div className="oa-oh"><b>{o.customer_name}</b><span>{o.kind === "catering" ? "Catering · " : ""}{o.pickup || "ASAP"}</span></div>
+          <ul>{(o.items || []).map((it, k) => <li key={k}>{it.qty} × {it.name}{it.notes ? <em> ({it.notes})</em> : null}{it.price ? <span>{money(it.price * it.qty)}</span> : null}</li>)}</ul>
+          {o.details && <p className="oa-od">{o.details}</p>}
+          <p className="oa-od"><a href={`tel:${o.phone}`}>{phone(o.phone)}</a> · {o.total_cents !== null ? money(o.total_cents) + " + tax" : "total to confirm"} · {o.pay_status === "paid" ? "Paid online" : o.pay_method === "online" ? (o.pay_status === "link_sent" ? "Pay link sent" : "Wants to pay online") : o.pay_method === "person" ? "Wants to talk about paying" : "Pays at pickup"}</p>
+          <OrderButtons s={s} id={o.id} status={o.status} />
+        </li>))}</ul> : <p className="ow-empty">Orders your receptionist takes show up here, and you get a text or email for each one.</p>}
+    </div>
+  );
+}
+
+function Payments({ d, s, pay }: { d: OwnerData; s: string; pay?: string }) {
+  const connected = !!(d.rec?.stripe_account && d.rec?.stripe_ready);
+  return (<>
+    {pay === "connected" && <p className="ow-note ok">Stripe connected. Your receptionist can now text secure payment links.</p>}
+    {pay === "pending" && <p className="ow-note">Stripe still needs a few details before you can take payments. Press Continue below to finish.</p>}
+    {pay === "error" && <p className="ow-note">Couldn&apos;t open Stripe just now. Try again in a minute.</p>}
+    <div className="ow-card ow-paycard">
+      {connected ? <><b className="ow-t">Stripe connected</b><p>When a caller wants to pay, leave a deposit, buy a gift card or save a card on file, your receptionist asks how they&apos;d like to pay. If they choose online, it texts a secure link and the money goes straight to your Stripe account.</p></>
+        : <><b className="ow-t">Take payments by text link</b><p>Connect your own Stripe account (free to set up) and your receptionist can text callers a secure link to pay, leave a deposit, buy a gift card or save a card on file. It never takes card numbers over the phone. Money goes straight to you.</p>
+          <a className="oa-btn" href={`/api/connect?s=${encodeURIComponent(s)}`}>{d.rec?.stripe_account ? "Continue Stripe setup" : "Connect Stripe"}</a></>}
+      <p className="ow-mut ow-small">Callers always choose: a text link, paying in person, or talking to someone on your team.</p>
+    </div>
+    {d.links.length > 0 && <div className="ow-card ow-table"><div className="ow-th"><b className="ow-t">Payment links</b></div>
+      {d.links.map((l, i) => <div className="ow-tr ow-tr4" key={i}><span className="ow-time">{new Date(l.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: d.tz })}</span><span><b>{l.customer_name}</b></span><span>{l.purpose === "card_on_file" ? "Card on file" : `${l.purpose.replace("_", " ")} · ${money(l.amount_cents || 0)}`}</span><span><span className={`ow-pill ${l.status === "paid" || l.status === "saved" ? "p-book" : l.status === "failed" ? "p-vm" : "p-ans"}`}>{l.status === "paid" ? "Paid" : l.status === "saved" ? "Saved" : l.status === "failed" ? "Not sent" : "Link sent"}</span></span></div>)}
+    </div>}
+    <div className="ow-card"><b className="ow-t">Orders and payment settings</b>
+      <OrderSettings s={s} init={{ takeOrders: d.c.takeOrders, catering: d.c.catering, cateringNotice: d.c.cateringNotice, cardOnFile: d.c.cardOnFile, isOrders: d.c.bookingType === "orders", books: d.c.bookingType === "appointments" || d.c.bookingType === "reservations", pay: connected }} />
+    </div>
+  </>);
 }

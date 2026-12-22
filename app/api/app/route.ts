@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 import { supabase } from "@/lib/data";
 import { ownsShop } from "@/lib/owner";
 import { sanitize, withDefaults, type RecConfig } from "@/lib/receptionist";
-import { refreshPrompt } from "@/lib/provision";
+import { refreshPrompt, pauseToShop } from "@/lib/provision";
+import { setNumberAgent } from "@/lib/retell";
 import { sendText } from "@/lib/sms";
 
 // Owner app actions: update an order's status, or change order and payment settings.
@@ -23,6 +24,15 @@ export async function POST(req: Request) {
       texted = await sendText(o.phone, `Hi ${(o.customer_name || "").split(" ")[0] || "there"}, your order from ${(rec?.config as RecConfig | null)?.shopName || "us"} is ready for pickup.`);
     }
     return NextResponse.json({ ok: true, texted });
+  }
+
+  if (b?.action === "pause" || b?.action === "resume") {
+    const { data: r } = await db.from("receptionists").select("phone_number,retell_agent_id,status").eq("session_id", s).maybeSingle();
+    if (!r?.phone_number || !r.retell_agent_id) return NextResponse.json({ error: "Your receptionist isn't live yet." }, { status: 400 });
+    if (b.action === "pause") { await pauseToShop(s); return NextResponse.json({ ok: true }); }
+    await setNumberAgent(r.phone_number, r.retell_agent_id);
+    await db.from("receptionists").update({ status: "live" }).eq("session_id", s);
+    return NextResponse.json({ ok: true });
   }
 
   if (b?.action === "settings") {
