@@ -1,4 +1,5 @@
 import { supabase } from "./data";
+import { category } from "./blueprints";
 import { buildFromPlace, placeDetails, placesReady } from "./places";
 import { siteUrl } from "./email";
 
@@ -160,7 +161,13 @@ export async function draftFor(p: Prospect, note = ""): Promise<{ channel: strin
   const local = /san antonio/i.test(p.city || "") ? "here in San Antonio" : "based in San Antonio";
   const praise = p.rating && p.review_count && p.rating >= 4.3 && p.review_count >= 20 ? `${p.rating} stars from ${p.review_count.toLocaleString()} reviews` : "";
   const pos = /s$/i.test(p.name.trim()) ? `${p.name.trim()}'` : `${p.name.trim()}'s`; // matches the demo button ("Nails'", "Bar's")
+  // A short, natural name for repeat mentions: "Woof Gang Bakery & Grooming Mueller" -> "Woof Gang Bakery".
+  const short = (() => { let n = p.name.split(/\s+[-–|]\s+|\s*\(/)[0].trim(); if (n.split(/\s+/).length > 4) { const i = n.search(/\s(&|and|\+)\s/i); if (i > 0) n = n.slice(0, i); } return n.split(/\s+/).slice(0, 5).join(" "); })();
+  const cat = category(p.trade || "", p.name);
+  const t = `${p.trade} ${p.name}`.toLowerCase();
+  const busy = cat === "pet" ? "while your team has a pup in the tub" : cat === "barber" ? "while you're mid-cut" : /nail/.test(t) ? "while you're mid-manicure" : cat === "beauty" ? "while you're with a client in the chair" : cat === "auto" ? "while you're under a car" : cat === "food" ? "in the middle of a rush" : cat === "health" ? "while you're with a patient" : cat === "fitness" ? "while you're running a class" : "while you're with a customer";
   const now = siteNote(p, note);
+  const where = now === "social" ? "your social page" : now === "free" ? "a basic free page" : now === "dead" ? "a website that isn't loading right now" : "no website at all";
   const gap = now === "social" ? "you don't have a website yet, just your social page" : now === "free" ? "you're on a basic free page instead of a real website" : now === "dead" ? `your listed website${p.website ? ` (${p.website.replace(/^https?:\/\//, "").replace(/\/$/, "")})` : ""} isn't loading right now` : "you don't have a website yet";
   // Signed by the business only (no personal name). The mailing address is required by law (CAN-SPAM); a P.O. box works.
   const footer = `\n\nBest,\nPopulace Atelier\npopulaceatelier.com\n${address}\n\nIf you'd rather not hear from us, just reply "no thanks" and we won't email again.`;
@@ -179,7 +186,8 @@ export async function draftFor(p: Prospect, note = ""): Promise<{ channel: strin
     const prompt = `Write a short cold email (90 to 130 words) from Populace Atelier, a small web design and AI receptionist studio ${local}, to the owner of "${p.name}", a ${p.trade || "local business"} in ${p.city}${praise ? `, rated ${praise}` : ""}.
 Facts: ${facts}
 Voice: first person ("I" or "we"), like a small studio writing to a business owner. Professional, warm, confident, plain words. Never include any personal name; the sender is only "Populace Atelier".
-Structure: a specific first line that hooks (a question about their missed calls, or something true and specific about their business), what I built for them, the link on its own line, one easy next step.
+Structure: a specific first line that hooks (${p.kind === "website" ? `something true about how they look online: customers find ${where}` : `a question about the calls that come in ${busy}, or after they close`}), one line on what that costs them (customers going elsewhere), what I built for them, the link on its own line, one easy next step ("it can be live this week" / "it can be answering your calls this week").
+Name: use the full name "${p.name}" at most once; after that say "${short}" or "you". Never repeat a long name.${p.kind === "website" ? ` End with a one-line P.S.: I can also add an AI receptionist that answers calls 24/7; call ${demo} to hear one.` : ""}
 Rules: never use third person about the reader ("they"), no hype, no fake urgency, no exclamation marks, no em dashes, no prices, no claims beyond the facts, don't pretend we've met. Include the link exactly once. No greeting other than "Hi there," and no signature or unsubscribe line (added separately).
 Subject: under 55 characters, specific to them, no clickbait.
 Reply ONLY as JSON: {"subject": "...", "body": "..."}`;
@@ -192,15 +200,15 @@ Reply ONLY as JSON: {"subject": "...", "body": "..."}`;
     try { const o = JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1)); if (o.subject && o.body && String(o.body).includes(link)) return { channel: "email", subject: String(o.subject).slice(0, 140), body: String(o.body).trim() + footer }; } catch { /* fall back */ }
   }
   return p.kind === "website"
-    ? { channel: "email", subject: `I built ${p.name} six website designs`, body: `Hi there,\n\nI'm reaching out from Populace Atelier, a small web design studio ${local}. I came across ${p.name} on Google${praise ? `, and ${praise} says a lot about your work` : ""}.\n\nWhat I noticed is that ${gap}. So I built you one. Six, actually, each designed from your own Google photos, reviews and hours, with online booking built in.\n\nYou can see all six here:\n${link}\n\nThere's no cost to look and no obligation. If one feels right, it can be live today.\n\nI can also add an AI receptionist that answers every call 24/7 and books straight into your calendar. Call ${demo} to hear it.${footer}` }
-    : { channel: "email", subject: `${pos} AI receptionist is ready to try`, body: `Hi there,\n\nWhen you're with a customer or after you close, who answers ${pos} phone?\n\nI'm reaching out from Populace Atelier. We build AI receptionists for local businesses, and I set one up for ${p.name} so you can hear it before deciding anything. It answers every call 24/7 as ${p.name}, books straight into your calendar and texts you a summary after each call.\n\nTry it in your browser, it takes about 30 seconds:\n${link}\n\nTap "Talk to ${pos} receptionist now" and ask it anything a customer would. There's no setup fee, and the voice is fully customizable.${footer}` };
+    ? { channel: "email", subject: `${short}: I built you a website (6 designs)`, body: `Hi there,\n\nI came across ${p.name} on Google${praise ? `, and ${praise} is hard to earn` : ""}. When people look you up, though, they find ${where}, and that's often where a customer decides to try somewhere else.\n\nSo I built you a real website. Six designs, actually, made from your own photos, reviews and hours, with online booking built in:\n${link}\n\nPick the one you like and it can be live this week. It's free to look, with no obligation.\n\nP.S. I can also add an AI receptionist that answers your calls 24/7 and books appointments for you. Call ${demo} to hear one.${footer}` }
+    : { channel: "email", subject: `Calls you miss at ${short}`, body: `Hi there,\n\nQuick question: what happens to the calls that come in ${busy}, or after you close?\n\nFor most shops they go to voicemail, and a lot of those callers simply book somewhere else.\n\nSo I set up an AI receptionist for ${short} that you can try right now. It picks up every call, answers questions about your services and hours, books straight into your calendar, and texts you a quick summary after each call.\n\nHear it here, right in your browser (about 30 seconds):\n${link}\n\nIf it sounds right, it can be answering your calls this week. No setup fee, cancel anytime.${footer}` };
 }
 
 // Rewrites every unsent draft with the current wording (keeps the email address the owner may have edited).
 export async function rewriteDrafts(limitMs = 45_000) {
   const db = supabase(); if (!db) return { rewritten: 0, left: 0 };
   const { data: all } = await db.from("email_drafts").select("id,prospect_id,to_email,body").eq("status", "draft").order("created_at", { ascending: false }).limit(400);
-  const fresh = (b: string) => /\n\nBest,\nPopulace Atelier\n/.test(b) || /^Hi, is this the owner of [^\n]*\n\nHi, I'm calling from Populace Atelier/.test(b); // already in the current wording
+  const fresh = (b: string) => (/\n\nBest,\nPopulace Atelier\n/.test(b) && /Pick the one you like|Hear it here/.test(b)) || /^Hi, is this the owner of [^\n]*\n\nHi, I'm calling from Populace Atelier/.test(b); // already in the current wording
   const drafts = (all || []).filter((d) => !fresh(d.body || ""));
   const start = Date.now(); let done = 0;
   for (const d of drafts) {
