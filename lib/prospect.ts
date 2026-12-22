@@ -282,7 +282,8 @@ export async function runProspecting(force = false): Promise<Report> {
       const built = full ? await buildFromPlace(full, cityPart, "") : null;
       if (built) { row.slug = built.slug; report.built++; }
       if (email) { row.email = email; report.emails++; }
-      const { data: saved, error } = await db.from("prospects").insert(row).select("id,name,trade,city,phone,website,rating,review_count,kind,slug,email").maybeSingle();
+      let { data: saved, error } = await db.from("prospects").insert(row).select("id,name,trade,city,phone,website,rating,review_count,kind,slug,email").maybeSingle();
+      if (error && "alt_emails" in row && /alt_emails/.test(error.message || "")) { delete row.alt_emails; ({ data: saved, error } = await db.from("prospects").insert(row).select("id,name,trade,city,phone,website,rating,review_count,kind,slug,email").maybeSingle()); } // database update not run yet
       if (error || !saved) { console.error("prospect insert", error); continue; }
       if (s.draft_emails && (kind === "receptionist" || saved.slug)) {
         const d = await draftFor(saved as Prospect, note);
