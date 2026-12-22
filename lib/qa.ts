@@ -128,7 +128,7 @@ export async function checkDraft(id: string, retry = true): Promise<QAResult> {
   const { data: d } = await db.from("email_drafts").select("*").eq("id", id).maybeSingle();
   const res: QAResult = { kind: "email", ref: id, label: d?.subject || "Draft", ok: false, issues: [] };
   if (!d) { res.issues.push({ level: "error", what: "Draft not found." }); return res; }
-  const { data: p } = await db.from("prospects").select("id,name,trade,city,phone,website,rating,review_count,kind,slug,email,alt_emails,status").eq("id", d.prospect_id).maybeSingle();
+  const { data: p } = await db.from("prospects").select("*").eq("id", d.prospect_id).maybeSingle(); // "*" works before and after the alt_emails update
   if (!p) { res.issues.push({ level: "error", what: "Its business was deleted." }); await save(res); return res; }
   res.label = `${p.name}: ${d.channel === "call" ? "call script" : "email"}`;
   const text = `${d.subject}\n${d.body}`;

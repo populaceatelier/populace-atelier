@@ -17,7 +17,7 @@ export default function QualityBoard() {
       setMsg(`Researching and checking… ${done} done so far.`);
       const r = await post({ action: "run" }); if (r.error) { setMsg(r.error); break; }
       done += r.done || 0; failed += r.failed || 0; await load();
-      if (!r.left || !r.done) { setMsg(`Checked ${done}. ${failed ? `${failed} need a look.` : "Everything passed."}`); break; }
+      if (!r.left || !r.done) { setMsg(done ? `Checked ${done}. ${failed ? `${failed} need a look.` : "Everything passed."}` : "Everything was already checked in the last 6 hours. Use Check again on any one to re-check it now."); break; }
     }
     setBusy("");
   };
