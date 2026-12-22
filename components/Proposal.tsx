@@ -177,7 +177,17 @@ export default function Proposal({ biz, account = null }: { biz: Business; accou
             <label>Calls you miss per week <input type="number" min={0} value={miss} onChange={(e) => setMiss(+e.target.value || 0)} /></label>
             <label>% who would have booked <input type="number" min={0} max={100} value={pct} onChange={(e) => setPct(+e.target.value || 0)} /></label>
             <label>Average visit price ($) <input type="number" min={0} value={price} onChange={(e) => setPrice(+e.target.value || 0)} /></label>
-            <p className="big">${worth.toLocaleString()} <span>a month in saved bookings (your estimate)</span></p>
+            <div className={`wv ${worth > rp.monthly ? "up" : ""}`}>
+              <p className="wv-k">Money you could win back</p>
+              <p className="wv-n">+${worth.toLocaleString()}<em>/mo</em></p>
+              <p className="wv-s">in bookings from calls you're missing now</p>
+              {worth > rp.monthly ? (
+                <p className="wv-c">The {rp.name} plan is ${rp.monthly}/mo, so that's about <b>${(worth - rp.monthly).toLocaleString()} more</b> in your pocket each month{worth >= rp.monthly * 2 ? <>, roughly <b>{Math.floor(worth / rp.monthly)}× what it costs</b></> : null}.</p>
+              ) : (
+                <p className="wv-c">The {rp.name} plan is ${rp.monthly}/mo. Change the numbers above to fit your business.</p>
+              )}
+              <p className="wv-f">Your estimate, based on the numbers above.</p>
+            </div>
           </div>
           </div>
         </div>
