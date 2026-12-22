@@ -11,6 +11,8 @@ const TYPICAL: Record<string, number> = {
   "massage": 80, "facial": 75, "body treatment": 90, "couples massage": 160,
   "oil change": 50, "brake service": 150, "diagnostics": 100, "tire service": 25,
   "cleaning": 100, "exam": 75, "whitening": 250, "emergency visit": 150,
+  "lash extensions": 120, "lash fill": 60, "lash lift": 75, "brow shaping": 25,
+  "brow wax": 15, "bikini wax": 40, "leg wax": 60, "full body wax": 150,
   "bath & brush": 45, "full groom": 65, "nail trim": 15, "puppy groom": 40,
   "custom tattoo": 150, "flash tattoo": 80, "touch-up": 50,
   "class": 20, "personal training": 60, "intro session": 30,

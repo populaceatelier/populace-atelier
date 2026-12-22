@@ -1,4 +1,5 @@
 import { supabase } from "./data";
+import { starterServices } from "./starters";
 import { pricesFromSite } from "./servicePrices";
 import type { Business, Service } from "./types";
 
@@ -34,23 +35,6 @@ function hoursText(lines?: string[]) {
 }
 
 // Starter services by trade. Prices are left blank; the owner fills them in after buying.
-function starterServices(trade: string): Service[] {
-  const t = trade.toLowerCase();
-  const list =
-    /barber/.test(t) ? ["Haircut", "Skin fade", "Beard trim", "Cut + beard"] :
-    /hair|salon/.test(t) ? ["Women's haircut", "Men's haircut", "Color", "Blowout"] :
-    /nail/.test(t) ? ["Manicure", "Pedicure", "Gel manicure", "Full set"] :
-    /spa|massage/.test(t) ? ["Massage", "Facial", "Body treatment", "Couples massage"] :
-    /auto|car|mechanic|tire/.test(t) ? ["Oil change", "Brake service", "Diagnostics", "Tire service"] :
-    /restaurant|cafe|food|bar|grill|pizza|bakery|kitchen/.test(t) ? ["Dine in", "Takeout", "Catering", "Private events"] :
-    /dent/.test(t) ? ["Cleaning", "Exam", "Whitening", "Emergency visit"] :
-    /pet|groom|vet/.test(t) ? ["Bath & brush", "Full groom", "Nail trim", "Puppy groom"] :
-    /tattoo/.test(t) ? ["Custom tattoo", "Flash tattoo", "Touch-up", "Consultation"] :
-    /fitness|gym|yoga|pilates/.test(t) ? ["Class", "Personal training", "Intro session", "Membership"] :
-    ["Consultation", "Service", "Appointment", "Estimate"];
-  return list.map((name) => ({ name, price: "" }));
-}
-
 const slugify = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[^\w\s-]/g, "").trim().replace(/[\s_]+/g, "-").replace(/-+/g, "-").slice(0, 50);
 
 // Finds the business on Google and saves it as a proposal. Returns its slug, or null if not found.

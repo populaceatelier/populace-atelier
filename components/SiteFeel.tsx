@@ -48,9 +48,11 @@ export default function SiteFeel() {
       const loop = () => { cx += (x - cx) * 0.22; cy += (y - cy) * 0.22; cur!.style.transform = `translate(${cx}px,${cy}px)`; r2 = requestAnimationFrame(loop); }; r2 = requestAnimationFrame(loop);
       curMove = (e) => {
         x = e.clientX; y = e.clientY; const t = e.target as HTMLElement;
-        const lab = t.closest?.(".xs-stage,.xs-screen,.dv,.hm-sample") ? "View" : t.closest?.(".hm-btn,.xs-btn,.ck-go,.btn,.cs-btn") ? (/(book|try|demo|call|pay|start|get)/i.test(t.closest?.("a,button")?.textContent || "") ? "Go" : "") : "";
+        // Over live previews (iframes) the normal pointer shows instead: the dot can't follow inside them, and it must never cover buttons.
+        const preview = !!t.closest?.(".xs-stage,.xs-screen,.dv,.hm-sample,iframe,.sb-shot");
         const hover = !!t.closest?.("a,button,summary,label,input,select,textarea");
-        cur!.className = `sf-cur ${lab ? "big" : hover ? "hov" : ""}`; cur!.firstElementChild!.textContent = lab;
+        cur!.className = `sf-cur ${preview ? "off" : hover ? "hov" : ""}`;
+        document.documentElement.classList.toggle("cur-native", preview);
       };
       document.addEventListener("pointermove", curMove, { passive: true });
       const stop = () => cancelAnimationFrame(r2); (cur as unknown as { _stop: () => void })._stop = stop;

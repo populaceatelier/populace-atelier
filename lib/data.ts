@@ -1,3 +1,4 @@
+import { fixStarter } from "./starters";
 import { createClient } from "@supabase/supabase-js";
 import type { Business } from "./types";
 
@@ -14,8 +15,9 @@ export function supabase() {
 }
 
 export async function getBusiness(slug: string): Promise<Business | null> {
-  const base = await getBase(slug);
-  if (!base) return null;
+  const raw = await getBase(slug);
+  if (!raw) return null;
+  const base = { ...raw, services: fixStarter(raw.services, raw.trade, raw.name) }; // e.g. a groomer once saved with car services
   const db = supabase();
   if (!db) return base;
   const { data: e } = await db.from("site_edits").select("*").eq("slug", slug).maybeSingle();

@@ -137,7 +137,7 @@ export default function Proposal({ biz, account = null }: { biz: Business; accou
           <h2>Your designs</h2>
           <p className="muted" style={{ marginTop: -8 }}>These are real, working websites. Scroll inside each one, switch to phone view, or open it full size.</p>
           <div className="rail dv-rail">
-            {designOrder(biz.trade).map((id) => TEMPLATES.find((x) => x.id === id)!).map((t, i) => (
+            {designOrder(biz.trade, biz.name).map((id) => TEMPLATES.find((x) => x.id === id)!).map((t, i) => (
               <div key={t.id} className={`slide ${pick === t.id ? "sel" : ""}`}>
                 <DesignViewer src={`/s/${biz.slug}?d=${t.id}${colors[t.id] ? `&c=${colors[t.id]}` : ""}`} name={biz.name} />
                 <div className="swatches" role="group" aria-label={`Colors for ${t.name}`}>

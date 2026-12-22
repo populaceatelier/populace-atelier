@@ -19,13 +19,16 @@ export type Blueprint = {
   order: ("services" | "stats" | "story" | "gallery" | "band" | "reviews" | "booking")[]; // section order between the top and Visit
 };
 
+export const PET = /\bpets?\b|groom|\bvet\b|veterinar|\bdogs?\b|\bcats?\b|kennel|puppy|\bpaws?\b|\bwoof|\bk-?9\b|doggy|canine|feline/;
+export const AUTO = /\bauto\b|automotive|\bcars?\b|car (repair|wash|care)|mechanic|\btires?\b|\bdetail(ing)?\b|body shop|garage|transmission|\boil change|smog|muffler|collision/;
 export function category(trade: string, name = ""): Category {
   const t = `${trade} ${name}`.toLowerCase();
-  if (/restaurant|cafe|café|coffee|kitchen|grill|bistro|pizza|taco|bakery|bar\b|diner|eatery|food|steak|sushi|bbq/.test(t)) return "food";
+  // Pets first ("dog bakery", "pet care"), and whole words only, so "care" isn't "car" and "catering" isn't "cat".
+  if (PET.test(t)) return "pet";
+  if (/restaurant|cafe|café|coffee|kitchen|grill|bistro|pizza|taco|bakery|\bbar\b|diner|eatery|\bfood|steak|sushi|bbq|cater/.test(t)) return "food";
   if (/barber/.test(t)) return "barber";
-  if (/nail|salon|hair|spa|massage|lash|brow|wax|beauty|facial|esthetic|tattoo/.test(t)) return "beauty";
-  if (/auto|car|mechanic|tire|detail|body shop|garage|transmission|oil/.test(t)) return "auto";
-  if (/pet|groom|vet|dog|cat|kennel/.test(t)) return "pet";
+  if (/nail|salon|\bhair|\bspa\b|massage|\blash|\bbrow|\bwax|beauty|facial|esthetic|tattoo/.test(t)) return "beauty";
+  if (AUTO.test(t)) return "auto";
   if (/dent|clinic|doctor|chiro|physio|medical|therapy|optom|health/.test(t)) return "health";
   if (/gym|fitness|yoga|pilates|boxing|martial|crossfit|training/.test(t)) return "fitness";
   return "other";

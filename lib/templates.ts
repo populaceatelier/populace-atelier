@@ -1,3 +1,4 @@
+import { PET, AUTO } from "./blueprints";
 // The 6 website designs every proposal shows. Each one is filled with the
 // business's own name, photos, services, hours and reviews.
 export type Template = {
@@ -27,20 +28,21 @@ export const templateById = (id: string) => TEMPLATES.find((t) => t.id === id) ?
 
 // Which styles suit which kind of business, best first. Used to order the six designs
 // on a proposal (the first one is shown as "Picked for you") and as the default on /s/<slug>.
-export function designOrder(trade: string): string[] {
-  const t = (trade || "").toLowerCase();
+// Which designs to show first. Light designs (Minimal, Calm, Warm) lead for almost everyone: salons, nails, spas,
+// groomers, cafes, clinics. Only naturally dark trades (barbers, tattoo, auto, gyms, bars and steakhouses) lead with dark ones.
+export function designOrder(trade: string, name = ""): string[] {
+  const t = `${trade || ""} ${name || ""}`.toLowerCase();
   const pick =
+    PET.test(t) ? ["clean", "calm", "vintage"] :
     /barber/.test(t) ? ["bold", "street", "classic"] :
     /tattoo|piercing/.test(t) ? ["bold", "classic", "street"] :
-    /nail|lash|brow|wax|beauty|spa|massage|facial|esthetic/.test(t) ? ["calm", "clean", "vintage"] :
-    /salon|hair/.test(t) ? ["clean", "calm", "classic"] :
-    /restaurant|kitchen|grill|bistro|steak|wine|bar|lounge/.test(t) ? ["classic", "vintage", "street"] :
-    /cafe|coffee|bakery|dessert|pizza|taco|diner/.test(t) ? ["vintage", "calm", "bold"] :
-    /auto|car|mechanic|tire|detail|body shop|garage/.test(t) ? ["bold", "clean", "street"] :
-    /pet|groom|vet|dog/.test(t) ? ["vintage", "calm", "clean"] :
-    /dent|clinic|doctor|chiro|physio|medical|therapy/.test(t) ? ["clean", "calm", "street"] :
-    /law|account|insur|real estate|financ/.test(t) ? ["street", "clean", "classic"] :
-    /gym|fitness|yoga|pilates|boxing|martial/.test(t) ? ["bold", "calm", "clean"] :
-    ["clean", "vintage", "classic"];
+    AUTO.test(t) ? ["bold", "street", "classic"] :
+    /\bgym|fitness|boxing|martial|crossfit/.test(t) ? ["bold", "street", "classic"] :
+    /\bbar\b|lounge|steak|wine|cocktail|pub\b/.test(t) ? ["classic", "street", "bold"] :
+    /nail|\blash|\bbrow|\bwax|beauty|\bspa\b|massage|facial|esthetic|salon|\bhair/.test(t) ? ["clean", "calm", "vintage"] :
+    /cafe|coffee|bakery|dessert|pizza|taco|diner|restaurant|kitchen|grill|bistro|cater/.test(t) ? ["vintage", "clean", "calm"] :
+    /\bdent|clinic|doctor|chiro|physio|medical|therapy|yoga|pilates/.test(t) ? ["clean", "calm", "vintage"] :
+    /\blaw\b|account|insur|real estate|financ/.test(t) ? ["clean", "street", "classic"] :
+    ["clean", "calm", "vintage"];
   return [...pick, ...TEMPLATES.map((x) => x.id).filter((id) => !pick.includes(id))];
 }

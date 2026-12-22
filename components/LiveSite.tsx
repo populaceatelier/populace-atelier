@@ -22,7 +22,7 @@ export async function siteMetadata(slug: string, page: SitePage): Promise<Metada
 export default async function LiveSite({ slug, page, d, c }: { slug: string; page: SitePage; d?: string; c?: string }) {
   const biz = await getBusiness(slug);
   if (!biz) notFound();
-  const id = d && templateById(d).id === d ? d : designOrder(biz.trade)[0];
+  const id = d && templateById(d).id === d ? d : designOrder(biz.trade, biz.name)[0];
   const t = withPalette(templateById(id), c);
   const qs = `?d=${id}${paletteById(c) ? `&c=${c}` : ""}`;
   const base = `/s/${slug}`;
