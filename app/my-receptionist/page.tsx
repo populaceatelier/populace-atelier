@@ -9,7 +9,8 @@ export const dynamic = "force-dynamic";
 
 export const metadata = { title: "My receptionist · Populace Atelier", robots: { index: false } };
 
-export default async function MyReceptionist({ searchParams }: { searchParams: { session_id?: string } }) {
+export default async function MyReceptionist(props: { searchParams: Promise<{ session_id?: string }> }) {
+  const searchParams = await props.searchParams;
   const session = searchParams.session_id || "";
   let staff: string[] = [], ok = false;
   if (session && (await paidReceptionist(session))) {

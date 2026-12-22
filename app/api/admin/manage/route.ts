@@ -10,7 +10,7 @@ const OFF: Record<string, string> = { verizon: "*73", att: "##21#", tmobile: "##
 
 // Admin only: pause, resume, remove from Retell, or delete a setup. Destructive actions need "DELETE" typed.
 export async function POST(req: Request) {
-  if (!isAdmin()) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
+  if (!(await isAdmin())) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
   const f = await req.formData();
   const session = String(f.get("session") || ""), action = String(f.get("action") || ""), confirm = String(f.get("confirm") || "");
   const db = supabase();

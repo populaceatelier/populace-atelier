@@ -4,7 +4,8 @@ export const dynamic = "force-dynamic";
 import LegalFooter from "@/components/LegalFooter";
 export const metadata = { title: "Get your free designs · Populace Atelier", description: "Tell us your business and we'll build six website designs for you, free." };
 
-export default function Start({ searchParams }: { searchParams: { plan?: string } }) {
+export default async function Start(props: { searchParams: Promise<{ plan?: string }> }) {
+  const searchParams = await props.searchParams;
   const recOnly = searchParams.plan === "receptionist";
   if (recOnly) return (
     <main>

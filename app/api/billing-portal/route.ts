@@ -7,7 +7,7 @@ import { customersFor } from "@/lib/stripeSync";
 
 // Opens Stripe's billing page for the signed-in customer: change card, see invoices, switch or cancel plans.
 export async function POST(req: Request) {
-  const email = getUser();
+  const email = (await getUser());
   if (!email) return NextResponse.redirect(new URL("/login?next=/account", req.url), 303);
   const st = stripe(), db = supabase();
   const back = (m: string) => NextResponse.redirect(new URL("/account?billing=" + encodeURIComponent(m), req.url), 303);

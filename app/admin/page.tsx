@@ -10,9 +10,12 @@ type Rec = { session_id: string; slug: string; tier: string; billing: string; mi
 const ET = { timeZone: "America/New_York" } as const;
 const when = (d: string) => new Date(d).toLocaleString("en-US", { ...ET, month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 
-export default async function Admin({ searchParams }: { searchParams: { msg?: string; wrong?: string; tests?: string } }) {
+export default async function Admin(
+  props: { searchParams: Promise<{ msg?: string; wrong?: string; tests?: string }> }
+) {
+  const searchParams = await props.searchParams;
   if (!process.env.ADMIN_KEY) return <main className="band"><div className="wrap"><h1>Admin</h1><p>Add an <code>ADMIN_KEY</code> in Vercel to turn this page on.</p></div></main>;
-  if (!isAdmin()) return (
+  if (!(await isAdmin())) return (
     <main className="band"><div className="wrap" style={{ maxWidth: 420 }}>
       <h1>Admin</h1>
       {searchParams.wrong && <p className="note">{searchParams.wrong === "wait" ? "Too many wrong tries. Wait 15 minutes." : "Wrong key."}</p>}
@@ -29,8 +32,8 @@ export default async function Admin({ searchParams }: { searchParams: { msg?: st
   const keep = (sid: string) => showTests || !isTestSession(sid);
 
   const db = supabase();
-  const monthStart = new Date(); monthStart.setUTCDate(1); monthStart.setUTCHours(0, 0, 0, 0);
-  const dayStart = new Date(new Date().toLocaleString("en-US", ET)); dayStart.setHours(0, 0, 0, 0);
+  const monthStart = new Date();monthStart.setUTCDate(1);monthStart.setUTCHours(0, 0, 0, 0);
+  const dayStart = new Date(new Date().toLocaleString("en-US", ET));dayStart.setHours(0, 0, 0, 0);
   const etOffset = new Date().getTime() - new Date(new Date().toLocaleString("en-US", ET)).getTime();
   const todayStart = new Date(dayStart.getTime() + etOffset);
   const weekAgo = new Date(Date.now() - 7 * 86400_000);

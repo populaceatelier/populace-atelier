@@ -10,7 +10,8 @@ import { templateById } from "@/lib/templates";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Your setup · Populace Atelier", robots: { index: false } };
 
-export default async function Welcome({ searchParams }: { searchParams: { session_id?: string } }) {
+export default async function Welcome(props: { searchParams: Promise<{ session_id?: string }> }) {
+  const searchParams = await props.searchParams;
   const key = process.env.STRIPE_SECRET_KEY;
   let slug = "", design = "", plan = "", receptionist = false, tier = "", billing = "", setupCall = false;
   const session = searchParams.session_id || "";

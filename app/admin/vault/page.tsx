@@ -4,8 +4,8 @@ import VaultBoard from "./VaultBoard";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Style Vault · Admin", robots: { index: false } };
 
-export default function Vault() {
-  if (!isAdmin()) return <main className="band"><div className="wrap"><h1>Style Vault</h1><p><a href="/admin">Sign in to admin first →</a></p></div></main>;
+export default async function Vault() {
+  if (!(await isAdmin())) return <main className="band"><div className="wrap"><h1>Style Vault</h1><p><a href="/admin">Sign in to admin first →</a></p></div></main>;
   return (
     <main className="adm">
       {/* eslint-disable-next-line @next/next/no-page-custom-font */}

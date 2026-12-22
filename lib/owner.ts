@@ -3,7 +3,7 @@ import { supabase, getBusiness } from "@/lib/data";
 
 // The receptionists the signed-in owner paid for (matched by the email on their order).
 export async function myShops() {
-  const email = getUser(); const db = supabase();
+  const email = (await getUser()); const db = supabase();
   if (!email || !db) return { email, shops: [] as { session: string; slug: string; name: string }[] };
   const { data } = await db.from("orders").select("session_id,slug,receptionist,created_at").eq("email", email).eq("receptionist", true).order("created_at", { ascending: false }).limit(20);
   const shops = [];

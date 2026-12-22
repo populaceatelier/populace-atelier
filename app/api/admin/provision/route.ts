@@ -8,7 +8,7 @@ import { siteUrl } from "@/lib/email";
 // Admin only: create or update a shop's receptionist in Retell.
 // "Go live" = create it, buy its number, and email the owner the number with the forwarding step.
 export async function POST(req: Request) {
-  if (!isAdmin()) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
+  if (!(await isAdmin())) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
   const form = await req.formData();
   const session = String(form.get("session") || "");
   const goLive = form.get("golive") === "1";

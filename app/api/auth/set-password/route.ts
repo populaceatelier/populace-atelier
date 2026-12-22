@@ -4,7 +4,7 @@ import { getUser, hashPassword, passwordProblem } from "@/lib/auth";
 
 // Signed-in customers set or change a password (they proved the email with a code or Google first).
 export async function POST(req: Request) {
-  const email = getUser(); if (!email) return NextResponse.json({ error: "Please sign in again." }, { status: 401 });
+  const email = (await getUser()); if (!email) return NextResponse.json({ error: "Please sign in again." }, { status: 401 });
   const b = await req.json().catch(() => null);
   const problem = passwordProblem(b?.password); if (problem) return NextResponse.json({ error: problem }, { status: 400 });
   const db = supabase(); if (!db) return NextResponse.json({ error: "Not available" }, { status: 503 });

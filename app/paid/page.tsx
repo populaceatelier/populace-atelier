@@ -7,7 +7,8 @@ export const dynamic = "force-dynamic";
 export const metadata = { title: "Payment", robots: { index: false } };
 
 // Where a caller lands after the secure text link. Confirms with Stripe, then tells the shop.
-export default async function Paid({ searchParams }: { searchParams: { l?: string; cs?: string } }) {
+export default async function Paid(props: { searchParams: Promise<{ l?: string; cs?: string }> }) {
+  const searchParams = await props.searchParams;
   const r = await confirmPayLink(searchParams.l || "", searchParams.cs || "").catch(() => null);
   if (r?.fresh) {
     const { data: rec } = (await supabase()?.from("receptionists").select("config").eq("session_id", r.sessionId).maybeSingle()) || { data: null };

@@ -8,8 +8,9 @@ import { getUser } from "@/lib/auth";
 export const metadata: Metadata = { robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
 
-export default async function Page({ params }: { params: { slug: string } }) {
+export default async function Page(props: { params: Promise<{ slug: string }> }) {
+  const params = await props.params;
   const biz = await getBusiness(params.slug);
   if (!biz) notFound();
-  return <Proposal biz={biz} account={getUser()} />;
+  return <Proposal biz={biz} account={(await getUser())} />;
 }

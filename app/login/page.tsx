@@ -5,9 +5,12 @@ import LoginForm from "./LoginForm";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Sign in · Populace Atelier", robots: { index: false } };
 
-export default function Login({ searchParams }: { searchParams: { next?: string; error?: string; why?: string } }) {
+export default async function Login(
+  props: { searchParams: Promise<{ next?: string; error?: string; why?: string }> }
+) {
+  const searchParams = await props.searchParams;
   const next = afterLogin(searchParams.next);
-  if (getUser()) redirect(next);
+  if ((await getUser())) redirect(next);
   return (
     <main className="band"><div className="wrap" style={{ maxWidth: 480 }}>
       {searchParams.why === "checkout" ? <>

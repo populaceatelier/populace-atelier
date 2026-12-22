@@ -4,8 +4,8 @@ import ProspectsPanel from "./ProspectsPanel";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Prospects · Admin", robots: { index: false } };
 
-export default function Prospects() {
-  if (!isAdmin()) return <main className="band"><div className="wrap"><h1>Prospects</h1><p><a href="/admin">Sign in to admin first →</a></p></div></main>;
+export default async function Prospects() {
+  if (!(await isAdmin())) return <main className="band"><div className="wrap"><h1>Prospects</h1><p><a href="/admin">Sign in to admin first →</a></p></div></main>;
   return (
     <main className="adm">
       <section className="adm-top"><div className="wrap">

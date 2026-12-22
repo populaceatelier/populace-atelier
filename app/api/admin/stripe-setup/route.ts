@@ -7,7 +7,7 @@ import { findPrice } from "@/lib/prices";
 // Admin only: creates any missing Stripe products/prices the website needs (in whichever mode the keys are: test or live).
 // Safe to press twice: it only adds prices that don't exist yet.
 export async function POST(req: Request) {
-  if (!isAdmin()) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
+  if (!(await isAdmin())) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
   const go = (m: string) => NextResponse.redirect(new URL("/admin?msg=" + encodeURIComponent(m), req.url), 303);
   const key = process.env.STRIPE_SECRET_KEY; if (!key) return go("Error: STRIPE_SECRET_KEY isn't set.");
   const st = new Stripe(key);

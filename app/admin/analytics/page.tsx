@@ -9,8 +9,9 @@ export const metadata = { title: "Analytics · Populace Atelier", robots: { inde
 const money = (n: number) => "$" + Math.round(n).toLocaleString();
 const RANGES = { "7": 7, "30": 30, "90": 90 } as const;
 
-export default async function Analytics({ searchParams }: { searchParams: { range?: string } }) {
-  if (!isAdmin()) return <main className="band"><div className="wrap"><p>Please <Link href="/admin">sign in</Link> first.</p></div></main>;
+export default async function Analytics(props: { searchParams: Promise<{ range?: string }> }) {
+  const searchParams = await props.searchParams;
+  if (!(await isAdmin())) return <main className="band"><div className="wrap"><p>Please <Link href="/admin">sign in</Link> first.</p></div></main>;
   const days = RANGES[(searchParams.range || "30") as keyof typeof RANGES] || 30;
   const since = new Date(Date.now() - days * 86400000);
   const sinceSec = Math.floor(since.getTime() / 1000);
@@ -45,7 +46,7 @@ export default async function Analytics({ searchParams }: { searchParams: { rang
   const byDay = new Map<string, number>();
   for (let i = 0; i < days; i++) byDay.set(new Date(since.getTime() + (i + 1) * 86400000).toISOString().slice(0, 10), 0);
   for (const c of paid) { const d = new Date(c.created * 1000).toISOString().slice(0, 10); if (byDay.has(d)) byDay.set(d, (byDay.get(d) || 0) + (c.amount - c.amount_refunded) / 100); }
-  let run = 0; const points = Array.from(byDay.values()).map((v) => (run += v));
+  let run = 0;const points = Array.from(byDay.values()).map((v) => (run += v));
 
   // Supabase: funnel, receptionists, calls, bookings, problems
   const db = supabase();

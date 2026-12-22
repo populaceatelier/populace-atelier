@@ -5,7 +5,7 @@ import { normEmail, userCookie, afterLogin } from "@/lib/auth";
 
 export async function GET(req: Request) {
   const u = new URL(req.url); const site = process.env.SITE_URL || u.origin;
-  const [nonce, next] = (cookies().get("pa_oauth")?.value || "").split("|");
+  const [nonce, next] = ((await cookies()).get("pa_oauth")?.value || "").split("|");
   const fail = () => NextResponse.redirect(new URL("/login?error=google", req.url));
   if (!nonce || u.searchParams.get("state") !== nonce || !u.searchParams.get("code")) return fail();
   const r = await fetch("https://oauth2.googleapis.com/token", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },

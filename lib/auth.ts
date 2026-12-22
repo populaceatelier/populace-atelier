@@ -12,8 +12,8 @@ export function userCookie(email: string) {
   const v = `${Buffer.from(email).toString("base64url")}.${exp}`;
   return { name: COOKIE, value: `${v}.${sign("user:" + v)}`, options: { httpOnly: true, secure: true, sameSite: "lax" as const, path: "/", maxAge: DAYS * 86400 } };
 }
-export function getUser(): string | null {
-  const raw = cookies().get(COOKIE)?.value || "";
+export async function getUser(): Promise<string | null> {
+  const raw = (await cookies()).get(COOKIE)?.value || "";
   const [e, exp, sig] = raw.split(".");
   if (!e || !exp || !sig || Number(exp) < Date.now() || !verify("user:" + `${e}.${exp}`, sig)) return null;
   try { return Buffer.from(e, "base64url").toString(); } catch { return null; }

@@ -16,7 +16,8 @@ type Link = { purpose: string; amount_cents: number | null; customer_name: strin
 const money = (c: number) => "$" + (c / 100).toFixed(2).replace(/\.00$/, "");
 
 // The owner app (installable on iPhone and Android): today, results, calls, orders, payments.
-export default async function OwnerApp({ searchParams }: { searchParams: { s?: string; pay?: string } }) {
+export default async function OwnerApp(props: { searchParams: Promise<{ s?: string; pay?: string }> }) {
+  const searchParams = await props.searchParams;
   const { email, shops } = await myShops();
   if (!email) redirect("/login?next=/app");
   if (!shops.length) return (
@@ -30,7 +31,7 @@ export default async function OwnerApp({ searchParams }: { searchParams: { s?: s
   const { data: rec } = await db.from("receptionists").select("config,minutes_included,phone_number,status,stripe_account,stripe_ready").eq("session_id", s).maybeSingle();
   const c = withDefaults((rec?.config || {}) as RecConfig);
   const tz = c.timezone || "America/Chicago";
-  const monthStart = new Date(); monthStart.setDate(1); monthStart.setHours(0, 0, 0, 0);
+  const monthStart = new Date();monthStart.setDate(1);monthStart.setHours(0, 0, 0, 0);
   const since30 = new Date(Date.now() - 30 * 86400_000).toISOString();
   const [{ data: calls }, { data: books }, { data: upcoming }, { data: orders }, { data: links }] = await Promise.all([
     db.from("calls").select("started_at,seconds,summary").eq("session_id", s).gte("started_at", since30 < monthStart.toISOString() ? since30 : monthStart.toISOString()).order("started_at", { ascending: false }).limit(5000),

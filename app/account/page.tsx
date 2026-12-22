@@ -7,8 +7,9 @@ import { syncOrdersForEmail } from "@/lib/stripeSync";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "My account · Populace Atelier", robots: { index: false } };
 
-export default async function Account({ searchParams }: { searchParams: { billing?: string } }) {
-  const email = getUser();
+export default async function Account(props: { searchParams: Promise<{ billing?: string }> }) {
+  const searchParams = await props.searchParams;
+  const email = (await getUser());
   if (!email) redirect("/login?next=/account");
   const db = supabase();
   const customers = await syncOrdersForEmail(email).catch(() => [] as string[]); // backup in case Stripe's message was missed

@@ -25,7 +25,7 @@ export async function POST(req: Request) {
   // Example businesses can't be bought (set ALLOW_SAMPLE_CHECKOUT=1 in Vercel to test checkout on them).
   if (isSample(biz.slug) && process.env.ALLOW_SAMPLE_CHECKOUT !== "1") return NextResponse.json({ error: "This is an example business. Ask for free designs for your own business at populaceatelier.com/start." }, { status: 400 });
   // An account is required, so the designs, order, receipts and setup all live in one place.
-  const buyer = getUser();
+  const buyer = (await getUser());
   if (!buyer) return NextResponse.json({ error: "login", login: true }, { status: 401 });
   await supabase()?.from("saved_proposals").upsert({ email: buyer, slug: biz.slug }, { onConflict: "email,slug" }).then(() => {}, () => {});
   if (plan !== "monthly" && plan !== "onetime" && plan !== "none") return NextResponse.json({ error: "Pick a plan." }, { status: 400 });
@@ -73,7 +73,7 @@ export async function POST(req: Request) {
   try {
     // Receptionist-only paid yearly has nothing monthly, so it's a one-time payment that saves the card for the yearly renewal.
     const recurring = need.some(([, , kind]) => kind === true);
-    const email = getUser();
+    const email = (await getUser());
     const session = await stripe.checkout.sessions.create({
       mode: recurring ? "subscription" : "payment",
       line_items: items,

@@ -9,7 +9,7 @@ export const maxDuration = 60;
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-  if (!isAdmin()) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  if (!(await isAdmin())) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   const db = supabase();
   const settings = await getSettings();
   const [{ data: prospects, error }, { data: drafts }] = db ? await Promise.all([
@@ -21,7 +21,7 @@ export async function GET() {
 }
 
 export async function POST(req: Request) {
-  if (!isAdmin()) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  if (!(await isAdmin())) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   const b = await req.json().catch(() => ({}));
   const db = supabase(); if (!db) return NextResponse.json({ error: "Database not connected" }, { status: 500 });
   if (b.action === "save") return NextResponse.json(await saveSettings(b.settings || {}));
