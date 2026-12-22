@@ -143,6 +143,7 @@ export async function checkDraft(id: string, retry = true): Promise<QAResult> {
   // No personal name anywhere (unless it's part of the business's own name).
   for (const w of PERSONAL()) if (new RegExp(`\\b${w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i").test(text) && !new RegExp(`\\b${w}\\b`, "i").test(p.name)) bad.push(`Mentions a personal name ("${w}").`);
   if (p.slug && !d.body.includes(`/p/${p.slug}`)) bad.push("Link to their designs is missing or points to the wrong page.");
+  if (/\/start\?plan=receptionist/.test(d.body)) bad.push("Promises a demo but links to the sign-up form.");
   if (p.slug) { const { data: biz } = await db.from("businesses").select("slug").eq("slug", p.slug).maybeSingle(); if (!biz) bad.push("The link goes to a page that doesn't exist."); }
   // Named if the full name, or its first two words as written ("As the", "Woof Gang"), appear anywhere.
   const words = p.name.trim().split(/\s+/);
@@ -158,7 +159,7 @@ export async function checkDraft(id: string, retry = true): Promise<QAResult> {
   if (p.kind === "receptionist" && /six (website )?designs|six designs/i.test(text)) bad.push("Pitches website designs to a business that already has a website.");
   if (p.kind === "website" && !/design|website/i.test(text)) bad.push("Doesn't mention the website designs.");
   // AI reviewer: anything untrue, pushy or confusing? (flags only)
-  const v = await ask<{ ok: boolean; problems?: string[] }>(`You review cold outreach before it's sent. Facts: business "${p.name}" (${p.trade}, ${p.city}); ${p.kind === "website" ? "it has no real website, and we built it six free website designs" : "it already has a website; we built a demo AI receptionist for it"}; sender is the studio "Populace Atelier" (no personal names allowed).
+  const v = await ask<{ ok: boolean; problems?: string[] }>(`You review cold outreach before it's sent. Facts: business "${p.name}" (${p.trade}, ${p.city}); ${p.kind === "website" ? "it has no real website, and we built it six free website designs" : "it already has a website; " + (p.slug ? "we built a demo AI receptionist for it" : "we have not built it a demo yet, only a general demo phone line")}; sender is the studio "Populace Atelier" (no personal names allowed).
 Message:\n"""\n${d.subject}\n\n${d.body}\n"""
 List only real problems: claims beyond the facts, made-up details, wrong business details, a personal name, pushy or misleading wording, or anything confusing. If it's fine, say ok.
 Reply ONLY as JSON: {"ok": true or false, "problems": ["short sentence each"]}`);

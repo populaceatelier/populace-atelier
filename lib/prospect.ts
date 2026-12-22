@@ -176,7 +176,12 @@ export async function draftFor(p: Prospect, note = ""): Promise<{ channel: strin
   if (!p.email) {
     return { channel: "call", subject: `Call script: ${p.name}`, body: p.kind === "website"
       ? `Hi, is this the owner of ${p.name}?\n\nHi, I'm calling from Populace Atelier, a small web design studio ${local}. I'll be quick. I came across ${p.name} on Google${praise ? ` (${praise}, which is impressive)` : ""} and noticed ${gap}. So I went ahead and built you six website designs using your own Google photos and reviews, with online booking built in.\n\nCould I text or email you the link? There's no cost to look and no obligation.\n\n[If they're interested]\nWe can also add an AI receptionist that answers every call 24/7, books straight into your calendar and texts you after each call. You can hear it right now at ${demo}, and the voice is fully customizable.\n\n[If they ask about price]\nIt's a simple monthly plan, and you only pay if you love it. I'm happy to walk you through the options.\n\n(Their designs: ${link})`
-      : `Hi, is this the owner of ${p.name}?\n\nHi, I'm calling from Populace Atelier. Quick question: when you're with a customer or after you close, what happens to the calls coming in?\n\n[Pause and let them answer.]\n\nThat's exactly why I'm calling. I set up an AI receptionist for ${p.name}. It answers every call 24/7 as ${p.name}, books straight into your calendar and texts you a summary after each call. I already made a demo of yours, so you can talk to it in your browser and hear it answer as your business.\n\nCould I text or email you the link? It takes about 30 seconds.\n\n[If they ask about price]\nIt's a simple monthly plan with no setup fee, and the voice is fully customizable. I'm happy to walk you through it.\n\n(Their receptionist demo: ${link})` };
+      : `Hi, is this the owner of ${p.name}?\n\nHi, I'm calling from Populace Atelier. Quick question: when you're with a customer or after you close, what happens to the calls coming in?\n\n[Pause and let them answer.]\n\nThat's exactly why I'm calling. ${p.slug ? `I set up an AI receptionist for ${p.name}. It answers every call 24/7 as ${p.name}, books straight into your calendar and texts you a summary after each call. I already made a demo of yours, so you can talk to it in your browser and hear it answer as your business.\n\nCould I text or email you the link? It takes about 30 seconds.` : `We set up AI receptionists that answer every call 24/7 as your business, book straight into your calendar and text you a summary after each call.\n\nYou can hear one right now by calling our demo line at ${demo}. Could I text or email you the number?`}\n\n[If they ask about price]\nIt's a simple monthly plan with no setup fee, and the voice is fully customizable. I'm happy to walk you through it.\n\n${p.slug ? `(Their receptionist demo: ${link})` : `(Demo line: ${demo})`}` };
+  }
+
+  // No page of their own yet: never claim a demo is already set up for them, and point to the demo line instead of the sign-up form.
+  if (p.kind === "receptionist" && !p.slug) {
+    return { channel: "email", subject: `Who answers ${shortPos} phone when you're busy?`, body: `Hi there,\n\nWhen you're with a customer or after you close shop, who answers ${shortPos} phone?\n\nI'm with Populace Atelier, a small studio ${local} that builds AI receptionists for growing local businesses. If you have a minute, please feel free to call our demo receptionist at ${demo} and ask it anything a customer would.\n\nIt answers every call 24/7 as your business, books appointments straight into your calendar, and texts you a summary after each call.\n\nIf you like what you hear, just reply to this email and we'll set one up for ${p.name} to try. There's no setup fee, and the voice is fully customizable.${footer}` };
   }
 
   const facts = p.kind === "website"
@@ -205,18 +210,31 @@ Reply ONLY as JSON: {"subject": "...", "body": "..."}`;
     : { channel: "email", subject: `Who answers ${shortPos} phone when you're busy?`, body: `Hi there,\n\nWhen you're with a customer or after you close shop, who answers ${shortPos} phone?\n\nI'm with Populace Atelier, a small studio ${local} that builds AI receptionists for growing local businesses. If you have a few minutes, please feel free to try the demo AI receptionist we've already set up for ${p.name}.\n\nIt answers every call 24/7 as your business, books appointments straight into your calendar, and texts you a summary after each call. Every customer who books or orders by phone gets a confirmation text. If they'd like to pay ahead of time, it can include a secure link to pay or keep a card on file.\n\nYou can try it in your browser in about 30 seconds:\n${link}\n\nJust tap the "Talk to … receptionist" button and ask it anything a customer would.\n\nThere's no setup fee, the voice is fully customizable, and if you go ahead, you'll also get your own app for iPhone and Android to see every call and booking.${footer}` };
 }
 
+// A receptionist lead without its own page gets one now, so its email links to a demo that really exists.
+// Returns the lead unchanged if the page can't be built; draftFor then writes the demo-line version.
+export async function withDemoPage<T extends Prospect & { place_id?: string | null }>(p: T): Promise<T> {
+  if (p.kind !== "receptionist" || p.slug || !p.place_id) return p;
+  try {
+    const full = await placeDetails(p.place_id); const built = full ? await buildFromPlace(full, p.city, "") : null;
+    if (!built) return p;
+    const db = supabase(); if (db) await db.from("prospects").update({ slug: built.slug }).eq("id", p.id);
+    return { ...p, slug: built.slug };
+  } catch (e) { console.error("demo page", e); return p; }
+}
+
 // Rewrites every unsent draft with the current wording (keeps the email address the owner may have edited).
 export async function rewriteDrafts(limitMs = 45_000) {
   const db = supabase(); if (!db) return { rewritten: 0, left: 0 };
   const { data: all } = await db.from("email_drafts").select("id,prospect_id,to_email,body").eq("status", "draft").order("created_at", { ascending: false }).limit(400);
-  const fresh = (b: string) => (/\n\nBest,\nPopulace Atelier\n/.test(b) && /Just tap "Choose this one"|please feel free to try the demo AI receptionist/.test(b)) || /^Hi, is this the owner of [^\n]*\n\nHi, I'm calling from Populace Atelier/.test(b); // already in the current wording
+  const signupLink = /\/start\?plan=receptionist/; // promised a demo but linked to the sign-up form: always rewrite
+  const fresh = (b: string) => !signupLink.test(b) && (/\n\nBest,\nPopulace Atelier\n/.test(b) && /Just tap "Choose this one"|please feel free to try the demo AI receptionist|please feel free to call our demo receptionist/.test(b)) || /^Hi, is this the owner of [^\n]*\n\nHi, I'm calling from Populace Atelier/.test(b); // already in the current wording
   const drafts = (all || []).filter((d) => !fresh(d.body || ""));
   const start = Date.now(); let done = 0;
   for (const d of drafts) {
     if (Date.now() - start > limitMs) break;
-    const { data: p } = await db.from("prospects").select("id,name,trade,city,phone,website,rating,review_count,kind,slug,email").eq("id", d.prospect_id).maybeSingle();
+    const { data: p } = await db.from("prospects").select("id,place_id,name,trade,city,phone,website,rating,review_count,kind,slug,email").eq("id", d.prospect_id).maybeSingle();
     if (!p) continue;
-    const n = await draftFor({ ...(p as Prospect), email: d.to_email || p.email });
+    const n = await draftFor({ ...(await withDemoPage(p as Prospect & { place_id: string | null })), email: d.to_email || p.email });
     await db.from("email_drafts").update({ channel: n.channel, subject: n.subject, body: n.body }).eq("id", d.id);
     done++;
   }
