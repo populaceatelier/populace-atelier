@@ -18,4 +18,4 @@ export type Business = {
   brand?: { colors?: string[]; logo?: string; font?: string; from?: string } | null; // read from their own website (lib/brand.ts)
 };
 
-export type PlanId = "monthly" | "onetime" | "none"; // none = AI receptionist only, no website
+export type PlanId = "bundle" | "monthly" | "onetime" | "none"; // bundle = AI receptionist + free website; none = AI receptionist, keeps their own website

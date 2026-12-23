@@ -33,7 +33,7 @@ export default async function Account(props: { searchParams: Promise<{ billing?:
       {!(orders || []).length && <p className="small">Nothing yet. Bought with a different email? Sign in with that one.</p>}
       {(orders || []).map((o) => (
         <div key={o.session_id} className="card" style={{ margin: "10px 0" }}>
-          <b>{names.get(o.slug)}</b> · {o.plan === "none" ? "AI receptionist" : `Website (${o.plan === "monthly" ? "monthly" : "one-time"})`}{o.plan !== "none" && o.receptionist ? " + AI receptionist" : ""} · {date(o.created_at)}{o.status !== "active" ? ` · ${o.status}` : ""}
+          <b>{names.get(o.slug)}</b> · {o.plan === "none" ? "AI receptionist" : o.plan === "bundle" ? "AI receptionist + free website" : `Website (${o.plan === "monthly" ? "monthly" : "one-time"})`}{o.plan !== "none" && o.plan !== "bundle" && o.receptionist ? " + AI receptionist" : ""} · {date(o.created_at)}{o.status !== "active" ? ` · ${o.status}` : ""}
           <div className="ob-row" style={{ marginTop: 10 }}>
             <a className="btn" href={`/welcome?session_id=${encodeURIComponent(o.session_id)}`}>Setup</a>
             {o.plan !== "none" && <a className="btn ghost" href={`/s/${o.slug}`}>My website</a>}

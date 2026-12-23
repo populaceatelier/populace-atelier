@@ -21,7 +21,7 @@ Source material for the downloadable "New customer setup guide" (slides + PDF), 
 - Verified Phone Number ($10/mo) and Branded Call: outbound only, not needed.
 
 ## Plan limits ("limiter")
-Plans: Shop $149/mo|$1,299/yr 700 min; Busy $249|$2,490 1,500 min; High volume $449|$4,490 2,800 min; 45+ calls/day custom. Extra minutes $0.21. Extra staff $10/mo|$110/yr. (Source of truth: lib/plans.ts. Starter/Receptionist/Plus/Pro are retired.)
+Plans: $599 once (receptionist + owner app + free website), then Small $99/mo 250 min; Busy $149 450 min; Big $199 750 min; 30+ calls/day custom. Extra minutes $0.21. Extra staff $10/mo. (Source of truth: lib/plans.ts. Starter/Receptionist/Plus/Pro are retired.)
 To build:
 - Retell call-ended webhook -> Supabase call log (shop, duration, cost).
 - Minutes used per shop per billing month on the owner dashboard (cost vs revenue).

@@ -4,6 +4,7 @@ import { supabase } from "@/lib/data";
 import { deleteAgent, deleteLlm, deleteNumber, setNumberAgent } from "@/lib/retell";
 import { pauseToShop, removePauseAgent } from "@/lib/provision";
 import { notifyOwner } from "@/lib/alerts";
+import { ADDONS, isAddon } from "@/lib/addons";
 
 // How to turn call forwarding off, by phone company (same codes as setup step 7).
 const OFF: Record<string, string> = { verizon: "*73", att: "##21#", tmobile: "##21#", landline: "*73" };
@@ -18,6 +19,11 @@ export async function POST(req: Request) {
   if (db && action === "resolve") {
     const id = Number(f.get("alert")); if (id) await db.from("alerts").update({ resolved_at: new Date().toISOString() }).eq("id", id);
     return go0("Alert cleared.");
+  }
+  if (db && (action === "addon-on" || action === "addon-off")) {
+    const addon = String(f.get("addon") || ""); if (!session || !isAddon(addon)) return go0("Error: add-on not found.");
+    const { error } = await db.from("addons").update({ status: action === "addon-on" ? "active" : "requested" }).eq("session_id", session).eq("addon", addon);
+    return go0(error ? "Error: couldn't update that add-on." : `${ADDONS[addon].name} is ${action === "addon-on" ? "on" : "off"} for that shop.`);
   }
   if (db && action === "bulk-delete") {
     const ids = f.getAll("sessions").map(String).filter(Boolean).slice(0, 100);

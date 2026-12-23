@@ -144,6 +144,7 @@ export async function checkDraft(id: string, retry = true): Promise<QAResult> {
   for (const w of PERSONAL()) if (new RegExp(`\\b${w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i").test(text) && !new RegExp(`\\b${w}\\b`, "i").test(p.name)) bad.push(`Mentions a personal name ("${w}").`);
   if (p.slug && !d.body.includes(`/p/${p.slug}`)) bad.push("Link to their designs is missing or points to the wrong page.");
   if (/\/start\?plan=receptionist/.test(d.body)) bad.push("Promises a demo but links to the sign-up form.");
+  if (/no setup fee/i.test(d.body)) bad.push("Says there's no setup fee, but the receptionist is $599 once.");
   if (p.slug) { const { data: biz } = await db.from("businesses").select("slug").eq("slug", p.slug).maybeSingle(); if (!biz) bad.push("The link goes to a page that doesn't exist."); }
   // Named if the full name, or its first two words as written ("As the", "Woof Gang"), appear anywhere.
   const words = p.name.trim().split(/\s+/);
@@ -218,13 +219,13 @@ export async function runQA(opts: { onlyNew?: boolean; limitMs?: number } = {}) 
   const due = (k: string, ref: string) => (fresh.get(`${k}:${ref}`) || 0) < since;
   const [{ data: sites }, { data: drafts }, { data: recs }] = await Promise.all([
     db.from("businesses").select("slug").order("created_at", { ascending: false }).limit(1000),
-    db.from("email_drafts").select("id").eq("status", "draft").order("created_at", { ascending: false }).limit(1000),
+    db.from("email_drafts").select("id,qa").eq("status", "draft").order("created_at", { ascending: false }).limit(1000),
     db.from("receptionists").select("session_id,slug").limit(1000),
   ]);
   // Sites first (emails link to them), then emails, then receptionists.
   const queue: [string, string][] = [
     ...(sites || []).filter((x) => due("site", x.slug)).map((x) => ["site", x.slug] as [string, string]),
-    ...(drafts || []).filter((x) => due("email", x.id)).map((x) => ["email", x.id] as [string, string]),
+    ...(drafts || []).filter((x) => !x.qa || due("email", x.id)).map((x) => ["email", x.id] as [string, string]),
     ...(recs || []).filter((x) => !isSample(x.slug || "") && due("receptionist", x.session_id)).map((x) => ["receptionist", x.session_id] as [string, string]), // test setups on the sample shops are skipped
   ];
   let done = 0, failed = 0;

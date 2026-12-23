@@ -9,7 +9,7 @@ import { isSample } from "@/lib/samples";
 import { designsFor } from "@/lib/templates";
 import { PALETTES, paletteById } from "@/lib/palettes";
 import type { Business, PlanId } from "@/lib/types";
-import { REC_PLANS, EXTRA_STAFF, EXTRA_MINUTE, TIERS, SETUP_CALL_PRICE, tierFor, type RecTier, type RecBilling } from "@/lib/plans";
+import { REC_PLANS, REC_SETUP, EXTRA_STAFF, EXTRA_MINUTE, TIERS, SETUP_CALL_PRICE, tierFor, type RecTier } from "@/lib/plans";
 
 const DEMO_NUMBER = process.env.NEXT_PUBLIC_DEMO_NUMBER || "(252) 516-6095";
 
@@ -28,19 +28,17 @@ function callLines(biz: Business) {
 export default function Proposal({ biz, account = null }: { biz: Business; account?: string | null }) {
   const [pick, setPick] = useState<string | null>(null);
   const [colors, setColors] = useState<Record<string, string>>({}); // design id → color scheme id ("" = the design's own)
-  const [plan, setPlan] = useState<PlanId>("monthly");
-  const [rec, setRec] = useState(false);
+  const [plan, setPlan] = useState<PlanId>("bundle");
   const [recView, setRecView] = useState(false);
   useEffect(() => {
     const want = new URLSearchParams(location.search).get("plan");
-    if (want === "receptionist") { setPlan("none"); setRec(true); setRecView(true); }
-    else if (want === "both") setRec(true);
+    if (want === "receptionist") { setPlan("none"); setRecView(true); }
+    else if (want === "website") setPlan("monthly");
     else if (want === "own") setPlan("onetime");
   }, []);
   const [staff, setStaff] = useState(3);
-  const [calls, setCalls] = useState(10);
-  const [tier, setTier] = useState<RecTier>("shop");
-  const [billing, setBilling] = useState<RecBilling>("monthly");
+  const [calls, setCalls] = useState(5);
+  const [tier, setTier] = useState<RecTier>("small");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
   const [setupCall, setSetupCall] = useState(false);
@@ -55,11 +53,10 @@ export default function Proposal({ biz, account = null }: { biz: Business; accou
   const [resume, setResume] = useState(false);
   useEffect(() => {
     const q = new URLSearchParams(location.search); if (q.get("go") !== "1") return;
-    const pl = q.get("pl"); if (pl === "monthly" || pl === "onetime" || pl === "none") setPlan(pl as PlanId);
+    const pl = q.get("pl"); if (pl === "bundle" || pl === "monthly" || pl === "onetime" || pl === "none") setPlan(pl as PlanId);
     if (pl === "none") setRecView(true);
-    setRec(q.get("r") === "1"); setSetupCall(q.get("sc") === "1");
+    setSetupCall(q.get("sc") === "1");
     const t = q.get("t"); if (t && (TIERS as string[]).includes(t)) setTier(t as RecTier);
-    const bl = q.get("b"); if (bl === "monthly" || bl === "yearly") setBilling(bl);
     const st = parseInt(q.get("s") || "", 10); if (st > 0 && st < 100) setStaff(st);
     const d = q.get("d"); if (d) { setPick(d); const pal = q.get("pal"); if (pal) setColors((c) => ({ ...c, [d]: pal })); }
     setCk(3); setResume(true);
@@ -76,10 +73,11 @@ export default function Proposal({ biz, account = null }: { biz: Business; accou
 
   const extraN = Math.max(0, staff - 3);
   const rp = REC_PLANS[tier];
-  const recOn = rec || recOnly;
-  const recToday = !recOn ? 0 : billing === "yearly" ? rp.yearly + extraN * EXTRA_STAFF.yearly : rp.monthly + extraN * EXTRA_STAFF.monthly;
+  const recOn = recOnly || plan === "bundle";
+  const recMonthly = recOn ? rp.monthly + extraN * EXTRA_STAFF.monthly : 0;
+  const recToday = recOn ? REC_SETUP + recMonthly : 0;
   const today = (plan === "monthly" ? 199 + 49 : plan === "onetime" ? 449 + 15 : 0) + recToday + (setupCall ? SETUP_CALL_PRICE : 0);
-  const monthly = (plan === "monthly" ? 49 : plan === "onetime" ? 15 : 0) + (recOn && billing === "monthly" ? rp.monthly + extraN * EXTRA_STAFF.monthly : 0);
+  const monthly = (plan === "monthly" ? 49 : plan === "onetime" ? 15 : 0) + recMonthly;
   const suggested = tierFor(calls);
   function setCallsAndTier(n: number) { setCalls(n); const t = tierFor(n); if (t !== "custom") setTier(t); }
   const worth = Math.round(miss * 4.3 * (pct / 100) * price);
@@ -88,7 +86,7 @@ export default function Proposal({ biz, account = null }: { biz: Business; accou
 
   // Sign-in first: remember every choice in the link, come back to the review step and continue to payment.
   const resumeUrl = () => {
-    const q = new URLSearchParams({ go: "1", pl: plan, r: recOn ? "1" : "0", t: tier, b: billing, s: String(staff), sc: setupCall ? "1" : "0" });
+    const q = new URLSearchParams({ go: "1", pl: plan, t: tier, s: String(staff), sc: setupCall ? "1" : "0" });
     if (pick) q.set("d", pick); if (pick && colors[pick]) q.set("pal", colors[pick]);
     return `/p/${biz.slug}?${q}`;
   };
@@ -101,7 +99,7 @@ export default function Proposal({ biz, account = null }: { biz: Business; accou
       const r = await fetch("/api/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ slug: biz.slug, design: pick && colors[pick] ? `${pick}~${colors[pick]}` : pick, plan, receptionist: recOn, staff, tier, billing, setupCall }),
+        body: JSON.stringify({ slug: biz.slug, design: pick && colors[pick] ? `${pick}~${colors[pick]}` : pick, plan, receptionist: recOn, staff, tier, setupCall }),
       });
       const j = await r.json().catch(() => ({ error: `Server error (${r.status}). Please try again.` }));
       if (j.login) { toLogin(); return; }
@@ -121,7 +119,7 @@ export default function Proposal({ biz, account = null }: { biz: Business; accou
             <ol className="rg">
               <li><a href="#hear"><i>1</i><b>Hear yours</b><span>Tap &ldquo;Talk&rdquo; and pretend you&apos;re a customer calling {biz.name}. Takes 30 seconds.</span></a></li>
               <li><a href="#hear"><i>2</i><b>See what it does</b><span>Answers, books, texts you, and passes calls to you when needed.</span></a></li>
-              <li><a href="#plans"><i>3</i><b>Pick a plan</b><span>Starting from $149/mo. No setup fee, cancel any time.</span></a></li>
+              <li><a href="#plans"><i>3</i><b>Pick a plan</b><span>${REC_SETUP} once, then from ${REC_PLANS.small.monthly}/mo. Cancel any time.</span></a></li>
             </ol>
             <p><a className="btn" href="#hear">🎙 Hear {biz.name}&apos;s receptionist</a></p>
           </> : <>
@@ -132,7 +130,7 @@ export default function Proposal({ biz, account = null }: { biz: Business; accou
         </div>
       </section>
 
-      {recView && <section className="band"><div className="wrap"><p className="muted">Want a website too? <button className="linkish" onClick={() => { setRecView(false); setPlan("monthly"); setTimeout(() => document.getElementById("designs")?.scrollIntoView({ behavior: "smooth" }), 50); }}>See the six websites we built for {biz.name} →</button></p></div></section>}
+      {recView && <section className="band"><div className="wrap"><p className="muted">Want a website too? It's free with your receptionist. <button className="linkish" onClick={() => { setRecView(false); setPlan("bundle"); setTimeout(() => document.getElementById("designs")?.scrollIntoView({ behavior: "smooth" }), 50); }}>See the six websites we built for {biz.name} →</button></p></div></section>}
       {!recView && <section className="band" id="designs">
         <div className="wrap">
           <h2>Your designs</h2>
@@ -196,7 +194,7 @@ export default function Proposal({ biz, account = null }: { biz: Business; accou
 
       <section className="band pp-plans" id="plans">
         <div className="wrap">
-          <h2>{recOnly ? "Get your AI receptionist" : "Get your website"}</h2>
+          <h2>{recOn ? "Get your AI receptionist" : "Get your website"}</h2>
           <ol className="ck-steps" aria-label="Checkout steps">
             {CK_STEPS.map((n, k) => <li key={n}><button className={k === ck ? "on" : k < ck ? "done" : ""} onClick={() => goCk(k)}><i>{k < ck ? "✓" : k + 1}</i>{n}</button></li>)}
           </ol>
@@ -204,6 +202,20 @@ export default function Proposal({ biz, account = null }: { biz: Business; accou
           {ck === 0 && <div className="ck-pane">
             <h3 className="ck-h">Choose your plan</h3>
             <div className="plans">
+              <label className={`plan ${plan === "bundle" ? "on" : ""}`}>
+                <input type="radio" name="plan" checked={plan === "bundle"} onChange={() => setPlan("bundle")} />
+                <span className="plan-k">AI RECEPTIONIST + FREE WEBSITE</span>
+                <span className="muted">Best value</span><b>${REC_SETUP} once</b>
+                <span className="pill">Then from ${REC_PLANS.small.monthly}/mo</span>
+                <span className="small">Includes the owner app. The website is free while your receptionist plan is on.</span>
+              </label>
+              <label className={`plan ${plan === "none" ? "on" : ""}`}>
+                <input type="radio" name="plan" checked={plan === "none"} onChange={() => { setPlan("none"); }} />
+                <span className="plan-k">AI RECEPTIONIST</span>
+                <span className="muted">Keep your own website</span><b>${REC_SETUP} once</b>
+                <span className="pill">Then from ${REC_PLANS.small.monthly}/mo</span>
+                <span className="small">Already have a site you like? Your receptionist works with it.</span>
+              </label>
               <label className={`plan ${plan === "monthly" ? "on" : ""}`}>
                 <input type="radio" name="plan" checked={plan === "monthly"} onChange={() => setPlan("monthly")} />
                 <span className="plan-k">WEBSITE</span>
@@ -218,13 +230,6 @@ export default function Proposal({ biz, account = null }: { biz: Business; accou
                 <span className="pill">$15 hosting only</span>
                 <span className="small">Own your site forever.</span>
               </label>
-              <label className={`plan ${plan === "none" ? "on" : ""}`}>
-                <input type="radio" name="plan" checked={plan === "none"} onChange={() => { setPlan("none"); setRec(true); }} />
-                <span className="plan-k">AI RECEPTIONIST</span>
-                <span className="muted">No website</span><b>Just the AI receptionist</b>
-                <span className="pill">No setup fee</span>
-                <span className="small">Already have a site? Get only the receptionist.</span>
-              </label>
             </div>
             {!recOnly && <p className="ck-design">{chosen ? <>Design: <b>{chosen.name}</b>{pick && colors[pick] ? <> · colors: <b>{paletteById(colors[pick])?.name}</b></> : null} <button className="linkish" onClick={() => document.getElementById("designs")?.scrollIntoView({ behavior: "smooth" })}>change</button></> : <>No design picked yet. <button className="linkish" onClick={() => document.getElementById("designs")?.scrollIntoView({ behavior: "smooth" })}>Pick one of your six designs ↑</button></>}</p>}
           </div>}
@@ -232,30 +237,26 @@ export default function Proposal({ biz, account = null }: { biz: Business; accou
           {ck === 1 && <div className="ck-pane">
             <h3 className="ck-h">{recOnly ? "Set up your receptionist" : "Add the AI receptionist?"}</h3>
             {!recOnly && <div className="ck-yesno">
-              <button className={rec ? "on" : ""} onClick={() => setRec(true)}><b>Yes, add it</b><span>Answers every call 24/7, books into your calendar and texts you. Starting from $149/mo.</span></button>
-              <button className={!rec ? "on" : ""} onClick={() => setRec(false)}><b>Not right now</b><span>Just the website. You can add it any time.</span></button>
+              <button className={recOn ? "on" : ""} onClick={() => setPlan("bundle")}><b>Yes, and make the website free</b><span>Answers every call 24/7, books into your calendar and texts you. ${REC_SETUP} once, then from ${REC_PLANS.small.monthly}/mo.</span></button>
+              <button className={!recOn ? "on" : ""} onClick={() => { if (recOn) setPlan("monthly"); }}><b>Not right now</b><span>Just the website: $199 setup, then $49/mo. You can add it any time.</span></button>
             </div>}
             {recOn && <p className="small">📅 Books straight into <b>Google Calendar or Outlook</b>. Use Square, Booksy or Vagaro? You get an instant alert for each booking to add yourself.</p>}
           {recOn && (
             <div className="rec-box">
               <label className="rec-calls">About how many calls a day should it answer? Count the ones you miss and after-hours calls, or all of them.
                 <span className="rec-calls-row">
-                  <input type="range" min={1} max={60} value={calls} onChange={(e) => setCallsAndTier(+e.target.value)} />
-                  <b>{calls >= 60 ? "60+" : calls}</b>
+                  <input type="range" min={1} max={40} value={calls} onChange={(e) => setCallsAndTier(+e.target.value)} />
+                  <b>{calls >= 40 ? "40+" : calls}</b>
                 </span>
               </label>
               {suggested === "custom" ? (
-                <p className="rec-note">Over 45 calls a day? We&apos;ll build a custom plan. Pick High volume for now and we&apos;ll adjust it, or tap Help to talk to us.</p>
+                <p className="rec-note">Over 30 calls a day? We&apos;ll build a custom plan. Pick Big for now and we&apos;ll adjust it, or tap Help to talk to us.</p>
               ) : <p className="small">We suggest <b>{REC_PLANS[suggested].name}</b>. You can pick any plan.</p>}
 
               <div className="rec-why">
                 <span>✓ <b>Never miss a booking</b>, even after hours</span>
                 <span>✓ <b>Works 24/7</b> for less than a part-time employee</span>
-                <span>✓ <b>Pays for itself</b> with about {Math.max(1, Math.ceil((billing === "yearly" ? rp.yearly / 12 : rp.monthly) / Math.max(price, 1)))} saved bookings a month</span>
-              </div>
-              <div className="rec-bill">
-                <button className={billing === "monthly" ? "on" : ""} onClick={() => setBilling("monthly")}>Monthly</button>
-                <button className={billing === "yearly" ? "on" : ""} onClick={() => setBilling("yearly")}>Yearly <em>2+ months free</em></button>
+                <span>✓ <b>Pays for itself</b> with about {Math.max(1, Math.ceil(rp.monthly / Math.max(price, 1)))} saved bookings a month</span>
               </div>
               <div className="rec-tiers">
                 {TIERS.map((t) => {
@@ -264,28 +265,22 @@ export default function Proposal({ biz, account = null }: { biz: Business; accou
                     <button key={t} className={`rec-tier ${tier === t ? "on" : ""}`} onClick={() => setTier(t)}>
                       {suggested === t && <span className="rec-badge">Suggested</span>}
                       <span className="muted">{p.name}</span>
-                      <b>{billing === "yearly" ? `$${p.yearly.toLocaleString()}/yr` : `$${p.monthly}/mo`}</b>
+                      <b>${p.monthly}/mo</b>
                       <span className="small">{p.calls}</span>
                       <span className="small">{p.minutes.toLocaleString()} minutes a month</span>
-                      {billing === "yearly" && <span className="rec-save">Save ${(p.monthly * 12 - p.yearly).toLocaleString()}</span>}
                     </button>
                   );
                 })}
               </div>
-              {billing === "monthly" ? (
-                <button className="rec-banner" onClick={() => setBilling("yearly")}>💰 Switch to yearly and <b>save ${(rp.monthly * 12 - rp.yearly).toLocaleString()}</b> on {rp.name}</button>
-              ) : (
-                <p className="rec-banner on">🎉 You&apos;re <b>saving ${(rp.monthly * 12 - rp.yearly).toLocaleString()}</b> a year with yearly billing</p>
-              )}
               <div className="staff">
                 Staff on the calendar
                 <button className="btn ghost" onClick={() => setStaff(Math.max(1, staff - 1))}>−</button>
                 <b>{staff}</b>
                 <button className="btn ghost" onClick={() => setStaff(Math.min(20, staff + 1))}>+</button>
-                <span className="small">{extraN ? `+$${billing === "yearly" ? extraN * EXTRA_STAFF.yearly + "/yr" : extraN * EXTRA_STAFF.monthly + "/mo"} for extra staff` : "Up to 3 included"}</span>
+                <span className="small">{extraN ? `+$${extraN * EXTRA_STAFF.monthly}/mo for extra staff` : "Up to 3 included"}</span>
               </div>
               <p className="rec-explain"><b>What&apos;s this?</b> One calendar per person customers book by name. 3 included.</p>
-              <p className="small">1 location and 1 phone number included. Extra minutes ${EXTRA_MINUTE.toFixed(2)}/min. {billing === "yearly" ? "Yearly is paid upfront for 12 months." : "Cancel any time."}</p>
+              <p className="small">1 location and 1 phone number included. Extra minutes ${EXTRA_MINUTE.toFixed(2)}/min. Cancel any time.</p>
             </div>
           )}
           </div>}
@@ -302,8 +297,9 @@ export default function Proposal({ biz, account = null }: { biz: Business; accou
             <h3 className="ck-h">Review your order</h3>
             <div className="ck-review">
               <p className="ck-for">For <b>{biz.name}</b></p>
-              {!recOnly && <div className="ck-line"><span>Website · {plan === "monthly" ? "Monthly" : "Own it (one-time)"}{chosen ? <small>{chosen.name} design{pick && colors[pick] ? `, ${paletteById(colors[pick])?.name} colors` : ""}</small> : <small className="warn">No design picked yet</small>}</span><b>{plan === "monthly" ? "$199 setup + $49/mo" : "$449 + $15/mo"}</b></div>}
-              {recOn && <div className="ck-line"><span>AI receptionist · {rp.name} plan<small>{billing === "yearly" ? "Yearly" : "Monthly"}, {staff} staff{extraN ? ` (${extraN} extra)` : ""}</small></span><b>{billing === "yearly" ? `$${(rp.yearly + extraN * EXTRA_STAFF.yearly).toLocaleString()}/yr` : `$${rp.monthly + extraN * EXTRA_STAFF.monthly}/mo`}</b></div>}
+              {!recOnly && <div className="ck-line"><span>Website · {plan === "bundle" ? "Included with your receptionist" : plan === "monthly" ? "Monthly" : "Own it (one-time)"}{chosen ? <small>{chosen.name} design{pick && colors[pick] ? `, ${paletteById(colors[pick])?.name} colors` : ""}</small> : <small className="warn">No design picked yet</small>}</span><b>{plan === "bundle" ? "Free" : plan === "monthly" ? "$199 setup + $49/mo" : "$449 + $15/mo"}</b></div>}
+              {recOn && <div className="ck-line"><span>AI receptionist and owner app</span><b>${REC_SETUP} once</b></div>}
+              {recOn && <div className="ck-line"><span>{rp.name} plan<small>{rp.minutes} minutes a month, {staff} staff{extraN ? ` (${extraN} extra)` : ""}</small></span><b>${recMonthly}/mo</b></div>}
               {setupCall && <div className="ck-line"><span>Done-for-you setup call</span><b>${SETUP_CALL_PRICE} once</b></div>}
               <div className="ck-line tot"><span>Due today</span><b>${today.toLocaleString()}</b></div>
               <div className="ck-line"><span>Then each month</span><b>${monthly.toLocaleString()}</b></div>
@@ -322,7 +318,7 @@ export default function Proposal({ biz, account = null }: { biz: Business; accou
             <div className="ck-bar-l"><span>Due today</span><b>${today.toLocaleString()}</b><em>then ${monthly.toLocaleString()}/mo</em></div>
             {ck < 3 ? <button className="ck-go" onClick={() => goCk(ck + 1)}>Continue · {CK_STEPS[ck + 1]}</button>
               : isSample(biz.slug) && !process.env.NEXT_PUBLIC_ALLOW_SAMPLE_CHECKOUT
-                ? <a className="ck-go" href={`/start?plan=${recOnly ? "receptionist" : plan === "onetime" ? "own" : recOn ? "both" : "website"}`}>Get free designs for your business →</a>
+                ? <a className="ck-go" href={`/start?plan=${recOnly ? "receptionist" : recOn ? "both" : plan === "onetime" ? "own" : "website"}`}>Get free designs for your business →</a>
                 : <button className="ck-go" disabled={busy} onClick={checkout}>{busy ? "Opening checkout…" : account ? "Pay securely →" : "Create account & pay →"}</button>}
           </div>
           {ck === 3 && isSample(biz.slug) && <p className="small">This is an example business, so checkout is off here.</p>}

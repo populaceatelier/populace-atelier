@@ -41,7 +41,7 @@ export default function Features() {
       </div></section>
       <section className="band"><div className="wrap"><h2>Your website</h2><Grid items={SITE} /></div></section>
       <section className="band alt"><div className="wrap"><h2>Your AI receptionist</h2><Grid items={REC} />
-        <p className="small">Already have a website? You can get only the receptionist, with no setup fee.</p></div></section>
+        <p className="small">Already have a website? Keep it, and add just the receptionist.</p></div></section>
       <section className="band"><div className="wrap"><h2>Setup that does itself</h2><Grid items={SETUP} /></div></section>
       <LegalFooter />
     </main>

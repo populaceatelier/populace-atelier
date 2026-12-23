@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import Stripe from "stripe";
 import { isAdmin } from "@/lib/admin";
-import { REC_PLANS, EXTRA_STAFF } from "@/lib/plans";
+import { REC_PLANS, REC_SETUP, EXTRA_STAFF } from "@/lib/plans";
 import { findPrice } from "@/lib/prices";
 
 // Admin only: creates any missing Stripe products/prices the website needs (in whichever mode the keys are: test or live).
@@ -16,9 +16,10 @@ export async function POST(req: Request) {
     { product: "Website monthly", cents: 4900, kind: true },
     { product: "Website one-time", cents: 44900, kind: false },
     { product: "Hosting", cents: 1500, kind: true },
+    { product: "AI receptionist setup", cents: REC_SETUP * 100, kind: false },
     ...Object.values(REC_PLANS).flatMap((p) => [
       { product: `AI receptionist: ${p.name}`, cents: p.monthly * 100, kind: true as const },
-      { product: `AI receptionist: ${p.name}`, cents: p.yearly * 100, kind: "year" as const },
+      ...(p.yearly ? [{ product: `AI receptionist: ${p.name}`, cents: p.yearly * 100, kind: "year" as const }] : []),
     ]),
     { product: "Extra staff", cents: EXTRA_STAFF.monthly * 100, kind: true },
     { product: "Extra staff", cents: EXTRA_STAFF.yearly * 100, kind: "year" },

@@ -13,7 +13,7 @@ export default async function Start(props: { searchParams: Promise<{ plan?: stri
   if (recOnly) return (
     <main>
       <section className="band hero-band"><div className="wrap" style={{ maxWidth: 760 }}>
-        <p className="eyebrow">AI receptionist · No setup fee</p>
+        <p className="eyebrow">AI receptionist · $599 once, website included</p>
         <h1>Never miss a call again.</h1>
         <p className="lead">Tell us your business. We load your hours, services and phone from Google{placesReady() ? " in about 10 seconds" : ""}, then you pick a plan. Your receptionist answers within a day.</p>
         <p style={{ marginTop: 28 }}><a className="btn" href={demoTel}>📞 Call the demo: {DEMO}</a></p>
@@ -25,7 +25,7 @@ export default async function Start(props: { searchParams: Promise<{ plan?: stri
           <p className="hm-k">WHAT HAPPENS NEXT</p>
           <ol>
             <li><b>We load your business</b><span>Hours, services and phone number, straight from Google.</span></li>
-            <li><b>Pick your plan</b><span>Starting from $149/mo, based on how busy your phone is. No setup fee.</span></li>
+            <li><b>Pick your plan</b><span>$599 once, then from $99/mo based on how busy your phone is. Want a website too? It&apos;s free with your plan.</span></li>
             <li><b>Answering within a day</b><span>It books into your calendar and texts you after every call.</span></li>
           </ol>
           <p className="small">Hear it first: call the demo at <a href={demoTel}>{DEMO}</a>.</p>

@@ -1787,3 +1787,23 @@ html.has-cur.cur-native a, html.has-cur.cur-native button{cursor:pointer!importa
 @media (max-width:640px){.cs-brandlogo{height:28px}}
 .px-pick.mine{background:linear-gradient(135deg,#F3D9A4,#C99A45);color:#141210}
 @media (prefers-reduced-motion:reduce){.cs.mine .cs-panel::before{animation:none}}
+
+/* owner app: locked tabs */
+.ow-side .ow-lk{margin-left:auto;font-size:12px;opacity:.7}
+.ow-lock{display:grid;grid-template-columns:1.3fr 1fr;gap:16px;align-items:start}
+.ow-lock h2{font-size:24px;line-height:1.25;margin:14px 0 6px;letter-spacing:-.01em}
+.ow-lock ul{list-style:none;padding:0;margin:16px 0 20px;display:grid;gap:10px;color:#3d3630;line-height:1.45}
+.ow-lockp{display:inline-block;background:#FBF1DC;color:#6B4A0F;border-radius:999px;padding:6px 12px;font-weight:800;font-size:14px}
+.ow-lockn{margin:10px 0 0;color:#3d3630}.ow-lockn b{font-size:20px;color:#8A5F12}
+.ow-lockok{background:#E9F5EC;color:#1B5E35;border-radius:14px;padding:14px 16px;margin:0;line-height:1.5}
+.ow-lockx{position:relative;overflow:hidden}
+.ow-lockx p{display:flex;justify-content:space-between;gap:12px;margin:0;padding:16px 0;border-bottom:1px solid #F0E9DB;filter:blur(3.5px);user-select:none}
+.ow-lockx p:last-child{border-bottom:0}
+.ow-lockt{display:inline-block;background:#141210;color:#F2E9DA;border-radius:999px;padding:4px 12px;font-size:12px;font-weight:800;margin-bottom:6px}
+@media (max-width:900px){.ow-lock{grid-template-columns:1fr}}
+.pp-plans .plans{grid-template-columns:repeat(2,1fr)}
+.rec-tiers{margin-top:20px}
+.px code{overflow-wrap:anywhere}
+/* phones: keep the checkout bar clear of the Help and menu buttons */
+@media (max-width:860px){.pp-plans .plans{grid-template-columns:1fr}.pp-plans .ck-bar{bottom:84px}}
+@media (max-width:860px){body:has(.ck-bar) .sf-top{display:none}}

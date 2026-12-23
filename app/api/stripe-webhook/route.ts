@@ -60,7 +60,7 @@ export async function POST(req: Request) {
       ]);
       const n = await shopName(db, { session_id: s.id, slug: m.slug });
       await adminNote(`New sale${s.livemode ? "" : " (TEST)"}: ${typeof n === "string" ? n : n.name} ${money(s.amount_total)}`, [
-        `${typeof n === "string" ? n : n.name} bought: ${m.plan === "none" ? "receptionist only" : `website (${m.plan})`}${m.receptionist === "yes" ? ` + receptionist ${m.tier} ${m.billing}` : ""}${m.setup_call === "yes" ? " + setup call ($69)" : ""}.`,
+        `${typeof n === "string" ? n : n.name} bought: ${m.plan === "none" ? "receptionist only" : m.plan === "bundle" ? "free website" : `website (${m.plan})`}${m.receptionist === "yes" ? ` + receptionist ${m.tier} ${m.billing}` : ""}${m.setup_call === "yes" ? " + setup call ($69)" : ""}.`,
         `Customer: ${email}`,
         ...(m.setup_call === "yes" ? ["ACTION: email them to schedule their setup call."] : []),
         ...(m.receptionist === "yes" ? ["ACTION: once they finish setup, press Go live on /admin."] : []),

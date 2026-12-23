@@ -1,3 +1,4 @@
+import { ADDONS, isAddon } from "@/lib/addons";
 import { isAdmin } from "@/lib/admin";
 import { supabase } from "@/lib/data";
 import { buildPrompt, withDefaults, type RecConfig } from "@/lib/receptionist";
@@ -38,6 +39,7 @@ export default async function Admin(
   const todayStart = new Date(dayStart.getTime() + etOffset);
   const weekAgo = new Date(Date.now() - 7 * 86400_000);
   const q = async <T,>(p: PromiseLike<{ data: T[] | null }>) => ((await p).data || []) as T[];
+  const addonRows = db ? await q<{ session_id: string; addon: string; status: string }>(db.from("addons").select("session_id,addon,status").order("created_at", { ascending: false }).limit(100)) : [];
   const [recsAll, calls, tickets, alerts, orders, clashes] = db ? await Promise.all([
     q<Rec>(db.from("receptionists").select("*").order("updated_at", { ascending: false }).limit(300)),
     q<{ session_id: string; seconds: number; cost_cents: number }>(db.from("calls").select("session_id,seconds,cost_cents").gte("started_at", monthStart.toISOString()).limit(20000)),
@@ -58,6 +60,7 @@ export default async function Admin(
   const waiting = recs.filter((r) => r.config && !r.retell_agent_id && r.status !== "paused");
   const nearLimit = recs.filter((r) => r.minutes_included && (used.get(r.session_id)?.min || 0) >= r.minutes_included * 0.8);
   const broken = recs.filter((r) => r.google_broken_at);
+  const addons = addonRows.filter((a) => keep(a.session_id));
   const shownAlerts = alerts.filter((a) => !a.session_id || keep(a.session_id));
   const tile = (n: number | string, label: string, warn = false) => <div className={`card an-tile ${warn ? "warn" : ""}`}><b>{n}</b><span className="small">{label}</span></div>;
 
@@ -105,6 +108,17 @@ export default async function Admin(
             </div>
           );
         })}
+      </>}
+
+      {addons.length > 0 && <>
+        <h2 className="adm-sec">Add-ons <span>{addons.length}</span></h2>
+        <p className="small">Turning one on unlocks its tab in the owner&apos;s app. It doesn&apos;t charge them: add the price to their subscription in Stripe first.</p>
+        {addons.map((a) => (
+          <div key={a.session_id + a.addon} className="card" style={{ margin: "8px 0" }}><div className="ob-row" style={{ alignItems: "center" }}>
+            <p style={{ margin: 0, flex: 1 }}><b>{recBy.get(a.session_id)?.config?.shopName || recBy.get(a.session_id)?.slug || a.session_id.slice(0, 18)}</b> · {isAddon(a.addon) ? `${ADDONS[a.addon].name}, ${ADDONS[a.addon].price}` : a.addon} · {a.status}</p>
+            {isAddon(a.addon) && !ADDONS[a.addon].soon && <form method="post" action="/api/admin/manage"><input type="hidden" name="session" value={a.session_id} /><input type="hidden" name="addon" value={a.addon} /><input type="hidden" name="action" value={a.status === "active" ? "addon-off" : "addon-on"} /><button className="btn ghost">{a.status === "active" ? "Turn off" : "Turn on"}</button></form>}
+          </div></div>
+        ))}
       </>}
 
       <h2 className="adm-sec">Receptionists <span>{recs.length}</span></h2>

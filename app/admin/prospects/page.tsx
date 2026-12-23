@@ -10,7 +10,7 @@ export default async function Prospects() {
     <main className="adm">
       <section className="adm-top"><div className="wrap">
         <div className="an-head"><div><p className="adm-k">POPULACE ATELIER · ADMIN</p><h1>Prospects</h1></div><a className="btn ghost" href="/admin">← Admin</a></div>
-        <p className="small" style={{ maxWidth: 760 }}>Finds local businesses for you. No website? It builds their six designs. Takes appointments? It finds their email for the receptionist. Then it drafts a first email for each one. Nothing is ever sent by itself: you review and send.</p>
+        <p className="small" style={{ maxWidth: 760 }}>Finds local businesses for you. No website? It builds their six designs. Takes appointments? It finds their email for the receptionist. Then it drafts a first email for each one. You review and send, or switch on the email agent.</p>
       </div></section>
       <div className="wrap adm-body"><ProspectsPanel /></div>
     </main>
