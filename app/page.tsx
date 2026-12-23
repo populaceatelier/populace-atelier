@@ -129,7 +129,7 @@ export default function Home() {
                 <p className="pitch">{p.pitch}</p>
                 <p className="price">{p.from && <small className="from">Starting from </small>}<b>{p.price}</b><span>{p.per}</span></p>
                 <p className="day">{p.day}</p>
-                {p.dark && <div className="pays"><b>One extra booking a week pays for it.</b><br />A part-time receptionist costs about $1,400+/mo. This answers 24/7.</div>}
+                {p.dark && <div className="pays"><b>A few extra bookings a month can pay for it.</b><br />A part-time receptionist costs about $1,400+/mo. This answers 24/7.</div>}
                 <a className={p.dark ? "hm-btn grad glow sq" : "hm-btn outline sq"} href={`/start?plan=${p.id}`}>Choose plan</a>
                 <p className="today">{p.today}</p>
                 <ul>{p.perks.map((k) => <li key={k}>✓ {k}</li>)}</ul>
