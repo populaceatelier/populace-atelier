@@ -143,6 +143,8 @@ export async function checkDraft(id: string, retry = true): Promise<QAResult> {
   // No personal name anywhere (unless it's part of the business's own name).
   for (const w of PERSONAL()) if (new RegExp(`\\b${w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i").test(text) && !new RegExp(`\\b${w}\\b`, "i").test(p.name)) bad.push(`Mentions a personal name ("${w}").`);
   if (p.slug && !d.body.includes(`/p/${p.slug}`)) bad.push("Link to their designs is missing or points to the wrong page.");
+  if (/\/start\?plan=receptionist/.test(d.body)) bad.push("Promises a demo but links to the sign-up form.");
+  if (/no setup fee/i.test(d.body)) bad.push("Says there's no setup fee, but the receptionist is $599 once.");
   if (p.slug) { const { data: biz } = await db.from("businesses").select("slug").eq("slug", p.slug).maybeSingle(); if (!biz) bad.push("The link goes to a page that doesn't exist."); }
   // Named if the full name, or its first two words as written ("As the", "Woof Gang"), appear anywhere.
   const words = p.name.trim().split(/\s+/);
@@ -158,7 +160,7 @@ export async function checkDraft(id: string, retry = true): Promise<QAResult> {
   if (p.kind === "receptionist" && /six (website )?designs|six designs/i.test(text)) bad.push("Pitches website designs to a business that already has a website.");
   if (p.kind === "website" && !/design|website/i.test(text)) bad.push("Doesn't mention the website designs.");
   // AI reviewer: anything untrue, pushy or confusing? (flags only)
-  const v = await ask<{ ok: boolean; problems?: string[] }>(`You review cold outreach before it's sent. Facts: business "${p.name}" (${p.trade}, ${p.city}); ${p.kind === "website" ? "it has no real website, and we built it six free website designs" : "it already has a website; we built a demo AI receptionist for it"}; sender is the studio "Populace Atelier" (no personal names allowed).
+  const v = await ask<{ ok: boolean; problems?: string[] }>(`You review cold outreach before it's sent. Facts: business "${p.name}" (${p.trade}, ${p.city}); ${p.kind === "website" ? "it has no real website, and we built it six free website designs" : "it already has a website; " + (p.slug ? "we built a demo AI receptionist for it" : "we have not built it a demo yet, only a general demo phone line")}; sender is the studio "Populace Atelier" (no personal names allowed).
 Message:\n"""\n${d.subject}\n\n${d.body}\n"""
 List only real problems: claims beyond the facts, made-up details, wrong business details, a personal name, pushy or misleading wording, or anything confusing. If it's fine, say ok.
 Reply ONLY as JSON: {"ok": true or false, "problems": ["short sentence each"]}`);
@@ -217,13 +219,13 @@ export async function runQA(opts: { onlyNew?: boolean; limitMs?: number } = {}) 
   const due = (k: string, ref: string) => (fresh.get(`${k}:${ref}`) || 0) < since;
   const [{ data: sites }, { data: drafts }, { data: recs }] = await Promise.all([
     db.from("businesses").select("slug").order("created_at", { ascending: false }).limit(1000),
-    db.from("email_drafts").select("id").eq("status", "draft").order("created_at", { ascending: false }).limit(1000),
+    db.from("email_drafts").select("id,qa").eq("status", "draft").order("created_at", { ascending: false }).limit(1000),
     db.from("receptionists").select("session_id,slug").limit(1000),
   ]);
   // Sites first (emails link to them), then emails, then receptionists.
   const queue: [string, string][] = [
     ...(sites || []).filter((x) => due("site", x.slug)).map((x) => ["site", x.slug] as [string, string]),
-    ...(drafts || []).filter((x) => due("email", x.id)).map((x) => ["email", x.id] as [string, string]),
+    ...(drafts || []).filter((x) => !x.qa || due("email", x.id)).map((x) => ["email", x.id] as [string, string]),
     ...(recs || []).filter((x) => !isSample(x.slug || "") && due("receptionist", x.session_id)).map((x) => ["receptionist", x.session_id] as [string, string]), // test setups on the sample shops are skipped
   ];
   let done = 0, failed = 0;

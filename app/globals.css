@@ -110,11 +110,11 @@ body:has(.live) .top{display:none}
 .rec-bill{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:3px;margin:10px 0}
 .rec-bill button{border:0;background:none;padding:8px 14px;border-radius:999px;font:600 14px "Hanken Grotesk",sans-serif;cursor:pointer}
 .rec-bill button.on{background:var(--ink);color:#fff}.rec-bill em{font-style:normal;color:var(--brass);margin-left:4px}.rec-bill button.on em{color:#E8C77A}
-.rec-tiers{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.rec-tiers{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .rec-tier{position:relative;display:flex;flex-direction:column;gap:3px;text-align:left;border:1px solid var(--line);background:#fff;border-radius:14px;padding:14px;cursor:pointer;font:inherit}
 .rec-tier b{font-family:"Cormorant Garamond",serif;font-size:24px}.rec-tier.on{border-color:var(--brass);box-shadow:0 0 0 2px var(--brass)}
 .rec-badge{position:absolute;top:-10px;right:10px;background:var(--brass);color:#fff;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px}
-@media (max-width:860px){.rec-tiers{grid-template-columns:1fr 1fr}}
+@media (max-width:860px){.rec-tiers{grid-template-columns:1fr}}
 
 .rec-save{align-self:flex-start;margin-top:4px;background:#E8F3EA;color:#1F6B3A;font-weight:700;font-size:12px;padding:2px 8px;border-radius:999px}
 .rec-why{display:flex;flex-wrap:wrap;gap:6px 18px;margin:12px 0 4px;font-size:14px}.rec-why b{background:linear-gradient(transparent 55%,#F0DDB0 55%)}
@@ -434,7 +434,7 @@ main h3{font-size:22px;letter-spacing:-.02em}
 .top .nav a.btn{background:linear-gradient(135deg,#F3D592,#B8872F);color:#141210;font-weight:800}
 /* dark hero band with rising text and a gold-to-light headline */
 .hero-band{background:radial-gradient(ellipse at 75% 0%,#2a2116 0%,#0A0908 60%);padding:90px 0 120px}
-.hero-band h1{background:linear-gradient(180deg,#8a8175 0%,#F2E9DA 75%);-webkit-background-clip:text;background-clip:text;color:transparent;max-width:1000px}
+.hero-band h1{background:linear-gradient(180deg,#8a8175 0%,#F2E9DA 75%);-webkit-background-clip:text;background-clip:text;color:transparent;max-width:1000px;padding-bottom:.14em}
 .hero-band .eyebrow{display:inline-flex;align-items:center;gap:10px;color:#D4AE62;border:1px solid #3A332B;border-radius:999px;padding:7px 14px;letter-spacing:.14em;font-weight:700}
 .hero-band .eyebrow::before{content:"";width:8px;height:8px;border-radius:50%;background:#D4AE62;animation:hm-ring 1.6s ease-out infinite}
 .hero-band .lead{color:#B9B0A0}
@@ -1787,3 +1787,23 @@ html.has-cur.cur-native a, html.has-cur.cur-native button{cursor:pointer!importa
 @media (max-width:640px){.cs-brandlogo{height:28px}}
 .px-pick.mine{background:linear-gradient(135deg,#F3D9A4,#C99A45);color:#141210}
 @media (prefers-reduced-motion:reduce){.cs.mine .cs-panel::before{animation:none}}
+
+/* owner app: locked tabs */
+.ow-side .ow-lk{margin-left:auto;font-size:12px;opacity:.7}
+.ow-lock{display:grid;grid-template-columns:1.3fr 1fr;gap:16px;align-items:start}
+.ow-lock h2{font-size:24px;line-height:1.25;margin:14px 0 6px;letter-spacing:-.01em}
+.ow-lock ul{list-style:none;padding:0;margin:16px 0 20px;display:grid;gap:10px;color:#3d3630;line-height:1.45}
+.ow-lockp{display:inline-block;background:#FBF1DC;color:#6B4A0F;border-radius:999px;padding:6px 12px;font-weight:800;font-size:14px}
+.ow-lockn{margin:10px 0 0;color:#3d3630}.ow-lockn b{font-size:20px;color:#8A5F12}
+.ow-lockok{background:#E9F5EC;color:#1B5E35;border-radius:14px;padding:14px 16px;margin:0;line-height:1.5}
+.ow-lockx{position:relative;overflow:hidden}
+.ow-lockx p{display:flex;justify-content:space-between;gap:12px;margin:0;padding:16px 0;border-bottom:1px solid #F0E9DB;filter:blur(3.5px);user-select:none}
+.ow-lockx p:last-child{border-bottom:0}
+.ow-lockt{display:inline-block;background:#141210;color:#F2E9DA;border-radius:999px;padding:4px 12px;font-size:12px;font-weight:800;margin-bottom:6px}
+@media (max-width:900px){.ow-lock{grid-template-columns:1fr}}
+.pp-plans .plans{grid-template-columns:repeat(2,1fr)}
+.rec-tiers{margin-top:20px}
+.px code{overflow-wrap:anywhere}
+/* phones: keep the checkout bar clear of the Help and menu buttons */
+@media (max-width:860px){.pp-plans .plans{grid-template-columns:1fr}.pp-plans .ck-bar{bottom:84px}}
+@media (max-width:860px){body:has(.ck-bar) .sf-top{display:none}}

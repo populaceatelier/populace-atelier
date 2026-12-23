@@ -4,22 +4,25 @@ import { isSample } from "@/lib/samples";
 import { NextResponse } from "next/server";
 import { getBusiness, supabase } from "@/lib/data";
 import { isDesignId } from "@/lib/templates";
-import { REC_PLANS, EXTRA_STAFF, SETUP_CALL_PRICE, type RecTier } from "@/lib/plans";
+import { REC_PLANS, REC_SETUP, TIERS, EXTRA_STAFF, SETUP_CALL_PRICE, type RecTier } from "@/lib/plans";
 import { getUser } from "@/lib/auth";
 import { listPrices, findPrice } from "@/lib/prices";
 
 // Creates a Stripe Checkout session from the buyer's choices.
 // Website: Monthly = $199 setup + $49/mo. One-time = $449 + $15/mo hosting.
-// Receptionist: monthly plan price per month, or yearly = 12 months paid upfront (one-off charge).
+// Receptionist: $599 once + a monthly plan. The website is free with it ("bundle"), or "none" if they keep their own site.
 export async function POST(req: Request) {
   const key = process.env.STRIPE_SECRET_KEY;
   if (!key) return NextResponse.json({ error: "Checkout isn't set up yet." }, { status: 503 });
   const stripe = new Stripe(key);
 
   const body = await req.json().catch(() => ({}));
-  const { slug, design, plan, receptionist, staff, tier, billing, setupCall } = body as {
+  const { slug, design, plan: askedPlan, receptionist: askedRec, staff, tier, setupCall } = body as {
     slug?: string; design?: string; plan?: string; receptionist?: boolean; staff?: number; tier?: string; billing?: string; setupCall?: boolean;
   };
+  // Adding the receptionist to any website order makes it the bundle: the website is free with it.
+  const receptionist = askedRec || askedPlan === "bundle" || askedPlan === "none";
+  const plan = receptionist && askedPlan !== "none" ? "bundle" : askedPlan;
   const biz = slug ? await getBusiness(slug) : null;
   if (!biz) return NextResponse.json({ error: "We couldn't find that business." }, { status: 404 });
   // Example businesses can't be bought (set ALLOW_SAMPLE_CHECKOUT=1 in Vercel to test checkout on them).
@@ -28,27 +31,22 @@ export async function POST(req: Request) {
   const buyer = (await getUser());
   if (!buyer) return NextResponse.json({ error: "login", login: true }, { status: 401 });
   await supabase()?.from("saved_proposals").upsert({ email: buyer, slug: biz.slug }, { onConflict: "email,slug" }).then(() => {}, () => {});
-  if (plan !== "monthly" && plan !== "onetime" && plan !== "none") return NextResponse.json({ error: "Pick a plan." }, { status: 400 });
-  if (plan === "none" && !receptionist) return NextResponse.json({ error: "Pick a receptionist plan." }, { status: 400 });
+  if (plan !== "bundle" && plan !== "monthly" && plan !== "onetime" && plan !== "none") return NextResponse.json({ error: "Pick a plan." }, { status: 400 });
   if (plan !== "none" && (!design || !isDesignId(parseDesign(design).id) || (design.includes("~") && !parseDesign(design).palette))) return NextResponse.json({ error: "Pick a design first." }, { status: 400 });
-  const recTier = (receptionist && tier && tier in REC_PLANS ? tier : null) as RecTier | null;
+  const recTier = (receptionist && tier && (TIERS as string[]).includes(tier) ? tier : null) as RecTier | null;
   if (receptionist && !recTier) return NextResponse.json({ error: "Pick a receptionist plan." }, { status: 400 });
-  const yearly = billing === "yearly";
   const staffCount = Math.min(20, Math.max(1, Math.floor(Number(staff) || 3)));
 
   // What this order needs: [label, amount in cents, billing type, quantity]
-  // "year" items are recurring-yearly prices in Stripe; at checkout we charge their first year as a one-off,
-  // and /welcome then starts the yearly subscription so it renews automatically a year from now.
-  type Kind = boolean | "year";
+  type Kind = boolean; // true = every month, false = once
   const need: [string, number, Kind, number][] =
     plan === "monthly" ? [["Website setup $199", 19900, false, 1], ["Website monthly $49/mo", 4900, true, 1]]
     : plan === "onetime" ? [["Website one-time $449", 44900, false, 1], ["Hosting $15/mo", 1500, true, 1]]
-    : []; // receptionist only
+    : []; // receptionist (its website is free, or they keep their own)
   if (recTier) {
     const p = REC_PLANS[recTier];
-    need.push(yearly ? [`${p.name} $${p.yearly}/year`, p.yearly * 100, "year", 1] : [`${p.name} $${p.monthly}/mo`, p.monthly * 100, true, 1]);
-    if (staffCount > 3) need.push(yearly ? [`Extra staff $${EXTRA_STAFF.yearly}/year`, EXTRA_STAFF.yearly * 100, "year", staffCount - 3]
-                                         : [`Extra staff $${EXTRA_STAFF.monthly}/mo`, EXTRA_STAFF.monthly * 100, true, staffCount - 3]);
+    need.push([`AI receptionist $${REC_SETUP}`, REC_SETUP * 100, false, 1], [`${p.name} $${p.monthly}/mo`, p.monthly * 100, true, 1]);
+    if (staffCount > 3) need.push([`Extra staff $${EXTRA_STAFF.monthly}/mo`, EXTRA_STAFF.monthly * 100, true, staffCount - 3]);
   }
 
   let all: Stripe.Price[];
@@ -60,18 +58,14 @@ export async function POST(req: Request) {
   for (const [label, cents, kind, qty] of need) {
     const pr = findPrice(all, cents, kind);
     if (!pr) { missing.push(label); continue; }
-    if (kind === "year") {
-      const product = typeof pr.product === "string" ? pr.product : pr.product.id;
-      items.push({ price_data: { currency: "usd", product, unit_amount: cents }, quantity: qty }); // first year, paid now
-    } else items.push({ price: pr.id, quantity: qty });
+    items.push({ price: pr.id, quantity: qty });
   }
   if (setupCall) items.push({ price_data: { currency: "usd", unit_amount: SETUP_CALL_PRICE * 100, product_data: { name: "Done-for-you setup call (30–60 min)", description: "We set everything up with you on a call." } }, quantity: 1 });
   if (missing.length) return NextResponse.json({ error: "Checkout isn't set up yet (missing in Stripe: " + missing.join(", ") + ")." }, { status: 503 });
 
   const site = process.env.SITE_URL || new URL(req.url).origin;
-  const meta = { slug: biz.slug, design: plan === "none" ? "" : design!, plan, setup_call: setupCall ? "yes" : "no", receptionist: recTier ? "yes" : "no", tier: recTier ?? "", billing: recTier ? (yearly ? "yearly" : "monthly") : "", staff: String(staffCount) };
+  const meta = { slug: biz.slug, design: plan === "none" ? "" : design!, plan, setup_call: setupCall ? "yes" : "no", receptionist: recTier ? "yes" : "no", tier: recTier ?? "", billing: recTier ? "monthly" : "", staff: String(staffCount) };
   try {
-    // Receptionist-only paid yearly has nothing monthly, so it's a one-time payment that saves the card for the yearly renewal.
     const recurring = need.some(([, , kind]) => kind === true);
     const email = (await getUser());
     const session = await stripe.checkout.sessions.create({

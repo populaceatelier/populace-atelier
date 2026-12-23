@@ -4,12 +4,14 @@ import { ownerData, RANGES, type Range, type Outcome, type OwnerData } from "@/l
 import { ordersOn } from "@/lib/receptionist";
 import { localParts } from "@/lib/tz";
 import { OrderButtons, OrderSettings, InstallNudge, HourChart, PauseButton } from "@/components/app/AppBits";
+import LockedTab from "@/components/app/LockedTab";
+import { ADDONS, addonsFor, isAddon, quietCallers, type AddonId } from "@/lib/addons";
 import ReceptionistSetup, { type SetupSection } from "@/components/ReceptionistSetup";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Your receptionist", robots: { index: false } };
 
-type View = "dashboard" | "calls" | "bookings" | "analytics" | "orders" | "payments" | SetupSection;
+type View = "dashboard" | "calls" | "bookings" | "analytics" | "orders" | "payments" | SetupSection | AddonId;
 const SETTINGS: Record<SetupSection, [string, string, string]> = {
   voice: ["✎", "Greeting & voice", "How your receptionist sounds and what it says."],
   hours: ["⏲", "Hours & services", "When you're open, and what you offer with prices and times."],
@@ -36,8 +38,9 @@ export default async function OwnerApp(props: { searchParams: Promise<{ s?: stri
   const range = (Object.keys(RANGES).includes(searchParams.range || "") ? searchParams.range : "month") as Range;
   const d = await ownerData(s, range, shop.tier);
   const orders = ordersOn(d.c);
-  const view = (["calls", "bookings", "analytics", "payments", ...Object.keys(SETTINGS), ...(orders ? ["orders"] : [])].includes(searchParams.view || "") ? searchParams.view : "dashboard") as View;
+  const view = (["calls", "bookings", "analytics", "payments", ...Object.keys(SETTINGS), ...Object.keys(ADDONS), ...(orders ? ["orders"] : [])].includes(searchParams.view || "") ? searchParams.view : "dashboard") as View;
   const q = (v: View, extra = "") => `/app?s=${encodeURIComponent(s)}${v === "dashboard" ? "" : `&view=${v}`}${range !== "month" ? `&range=${range}` : ""}${extra}`;
+  const [addons, quiet] = await Promise.all([addonsFor(s), view === "winback" ? quietCallers(s) : null]);
   const paused = d.rec?.status === "paused";
   const newOrders = d.orders.filter((o) => o.status === "new").length;
   const hour = parseInt(localParts(new Date(), d.tz).time.slice(0, 2), 10);
@@ -61,6 +64,8 @@ export default async function OwnerApp(props: { searchParams: Promise<{ s?: stri
         {nav("payments", "$", "Payments")}
         <div className="ow-gr">YOUR RECEPTIONIST</div>
         {(Object.keys(SETTINGS) as SetupSection[]).map((k) => nav(k, SETTINGS[k][0], SETTINGS[k][1]))}
+        <div className="ow-gr">GROW YOUR SHOP</div>
+        {(Object.keys(ADDONS) as AddonId[]).map((k) => <a key={k} href={q(k)} className={view === k ? "on" : ""}><span className="ic" aria-hidden="true">{ADDONS[k].icon}</span>{ADDONS[k].name}{addons[k] === "active" ? null : <span className="ow-lk" role="img" aria-label="Locked">🔒</span>}</a>)}
         <div className="ow-gr">ACCOUNT</div>
         {shop.website && <a href={`/s/${shop.slug}`} target="_blank" rel="noopener"><span className="ic" aria-hidden="true">◎</span>Website</a>}
         <a href="/account"><span className="ic" aria-hidden="true">⊞</span>Billing</a>
@@ -80,9 +85,9 @@ export default async function OwnerApp(props: { searchParams: Promise<{ s?: stri
         </header>
         <main className="ow-panel">
           <div className="ow-head">
-            <div><h1>{view === "dashboard" ? `${hello}, ${shop.name}` : view === "calls" ? "Call log" : view === "bookings" ? "Bookings" : view === "orders" ? "Phone orders" : view === "analytics" ? "Analytics" : view === "payments" ? "Payments" : SETTINGS[view][1]}</h1>
-              <p className="ow-mut">{view in SETTINGS ? SETTINGS[view as SetupSection][2] : span}</p></div>
-            {!(view in SETTINGS) && <div className="ow-sels">
+            <div><h1>{view === "dashboard" ? `${hello}, ${shop.name}` : view === "calls" ? "Call log" : view === "bookings" ? "Bookings" : view === "orders" ? "Phone orders" : view === "analytics" ? "Analytics" : view === "payments" ? "Payments" : isAddon(view) ? ADDONS[view].name : SETTINGS[view][1]}</h1>
+              <p className="ow-mut">{view in SETTINGS ? SETTINGS[view as SetupSection][2] : isAddon(view) ? (addons[view] === "active" ? "On" : "Not on your plan yet") : span}</p></div>
+            {!(view in SETTINGS) && !isAddon(view) && <div className="ow-sels">
               {shops.length > 1 && <details className="ow-dd"><summary className="ow-sel">📍 {shop.name} ▾</summary><div>{shops.map((x) => <a key={x.session} href={`/app?s=${encodeURIComponent(x.session)}${view !== "dashboard" ? `&view=${view}` : ""}`} className={x.session === s ? "on" : ""}>{x.name}</a>)}</div></details>}
               <details className="ow-dd"><summary className="ow-sel">📅 {RANGES[range]} ▾</summary><div>{(Object.keys(RANGES) as Range[]).map((r) => <a key={r} href={`/app?s=${encodeURIComponent(s)}${view !== "dashboard" ? `&view=${view}` : ""}${r !== "month" ? `&range=${r}` : ""}`} className={r === range ? "on" : ""}>{RANGES[r]}</a>)}</div></details>
             </div>}
@@ -95,6 +100,7 @@ export default async function OwnerApp(props: { searchParams: Promise<{ s?: stri
           {view === "orders" && <Orders d={d} s={s} />}
           {view === "payments" && <Payments d={d} s={s} pay={searchParams.pay} />}
           {view in SETTINGS && <div className="ow-card ow-setup"><ReceptionistSetup key={view} session={s} mode="section" section={view as SetupSection} /></div>}
+          {isAddon(view) && <LockedTab key={view} s={s} id={view} a={ADDONS[view]} status={addons[view]} quiet={quiet} />}
           <InstallNudge />
           <p className="ow-foot">Signed in as {email} · <a href="/account">Account and billing</a> · <a href="/get-app">Get the app</a></p>
         </main>

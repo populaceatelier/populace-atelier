@@ -5,6 +5,10 @@ import { sanitize, withDefaults, type RecConfig } from "@/lib/receptionist";
 import { refreshPrompt, pauseToShop } from "@/lib/provision";
 import { setNumberAgent } from "@/lib/retell";
 import { sendText } from "@/lib/sms";
+import { ADDONS, isAddon } from "@/lib/addons";
+import { adminAlert } from "@/lib/alerts";
+import { getOrder } from "@/lib/orders";
+import { getBusiness } from "@/lib/data";
 
 // Owner app actions: update an order's status, or change order and payment settings.
 export async function POST(req: Request) {
@@ -24,6 +28,18 @@ export async function POST(req: Request) {
       texted = await sendText(o.phone, `Hi ${(o.customer_name || "").split(" ")[0] || "there"}, your order from ${(rec?.config as RecConfig | null)?.shopName || "us"} is ready for pickup.`);
     }
     return NextResponse.json({ ok: true, texted });
+  }
+
+  // Owner tapped Unlock on a locked tab: save it and tell you. Nothing is charged here.
+  if (b?.action === "unlock") {
+    const id = String(b.addon || ""); if (!isAddon(id)) return NextResponse.json({ error: "Bad request." }, { status: 400 });
+    const a = ADDONS[id];
+    await db.from("addons").upsert({ session_id: s, addon: id, status: "requested" }, { onConflict: "session_id,addon", ignoreDuplicates: true });
+    const { data: ord } = await db.from("orders").select("slug,email").eq("session_id", s).maybeSingle();
+    const o = ord || (await getOrder(s));
+    const name = (o?.slug && (await getBusiness(o.slug))?.name) || o?.slug || "A shop";
+    await adminAlert("addon_request", `${name} (${o?.email || "no email"}) wants ${a.name}, ${a.price}. ${a.soon ? "Waiting list only: it isn't ready yet." : "Email them to confirm the price, then turn it on in Admin → Add-ons."}`, s);
+    return NextResponse.json({ ok: true });
   }
 
   if (b?.action === "pause" || b?.action === "resume") {

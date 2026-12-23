@@ -4,7 +4,7 @@ Sales site + personal proposal pages + Stripe checkout.
 
 - `/` homepage
 - `/p/<slug>` a business's personal proposal (6 designs, receptionist demo, value calculator, plan picker). `/p/sample` works with no setup.
-- `/api/checkout` creates the Stripe Checkout (Monthly = $199 + $49/mo, One-time = $449 + $15/mo, receptionist $79/mo + $10/mo per staff over 3; discount codes like PUZZLE10 are entered at checkout)
+- `/api/checkout` creates the Stripe Checkout (Monthly = $199 + $49/mo, One-time = $449 + $15/mo, receptionist $599 once + $99/$149/$199 a month with a free website, + $10/mo per staff over 3; discount codes like PUZZLE10 are entered at checkout)
 - `/welcome` onboarding after payment, shows the unlocked design
 - `/terms`, `/privacy` drafts (have a lawyer review)
 

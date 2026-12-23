@@ -5,9 +5,10 @@ import { styledEmail } from "@/lib/emailStyle";
 type Settings = { enabled: boolean; find_websites: boolean; find_receptionist: boolean; draft_emails: boolean; city: string; nearby: string[]; trades: string[]; per_run: number; per_day: number; last_run: string | null; last_report: Report | null };
 type Report = { searched: string[]; found: number; built: number; emails: number; drafts: number; skipped: number; note?: string };
 type Prospect = { id: string; name: string; trade: string; city: string; address: string; phone: string; website: string | null; rating: number | null; review_count: number | null; maps_url: string; kind: string; slug: string | null; email: string | null; status: string; created_at: string; alt_emails?: string | null; set_aside_reason?: string | null };
-type Draft = { id: string; prospect_id: string; channel: string; to_email: string | null; subject: string; body: string; status: string; created_at: string; qa?: string | null; qa_note?: string | null };
+type Draft = { id: string; prospect_id: string; channel: string; to_email: string | null; subject: string; body: string; status: string; created_at: string; qa?: string | null; qa_note?: string | null; approved?: boolean; send_error?: string | null };
+type Outreach = { ready: boolean; on: boolean; perInbox: number; inboxes: string[]; sentToday: number; sentTotal: number; missing: string[] };
 type Check = { name: string; level: "ok" | "warn" | "bad"; detail: string };
-type Data = { manager: Check[]; settings: Settings; prospects: Prospect[]; drafts: Draft[]; ready: { places: boolean; ai: boolean; address: boolean; tables: boolean } };
+type Data = { manager: Check[]; outreach: Outreach; settings: Settings; prospects: Prospect[]; drafts: Draft[]; ready: { places: boolean; ai: boolean; address: boolean; tables: boolean } };
 
 const when = (d: string) => new Date(d).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 
@@ -100,6 +101,8 @@ export default function ProspectsPanel() {
         </div>
       </div>
 
+      <EmailAgent o={d.outreach} approved={drafts.filter((x) => x.approved).length} post={post} reload={load} />
+
       <div className="px-tabs">
         <button className={tab === "drafts" ? "on" : ""} onClick={() => setTab("drafts")}>Drafts to send <b>{drafts.length}</b></button>
         <button className={tab === "website" ? "on" : ""} onClick={() => setTab("website")}>No website · designs built <b>{web.length}</b></button>
@@ -150,6 +153,7 @@ function DraftCard({ x, p, post, reload }: { x: Draft; p?: Prospect; post: (b: o
           <span className="small">{p?.trade} · {p?.city}{p?.rating ? ` · ★ ${p.rating}` : ""}{p?.slug && <> · <a href={`/p/${p.slug}`} target="_blank" rel="noreferrer">their designs ↗</a></>}</span></div>
         <span className="small">{x.channel === "call" ? "📞 Call script (no email found)" : "✉️ Email"}</span>
         {x.qa ? <span className={`px-qa ${x.qa}`}>{x.qa === "ok" ? "✓ Checked" : x.qa === "warn" ? "Checked · see note" : "⚠ Needs a look"}</span> : <span className="px-qa warn">Not checked yet</span>}
+        {x.send_error && <p className="px-qanote">Didn&apos;t send: {x.send_error}. Fix it, then approve again.</p>}
         {x.qa_note && x.qa !== "ok" && <p className="px-qanote">{x.qa_note}</p>}
       </div>
       {x.channel === "call" ? (
@@ -164,6 +168,7 @@ function DraftCard({ x, p, post, reload }: { x: Draft; p?: Prospect; post: (b: o
       <label className="rs-field">{x.channel === "call" ? "What to say" : "Email"}<textarea rows={9} value={body} onChange={(e) => setBody(e.target.value)} onBlur={saveEdit} /></label>
       {look && x.channel !== "call" && <div className="px-preview"><p className="small">How it looks after you paste it into Gmail or Outlook:</p><div className="px-mail"><p className="px-subj">{subject}</p><div dangerouslySetInnerHTML={{ __html: html }} /></div></div>}
       <div className="px-actions">
+        {x.channel !== "call" && <button className={`btn ${x.approved ? "ghost" : ""}`} onClick={async () => { await saveEdit(); const r = await post({ action: "approve", id: x.id, on: !x.approved }) as { error?: string }; if (r.error) alert(r.error); reload(); }}>{x.approved ? "Approved ✓ Undo" : "Approve to send"}</button>}
         {x.channel !== "call" && <a className="btn" href={mailto} onClick={saveEdit}>Open in my email</a>}
         {x.channel !== "call" && <button className="btn" onClick={copyStyled}>{copied === "styled" ? "Copied ✓ Paste into your email" : "Copy styled email"}</button>}
         <button className="btn ghost" onClick={() => copy(body, "body")}>{copied === "body" ? "Copied ✓" : "Copy plain text"}</button>
@@ -172,6 +177,34 @@ function DraftCard({ x, p, post, reload }: { x: Draft; p?: Prospect; post: (b: o
         <button className="btn ghost" onClick={async () => { await post({ action: "draft-status", id: x.id, status: "sent" }); reload(); }}>Mark {x.channel === "call" ? "called" : "sent"} ✓</button>
         {p && <SetAside onPick={async (reason) => { await post({ action: "set-aside", prospectId: p.id, reason }); reload(); }} big />}
       </div>
+    </div>
+  );
+}
+
+// The email agent's switch, daily limit, test button and "never email" list.
+function EmailAgent({ o, approved, post, reload }: { o: Outreach; approved: number; post: (b: object) => Promise<{ error?: string; to?: string; sent?: number; failed?: number; note?: string }>; reload: () => void }) {
+  const [n, setN] = useState(o.perInbox), [stop, setStop] = useState(""), [busy, setBusy] = useState(false), [msg, setMsg] = useState("");
+  const act = async (b: object, done: (r: { to?: string; sent?: number; failed?: number; note?: string }) => string) => { setBusy(true); setMsg(""); const r = await post(b); setBusy(false); setMsg(r.error || done(r)); reload(); };
+  const left = Math.max(0, 50 - o.sentTotal);
+  return (
+    <div className="card" style={{ marginTop: 16 }}>
+      <div className="px-power" style={{ margin: 0, padding: 0, display: "flex", gap: 16, alignItems: "center", flexWrap: "wrap" }}>
+        <button className={`px-switch ${o.on ? "on" : ""}`} aria-label="Send emails automatically" aria-pressed={o.on} disabled={busy} onClick={() => act({ action: "outreach-save", on: !o.on }, () => (o.on ? "Sending is off." : "Sending is on."))}><span /></button>
+        <div style={{ flex: "1 1 260px" }}><b style={{ fontSize: 20 }}>Email agent is {o.on ? "ON" : "OFF"}</b>
+          <p className="small" style={{ margin: "4px 0 0" }}>{left ? `Sends only emails you approve until ${left} more have gone out. After that, emails that pass every check send by themselves.` : "Sends emails that pass every check by itself."} Weekdays 9 to 5 Central.</p></div>
+        <div className="small"><b>{o.sentToday}</b> sent today · <b>{o.sentTotal}</b> in all · <b>{approved}</b> approved and waiting</div>
+      </div>
+      {o.missing.length > 0 && <><p className="small" style={{ margin: "14px 0 0" }}><b>Before it can send:</b></p><ul className="small" style={{ margin: "6px 0 0" }}>{o.missing.map((m) => <li key={m}>{m}</li>)}</ul></>}
+      {o.inboxes.length > 0 && <p className="small" style={{ margin: "14px 0 0" }}>Sending from: {o.inboxes.join(", ")}</p>}
+      <div className="px-actions" style={{ marginTop: 14, alignItems: "flex-end" }}>
+        <label className="rs-field">Emails a day per inbox (max 50)<input type="number" min={1} max={50} value={n} onChange={(e) => setN(Number(e.target.value))} onBlur={() => n !== o.perInbox && act({ action: "outreach-save", perInbox: n }, () => "Saved ✓")} /></label>
+        <button className="btn ghost" disabled={busy} onClick={() => act({ action: "outreach-test" }, (r) => `Test sent to ${r.to}. Check your spam folder too.`)}>Send me a test</button>
+        <button className="btn ghost" disabled={busy || !o.on} onClick={() => act({ action: "outreach-run" }, (r) => r.note || `Sent ${r.sent || 0}${r.failed ? `, ${r.failed} failed` : ""}.`)}>Send next few now</button>
+      </div>
+      <form className="px-add" style={{ marginTop: 14 }} onSubmit={(e) => { e.preventDefault(); if (stop.trim()) { act({ action: "never-email", email: stop }, () => `Done. ${stop} won't be emailed.`); setStop(""); } }}>
+        <input value={stop} onChange={(e) => setStop(e.target.value)} type="email" aria-label="Email address to stop emailing" placeholder="Someone replied “no thanks”? Paste their email" /><button className="btn ghost">Never email</button>
+      </form>
+      {msg && <p className="ob-ok" role="status" style={{ margin: "12px 0 0" }}>{msg}</p>}
     </div>
   );
 }

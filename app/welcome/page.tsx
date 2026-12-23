@@ -43,7 +43,7 @@ export default async function Welcome(props: { searchParams: Promise<{ session_i
       <section className="band hero-band"><div className="wrap">
         <p className="eyebrow">You&apos;re in</p>
         <h1>Welcome, {biz.name}. Let&apos;s get you live.</h1>
-        <p className="lead">{plan === "none" ? "AI receptionist" : `${plan === "monthly" ? "Monthly plan" : "One-time plan"} · ${t.name} design`}{plan !== "none" && receptionist ? ` · AI receptionist${tier ? " " + tier.charAt(0).toUpperCase() + tier.slice(1) : ""}${billing === "yearly" ? " (yearly)" : ""}` : ""}. {plan === "none" ? "Two steps, about 10 minutes." : receptionist ? "Seven quick steps, about 20 minutes." : "Six quick steps, about 15 minutes."}</p>
+        <p className="lead">{plan === "none" ? "AI receptionist" : `${plan === "bundle" ? "Free website" : plan === "monthly" ? "Monthly plan" : "One-time plan"} · ${t.name} design`}{plan !== "none" && receptionist ? ` · AI receptionist${tier ? " " + tier.charAt(0).toUpperCase() + tier.slice(1) : ""}${billing === "yearly" ? " (yearly)" : ""}` : ""}. {plan === "none" ? "Two steps, about 10 minutes." : receptionist ? "Seven quick steps, about 20 minutes." : "Six quick steps, about 15 minutes."}</p>
       </div></section>
       <section className="band"><div className="wrap">
         <Onboarding biz={biz} design={t.id} designName={t.name} session={session} siteUrl={siteUrl} qrSvg={qrSvg} receptionist={receptionist} recOnly={plan === "none"} setupCall={setupCall} />

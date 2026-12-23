@@ -67,7 +67,7 @@ export default function CinemaHero() {
         ))}
         <div className={`cine-end ${prog > 0.86 ? "on" : ""}`}>
           <a className="hm-btn grad glow" href="#demo">Hear it answer</a>
-          <a className="hm-btn line" href="/start?plan=receptionist">Starting from $79/mo</a>
+          <a className="hm-btn line" href="/start?plan=receptionist">$599 once, then from $99/mo</a>
         </div>
         <div className="cine-bar" aria-hidden="true"><i style={{ transform: `scaleX(${prog})` }} /></div>
         <p className="cine-hint" style={{ opacity: prog < 0.03 ? 1 : 0 }} aria-hidden="true">Scroll</p>

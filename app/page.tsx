@@ -18,9 +18,9 @@ const REVIEWS = [
 ];
 
 const PLANS = [
-  { id: "website", name: "Website", pitch: "Your site, live on your own domain.", price: "$49", per: "/mo", day: "That's about $1.61 a day", today: "Today you pay $248 ($199 one-time setup + first month). Then $49/mo. Cancel any time.", perks: ["Six designs to choose from", "Online booking", "Free fixes to your info"] },
-  { id: "both", name: "Website + receptionist", pitch: "Never miss a call or a booking again.", from: true, price: "$128", per: "/mo", day: "That's about $4.21 a day", today: "Today you pay $327 ($199 one-time setup + first month). Then $128/mo. Cancel any time.", perks: ["Everything in Website", "AI answers every call, 24/7", "Books into your Google Calendar"], dark: true, tag: "EVERYTHING" },
-  { id: "receptionist", name: "AI receptionist only", pitch: "Already have a website? Just add the phone.", from: true, price: "$79", per: "/mo", day: "That's about $2.60 a day", today: "No setup fee. Today you pay $79. Then $79/mo. Cancel any time.", perks: ["Answers and books 24/7", "Transfers to your front desk", "Text alert after every call"] },
+  { id: "both", name: "AI receptionist + free website", pitch: "Never miss a call or a booking again.", price: "$599", per: " once", day: "Then from $99/mo", today: "Today you pay from $698 ($599 + first month). Then from $99/mo. Cancel any time.", perks: ["AI answers every call, 24/7", "Books into your Google Calendar", "Your own app to see calls and bookings", "Website free while your plan is on"], dark: true, tag: "BEST VALUE" },
+  { id: "receptionist", name: "AI receptionist, your website", pitch: "Already have a website you like? Keep it.", price: "$599", per: " once", day: "Then from $99/mo", today: "Today you pay from $698 ($599 + first month). Then from $99/mo. Cancel any time.", perks: ["Answers and books 24/7", "Transfers to your front desk", "Text alert after every call"] },
+  { id: "website", name: "Website only", pitch: "Your site, live on your own domain.", price: "$49", per: "/mo", day: "That's about $1.61 a day", today: "Today you pay $248 ($199 one-time setup + first month). Then $49/mo. Cancel any time.", perks: ["Six designs to choose from", "Online booking", "Free fixes to your info"] },
   { id: "own", name: "Own your website", pitch: "Buy your site outright. Keep it forever.", price: "$449", per: " once", day: "Then just $15/mo hosting", today: "Today you pay $464 ($449 site + first month of hosting). Then $15/mo. Cancel any time.", perks: ["Same six designs", "Online booking", "Download your files any time"], tag: "PAY ONCE" },
 ];
 
@@ -121,22 +121,22 @@ export default function Home() {
       <section id="pricing" className="hm-sec white">
         <div className="hm-wrap">
           <h2 className="hm-h2 c">Simple pricing</h2>
-          <p className="hm-psub">Websites from <b>$49/mo</b>. No contracts. Cancel any time. <a href="#puzzle">Solve the puzzle for 10% off.</a></p>
+          <p className="hm-psub">Get an AI receptionist and your <b>website is free</b>. No contracts. Cancel any time. <a href="#puzzle">Solve the puzzle for 10% off.</a></p>
           <div className="hm-plans">
             {PLANS.map((p) => (
               <div key={p.id} className={`hm-plan tilt ${p.dark ? "dark" : ""}`}>
                 <div className="hm-plan-h"><h3>{p.name}</h3>{p.tag && <span className={p.dark ? "t gold" : "t"}>{p.tag}</span>}</div>
                 <p className="pitch">{p.pitch}</p>
-                <p className="price">{p.from && <small className="from">Starting from </small>}<b>{p.price}</b><span>{p.per}</span></p>
+                <p className="price"><b>{p.price}</b><span>{p.per}</span></p>
                 <p className="day">{p.day}</p>
-                {p.dark && <div className="pays"><b>One extra booking a week pays for it.</b><br />A part-time receptionist costs about $1,400+/mo. This answers 24/7.</div>}
+                {p.dark && <div className="pays"><b>A few extra bookings a month can cover your plan.</b><br />A part-time receptionist costs about $1,400+/mo. This answers 24/7.</div>}
                 <a className={p.dark ? "hm-btn grad glow sq" : "hm-btn outline sq"} href={`/start?plan=${p.id}`}>Choose plan</a>
                 <p className="today">{p.today}</p>
                 <ul>{p.perks.map((k) => <li key={k}>✓ {k}</li>)}</ul>
               </div>
             ))}
           </div>
-          <p className="hm-fine">Receptionist plans are priced by how busy your phone is; $79/mo covers most single-location businesses. Extra team members and minutes are extra. See the <a href="/terms">terms</a>.</p>
+          <p className="hm-fine">Receptionist plans are $99, $149 or $199 a month for 250, 450 or 750 minutes. A typical call is about 2 minutes. Extra team members and minutes are extra. See the <a href="/terms">terms</a>.</p>
         </div>
       </section>
 

@@ -20,6 +20,7 @@ export async function ensureYearlyRenewal(stripe: Stripe, s: Stripe.Checkout.Ses
   }
   const all = await listPrices(stripe);
   const plan = REC_PLANS[m.tier as RecTier];
+  if (!plan.yearly) return;
   const items: Stripe.SubscriptionCreateParams.Item[] = [];
   const base = findPrice(all, plan.yearly * 100, "year");
   if (!base) return;
