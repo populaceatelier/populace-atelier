@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 
-const PLANS = [["website", "Website · $49/mo"], ["both", "Website + receptionist · starting from $128/mo"], ["receptionist", "AI receptionist only · starting from $79/mo"], ["own", "Own your website · $449 once"], ["", "Not sure yet"]];
+const PLANS = [["website", "Website · $49/mo"], ["both", "Website + receptionist · starting from $198/mo"], ["receptionist", "AI receptionist only · starting from $149/mo"], ["own", "Own your website · $449 once"], ["", "Not sure yet"]];
 
 export default function StartForm({ plan }: { plan: string }) {
   const [f, setF] = useState({ business: "", city: "", name: "", phone: "", email: "", plan: PLANS.some((p) => p[0] === plan) ? plan : "", note: "", website: "" });

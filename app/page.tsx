@@ -19,8 +19,8 @@ const REVIEWS = [
 
 const PLANS = [
   { id: "website", name: "Website", pitch: "Your site, live on your own domain.", price: "$49", per: "/mo", day: "That's about $1.61 a day", today: "Today you pay $248 ($199 one-time setup + first month). Then $49/mo. Cancel any time.", perks: ["Six designs to choose from", "Online booking", "Free fixes to your info"] },
-  { id: "both", name: "Website + receptionist", pitch: "Never miss a call or a booking again.", from: true, price: "$128", per: "/mo", day: "That's about $4.21 a day", today: "Today you pay $327 ($199 one-time setup + first month). Then $128/mo. Cancel any time.", perks: ["Everything in Website", "AI answers every call, 24/7", "Books into your Google Calendar"], dark: true, tag: "EVERYTHING" },
-  { id: "receptionist", name: "AI receptionist only", pitch: "Already have a website? Just add the phone.", from: true, price: "$79", per: "/mo", day: "That's about $2.60 a day", today: "No setup fee. Today you pay $79. Then $79/mo. Cancel any time.", perks: ["Answers and books 24/7", "Transfers to your front desk", "Text alert after every call"] },
+  { id: "both", name: "Website + receptionist", pitch: "Never miss a call or a booking again.", from: true, price: "$198", per: "/mo", day: "That's about $6.51 a day", today: "Today you pay $397 ($199 one-time setup + first month). Then $198/mo. Cancel any time.", perks: ["Everything in Website", "AI answers every call, 24/7", "Books into your Google Calendar"], dark: true, tag: "EVERYTHING" },
+  { id: "receptionist", name: "AI receptionist only", pitch: "Already have a website? Just add the phone.", from: true, price: "$149", per: "/mo", day: "That's about $4.90 a day", today: "No setup fee. Today you pay $149. Then $149/mo. Cancel any time.", perks: ["Answers and books 24/7", "Transfers to your front desk", "Text alert after every call"] },
   { id: "own", name: "Own your website", pitch: "Buy your site outright. Keep it forever.", price: "$449", per: " once", day: "Then just $15/mo hosting", today: "Today you pay $464 ($449 site + first month of hosting). Then $15/mo. Cancel any time.", perks: ["Same six designs", "Online booking", "Download your files any time"], tag: "PAY ONCE" },
 ];
 
@@ -136,7 +136,7 @@ export default function Home() {
               </div>
             ))}
           </div>
-          <p className="hm-fine">Receptionist plans are priced by how busy your phone is; $79/mo covers most single-location businesses. Extra team members and minutes are extra. See the <a href="/terms">terms</a>.</p>
+          <p className="hm-fine">Receptionist plans are priced by how busy your phone is; $149/mo includes 700 minutes, about 350 calls a month. Extra team members and minutes are extra. See the <a href="/terms">terms</a>.</p>
         </div>
       </section>
 

@@ -7,7 +7,7 @@ import { siteUrl } from "@/lib/email";
 
 // "Choose plan" from the home page: a business asks for its free designs. Saved as a help ticket and an admin alert.
 const hits = new Map<string, number[]>();
-const PLANS: Record<string, string> = { website: "Website ($49/mo)", both: "Website + receptionist (starting from $128/mo)", receptionist: "AI receptionist only (starting from $79/mo)", own: "Own your website ($449 once)" };
+const PLANS: Record<string, string> = { website: "Website ($49/mo)", both: "Website + receptionist (starting from $198/mo)", receptionist: "AI receptionist only (starting from $149/mo)", own: "Own your website ($449 once)" };
 const clean = (v: unknown, n: number) => (typeof v === "string" ? v.replace(/[\u0000-\u001f]/g, " ").trim().slice(0, n) : "");
 
 export async function POST(req: Request) {

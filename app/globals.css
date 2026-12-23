@@ -110,11 +110,11 @@ body:has(.live) .top{display:none}
 .rec-bill{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:3px;margin:10px 0}
 .rec-bill button{border:0;background:none;padding:8px 14px;border-radius:999px;font:600 14px "Hanken Grotesk",sans-serif;cursor:pointer}
 .rec-bill button.on{background:var(--ink);color:#fff}.rec-bill em{font-style:normal;color:var(--brass);margin-left:4px}.rec-bill button.on em{color:#E8C77A}
-.rec-tiers{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.rec-tiers{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .rec-tier{position:relative;display:flex;flex-direction:column;gap:3px;text-align:left;border:1px solid var(--line);background:#fff;border-radius:14px;padding:14px;cursor:pointer;font:inherit}
 .rec-tier b{font-family:"Cormorant Garamond",serif;font-size:24px}.rec-tier.on{border-color:var(--brass);box-shadow:0 0 0 2px var(--brass)}
 .rec-badge{position:absolute;top:-10px;right:10px;background:var(--brass);color:#fff;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px}
-@media (max-width:860px){.rec-tiers{grid-template-columns:1fr 1fr}}
+@media (max-width:860px){.rec-tiers{grid-template-columns:1fr}}
 
 .rec-save{align-self:flex-start;margin-top:4px;background:#E8F3EA;color:#1F6B3A;font-weight:700;font-size:12px;padding:2px 8px;border-radius:999px}
 .rec-why{display:flex;flex-wrap:wrap;gap:6px 18px;margin:12px 0 4px;font-size:14px}.rec-why b{background:linear-gradient(transparent 55%,#F0DDB0 55%)}

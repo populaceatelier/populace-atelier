@@ -20,7 +20,7 @@ export default async function Start(props: { searchParams: Promise<{ plan?: stri
           <p className="hm-k">WHAT HAPPENS NEXT</p>
           <ol>
             <li><b>We load your business</b><span>Hours, services and phone number, straight from Google.</span></li>
-            <li><b>Pick your plan</b><span>Starting from $79/mo, based on how busy your phone is. No setup fee.</span></li>
+            <li><b>Pick your plan</b><span>Starting from $149/mo, based on how busy your phone is. No setup fee.</span></li>
             <li><b>Answering within a day</b><span>It books into your calendar and texts you after every call.</span></li>
           </ol>
           <p className="small">Hear it first: call the demo at <a href="tel:2525166095">(252) 516-6095</a>.</p>

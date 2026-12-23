@@ -39,7 +39,7 @@ export default function Proposal({ biz, account = null }: { biz: Business; accou
   }, []);
   const [staff, setStaff] = useState(3);
   const [calls, setCalls] = useState(10);
-  const [tier, setTier] = useState<RecTier>("receptionist");
+  const [tier, setTier] = useState<RecTier>("shop");
   const [billing, setBilling] = useState<RecBilling>("monthly");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
@@ -58,7 +58,7 @@ export default function Proposal({ biz, account = null }: { biz: Business; accou
     const pl = q.get("pl"); if (pl === "monthly" || pl === "onetime" || pl === "none") setPlan(pl as PlanId);
     if (pl === "none") setRecView(true);
     setRec(q.get("r") === "1"); setSetupCall(q.get("sc") === "1");
-    const t = q.get("t"); if (t && t in REC_PLANS) setTier(t as RecTier);
+    const t = q.get("t"); if (t && (TIERS as string[]).includes(t)) setTier(t as RecTier);
     const bl = q.get("b"); if (bl === "monthly" || bl === "yearly") setBilling(bl);
     const st = parseInt(q.get("s") || "", 10); if (st > 0 && st < 100) setStaff(st);
     const d = q.get("d"); if (d) { setPick(d); const pal = q.get("pal"); if (pal) setColors((c) => ({ ...c, [d]: pal })); }
@@ -121,7 +121,7 @@ export default function Proposal({ biz, account = null }: { biz: Business; accou
             <ol className="rg">
               <li><a href="#hear"><i>1</i><b>Hear yours</b><span>Tap &ldquo;Talk&rdquo; and pretend you&apos;re a customer calling {biz.name}. Takes 30 seconds.</span></a></li>
               <li><a href="#hear"><i>2</i><b>See what it does</b><span>Answers, books, texts you, and passes calls to you when needed.</span></a></li>
-              <li><a href="#plans"><i>3</i><b>Pick a plan</b><span>Starting from $79/mo. No setup fee, cancel any time.</span></a></li>
+              <li><a href="#plans"><i>3</i><b>Pick a plan</b><span>Starting from $149/mo. No setup fee, cancel any time.</span></a></li>
             </ol>
             <p><a className="btn" href="#hear">🎙 Hear {biz.name}&apos;s receptionist</a></p>
           </> : <>
@@ -232,20 +232,20 @@ export default function Proposal({ biz, account = null }: { biz: Business; accou
           {ck === 1 && <div className="ck-pane">
             <h3 className="ck-h">{recOnly ? "Set up your receptionist" : "Add the AI receptionist?"}</h3>
             {!recOnly && <div className="ck-yesno">
-              <button className={rec ? "on" : ""} onClick={() => setRec(true)}><b>Yes, add it</b><span>Answers every call 24/7, books into your calendar and texts you. Starting from $79/mo.</span></button>
+              <button className={rec ? "on" : ""} onClick={() => setRec(true)}><b>Yes, add it</b><span>Answers every call 24/7, books into your calendar and texts you. Starting from $149/mo.</span></button>
               <button className={!rec ? "on" : ""} onClick={() => setRec(false)}><b>Not right now</b><span>Just the website. You can add it any time.</span></button>
             </div>}
             {recOn && <p className="small">📅 Books straight into <b>Google Calendar or Outlook</b>. Use Square, Booksy or Vagaro? You get an instant alert for each booking to add yourself.</p>}
           {recOn && (
             <div className="rec-box">
-              <label className="rec-calls">About how many calls do you get a day?
+              <label className="rec-calls">About how many calls a day should it answer? Count the ones you miss and after-hours calls, or all of them.
                 <span className="rec-calls-row">
-                  <input type="range" min={1} max={120} value={calls} onChange={(e) => setCallsAndTier(+e.target.value)} />
-                  <b>{calls >= 120 ? "120+" : calls}</b>
+                  <input type="range" min={1} max={60} value={calls} onChange={(e) => setCallsAndTier(+e.target.value)} />
+                  <b>{calls >= 60 ? "60+" : calls}</b>
                 </span>
               </label>
               {suggested === "custom" ? (
-                <p className="rec-note">Over 100 calls a day? We&apos;ll build a custom plan. Pick Pro for now and we&apos;ll adjust it, or tap Help to talk to us.</p>
+                <p className="rec-note">Over 45 calls a day? We&apos;ll build a custom plan. Pick High volume for now and we&apos;ll adjust it, or tap Help to talk to us.</p>
               ) : <p className="small">We suggest <b>{REC_PLANS[suggested].name}</b>. You can pick any plan.</p>}
 
               <div className="rec-why">
@@ -255,7 +255,7 @@ export default function Proposal({ biz, account = null }: { biz: Business; accou
               </div>
               <div className="rec-bill">
                 <button className={billing === "monthly" ? "on" : ""} onClick={() => setBilling("monthly")}>Monthly</button>
-                <button className={billing === "yearly" ? "on" : ""} onClick={() => setBilling("yearly")}>Yearly <em>1 month free</em></button>
+                <button className={billing === "yearly" ? "on" : ""} onClick={() => setBilling("yearly")}>Yearly <em>2+ months free</em></button>
               </div>
               <div className="rec-tiers">
                 {TIERS.map((t) => {

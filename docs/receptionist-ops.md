@@ -21,10 +21,10 @@ Source material for the downloadable "New customer setup guide" (slides + PDF), 
 - Verified Phone Number ($10/mo) and Branded Call: outbound only, not needed.
 
 ## Plan limits ("limiter")
-Plans: Starter $79/mo|$869/yr 450 min; Receptionist $229|$2,499 2,000 min; Plus $359|$3,949 3,400 min; Pro $669|$7,199 6,800 min; 100+ calls/day custom. Extra minutes $0.12. Extra staff $10/mo|$110/yr.
+Plans: Shop $149/mo|$1,299/yr 700 min; Busy $249|$2,490 1,500 min; High volume $449|$4,490 2,800 min; 45+ calls/day custom. Extra minutes $0.21. Extra staff $10/mo|$110/yr. (Source of truth: lib/plans.ts. Starter/Receptionist/Plus/Pro are retired.)
 To build:
 - Retell call-ended webhook -> Supabase call log (shop, duration, cost).
 - Minutes used per shop per billing month on the owner dashboard (cost vs revenue).
 - At 80%: text/email owner with usage and the next plan up.
-- At 100%: keep answering and bill extra minutes at $0.12 (Stripe usage price), OR owner can choose "hard cap" where calls fall back to the shop's own phone.
+- At 100%: keep answering and bill extra minutes at $0.21 (Stripe usage price), OR owner can choose "hard cap" where calls fall back to the shop's own phone.
 - Per-call max duration on every customer agent (e.g. 8-10 min) as a safety net.
