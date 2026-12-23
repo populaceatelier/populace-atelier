@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { isAdmin } from "@/lib/admin";
 import { supabase } from "@/lib/data";
-import { getSettings, saveSettings, runProspecting, draftFor, rewriteDrafts } from "@/lib/prospect";
+import { getSettings, saveSettings, runProspecting, draftFor, rewriteDrafts, withDemoPage } from "@/lib/prospect";
 import { placesReady } from "@/lib/places";
 import { managerCheck } from "@/lib/manager";
 
@@ -38,9 +38,9 @@ export async function POST(req: Request) {
   }
   if (b.action === "rewrite-all") return NextResponse.json(await rewriteDrafts());
   if (b.action === "redraft" && typeof b.prospectId === "string") {
-    const { data: p } = await db.from("prospects").select("id,name,trade,city,phone,website,rating,review_count,kind,slug,email").eq("id", b.prospectId).maybeSingle();
+    const { data: p } = await db.from("prospects").select("id,place_id,name,trade,city,phone,website,rating,review_count,kind,slug,email").eq("id", b.prospectId).maybeSingle();
     if (!p) return NextResponse.json({ error: "Not found" }, { status: 404 });
-    const d = await draftFor(p);
+    const d = await draftFor(await withDemoPage(p));
     await db.from("email_drafts").insert({ prospect_id: p.id, channel: d.channel, to_email: p.email, subject: d.subject, body: d.body });
     return NextResponse.json({ ok: true });
   }
