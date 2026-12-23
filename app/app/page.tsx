@@ -51,7 +51,7 @@ export default async function OwnerApp(props: { searchParams: Promise<{ s?: stri
   const nav = (v: View, icon: string, label: string, badge?: number) => <a key={v} href={q(v)} className={view === v ? "on" : ""}><span className="ic" aria-hidden="true">{icon}</span>{label}{badge ? <em>{badge}</em> : null}</a>;
 
   return (
-    <div className="ow">
+    <div className={`ow ow-glass ${["orders", "payments"].includes(view) || view in SETTINGS ? "ow-paper" : ""}`}>
       <input type="checkbox" id="ow-menu" className="ow-menu" aria-hidden="true" />
       <aside className="ow-side" aria-label="App menu">
         <a className="ow-lg" href={q("dashboard")}>Populace <i>Atelier</i></a>
@@ -93,7 +93,7 @@ export default async function OwnerApp(props: { searchParams: Promise<{ s?: stri
             </div>}
           </div>
 
-          {view === "dashboard" && <Dashboard d={d} q={q} when={when} paused={paused} />}
+          {view === "dashboard" && <Dashboard d={d} s={s} q={q} when={when} paused={paused} addons={addons} />}
           {view === "calls" && <CallTable rows={d.rows.slice(0, 200)} when={(i) => when(i, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })} title={`${d.rows.length} call${d.rows.length === 1 ? "" : "s"}`} />}
           {view === "bookings" && <Bookings d={d} when={when} />}
           {view === "analytics" && <Analytics d={d} />}
@@ -104,6 +104,9 @@ export default async function OwnerApp(props: { searchParams: Promise<{ s?: stri
           <InstallNudge />
           <p className="ow-foot">Signed in as {email} · <a href="/account">Account and billing</a> · <a href="/get-app">Get the app</a></p>
         </main>
+        <nav className="og-dock" aria-label="Quick menu">
+          {([["dashboard", "Overview"], ["calls", "Calls"], orders ? ["orders", "Orders"] : ["bookings", "Bookings"], ["analytics", "Analytics"]] as [View, string][]).map(([v, l]) => <a key={v} href={q(v)} className={view === v ? "on" : ""} aria-current={view === v ? "page" : undefined}>{l}</a>)}
+        </nav>
       </div>
     </div>
   );
@@ -118,7 +121,7 @@ function Delta({ now, prev, bad = false, unit = "" }: { now: number; prev: numbe
   return <span className={good ? "ow-up" : "ow-dn"}>{diff > 0 ? "↑" : "↓"} {unit === "calls" ? `${Math.abs(diff)} call${Math.abs(diff) === 1 ? "" : "s"}` : `${Math.abs(pct)}%`} vs before</span>;
 }
 
-function Dashboard({ d, q, when, paused }: { d: OwnerData; q: (v: View, extra?: string) => string; when: (i: string, o?: Intl.DateTimeFormatOptions) => string; paused: boolean }) {
+function Dashboard({ d, s, q, when, paused, addons }: { d: OwnerData; s: string; addons: Awaited<ReturnType<typeof addonsFor>>; q: (v: View, extra?: string) => string; when: (i: string, o?: Intl.DateTimeFormatOptions) => string; paused: boolean }) {
   const used = d.rec?.minutes_included ? Math.min(100, Math.round((d.minutesUsed / d.rec.minutes_included) * 100)) : 0;
   const voice = (d.c.voiceLabel || "").split(/[\s(]/)[0] || "Your receptionist";
   const liveFor = d.liveAt ? Math.max(0, Math.round((Date.now() - +new Date(d.liveAt)) / 1000)) : 0;
@@ -126,25 +129,57 @@ function Dashboard({ d, q, when, paused }: { d: OwnerData; q: (v: View, extra?: 
   const parts: [Outcome, string, string][] = [["booked", "Booked", "#1F9D55"], ["answered", "Question answered", "#D4AE62"], ["desk", "Sent to your desk", "#5B83D0"], ["hungup", "Hung up / voicemail", "#B9B0A0"]];
   let off = 0;
   const times = Math.round(d.kpi.money.now / Math.max(1, d.planPrice));
+  const mins = d.rec?.minutes_included || 0;
+  const turn = 0.75; // the gauge covers three quarters of a circle
+  const locked = (Object.keys(ADDONS) as AddonId[]).find((k) => !ADDONS[k].soon && !addons[k]);
   return (<>
-    <div className={`ow-live ${paused ? "off" : ""}`}>
-      <div className="ow-orb" aria-hidden="true"><span /><span /><i /></div>
-      <div className="ow-livet">
-        <p className="ow-l1">{paused ? `${voice} is paused` : `${voice} is answering your calls`} {!paused && <span className="ow-blink" aria-hidden="true">●</span>}</p>
-        <p className="ow-l2">{paused ? "Calls go straight to your shop line. Press Resume to turn it back on." : d.liveAt ? `On a call now · ${Math.floor(liveFor / 60)}:${String(liveFor % 60).padStart(2, "0")}` : d.last ? `Ready 24/7 · last call ${when(d.last, { weekday: "short", hour: "numeric", minute: "2-digit" })}` : "Ready 24/7 · waiting for its first call"}</p>
-      </div>
-      {d.rec?.minutes_included ? <div className="ow-mins">
-        <div><span>Minutes this month</span><b>{d.minutesUsed.toLocaleString()} / {d.rec.minutes_included.toLocaleString()}</b></div>
-        <div className="ow-bar"><i style={{ width: `${used}%` }} /></div>
-      </div> : null}
-    </div>
+    <div className="og">
+      <section className="ow-card og-gauge" aria-label="Minutes this month">
+        <div className="og-h"><b className="ow-t">Minutes this month</b><span className="ow-mut">{mins ? `${mins.toLocaleString()} in your plan` : ""}</span></div>
+        <div className="og-dial">
+          <svg viewBox="0 0 200 200" aria-hidden="true">
+            <defs><linearGradient id="ogg" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stopColor="#8A5F12" /><stop offset=".55" stopColor="#D4AE62" /><stop offset="1" stopColor="#FBE7B2" /></linearGradient></defs>
+            <circle cx="100" cy="100" r="84" pathLength="100" fill="none" stroke="rgba(255,255,255,.12)" strokeWidth="9" strokeLinecap="round" strokeDasharray={`${100 * turn} 100`} transform="rotate(135 100 100)" />
+            {used > 0 && <circle className="og-arc" cx="100" cy="100" r="84" pathLength="100" fill="none" stroke="url(#ogg)" strokeWidth="9" strokeLinecap="round" strokeDasharray={`${used * turn} 100`} transform="rotate(135 100 100)" />}
+            <g transform={`rotate(${135 + used * turn * 3.6} 100 100)`}><circle cx="184" cy="100" r="9" fill="#FFF8E8" stroke="#8A5F12" strokeWidth="4" /></g>
+          </svg>
+          <div><b>{used}<small>%</small></b><span>{d.minutesUsed.toLocaleString()} used</span><em>{!mins ? "No plan yet" : d.minutesUsed > mins ? `${(d.minutesUsed - mins).toLocaleString()} over, billed at 21¢` : `${(mins - d.minutesUsed).toLocaleString()} left`}</em></div>
+        </div>
+        <div className="og-links">
+          <a href={q("calls")} className="on"><span aria-hidden="true">☏</span>Calls</a>
+          <a href={q("bookings")}><span aria-hidden="true">◷</span>Bookings</a>
+          <a href={q("voice")}><span aria-hidden="true">✎</span>Greeting</a>
+        </div>
+      </section>
 
-    <div className="ow-kpis">
-      <div className="ow-card ow-kpi"><div className="lab">Calls answered <span aria-hidden="true">☏</span></div><b>{d.kpi.calls.now}</b><Delta {...d.kpi.calls} /></div>
-      <div className="ow-card ow-kpi"><div className="lab">Bookings made <span aria-hidden="true">◷</span></div><b>{d.kpi.bookings.now}</b><Delta {...d.kpi.bookings} /></div>
-      <div className="ow-card ow-kpi"><div className="lab">After-hours caught <span aria-hidden="true">☾</span></div><b>{d.kpi.after.now}</b><Delta {...d.kpi.after} /></div>
-      <div className="ow-card ow-kpi"><div className="lab">Sent to your desk <span aria-hidden="true">⇄</span></div><b>{d.kpi.desk.now}</b><Delta {...d.kpi.desk} bad unit="calls" /></div>
-      <div className="ow-card ow-kpi gold"><div className="lab">Money booked <span aria-hidden="true">$</span></div><b>${d.kpi.money.now.toLocaleString()}</b>{d.planPrice && d.kpi.money.now >= d.planPrice ? <span className="ow-up">≈ {times}× your plan</span> : <Delta {...d.kpi.money} />}</div>
+      <section className={`ow-card og-now ${paused ? "off" : ""}`}>
+        <div className="og-face"><div className="ow-orb" aria-hidden="true"><span /><span /><i /></div><small>{paused ? "PAUSED" : d.liveAt ? "ON A CALL" : "READY"}</small></div>
+        <div className="og-nowt">
+          <p className="ow-l1">{paused ? `${voice} is paused` : `${voice} is answering your calls`}</p>
+          <p className="ow-l2">{paused ? "Calls go straight to your shop line." : d.liveAt ? `On a call now · ${Math.floor(liveFor / 60)}:${String(liveFor % 60).padStart(2, "0")}` : d.last ? `Last call ${when(d.last, { weekday: "short", hour: "numeric", minute: "2-digit" })}` : "Waiting for its first call"}</p>
+          {d.rec?.phone_number && <a className="og-call" href={`tel:${d.rec.phone_number}`}><i aria-hidden="true">☏</i>Call it to test</a>}
+        </div>
+      </section>
+
+      <section className={`ow-card og-tile ${paused ? "" : "green"}`}>
+        <div className="og-h"><b className="ow-t">{paused ? "Paused" : "Live"}</b>{d.rec?.phone_number && <PauseButton s={s} paused={paused} asSwitch />}</div>
+        <b className="og-n">{d.kpi.calls.now}</b><span className="og-s">calls answered</span><Delta {...d.kpi.calls} />
+      </section>
+
+      <a className="ow-card og-tile og-a" href={q("bookings")}>
+        <div className="og-h"><b className="ow-t">Bookings</b><span className="og-ic" aria-hidden="true">◷</span></div>
+        <b className="og-n">{d.kpi.bookings.now}</b><span className="og-s">booked for you</span><Delta {...d.kpi.bookings} />
+      </a>
+
+      <section className="ow-card og-money">
+        <span className="og-coin" aria-hidden="true">$</span>
+        <div><b className="og-n">${d.kpi.money.now.toLocaleString()}</b><span className="og-s">Money booked</span></div>
+        {d.planPrice && d.kpi.money.now >= d.planPrice ? <span className="ow-up">≈ {times}× your plan</span> : <Delta {...d.kpi.money} />}
+      </section>
+
+      <section className="ow-card og-mini"><b className="og-n">{d.kpi.after.now}</b><span className="og-s">After-hours caught</span><Delta {...d.kpi.after} /></section>
+      <section className="ow-card og-mini"><b className="og-n">{d.kpi.desk.now}</b><span className="og-s">Sent to your desk</span><Delta {...d.kpi.desk} bad unit="calls" /></section>
+      {locked && <a className="ow-card og-mini og-lock" href={q(locked)}><span className="og-h"><b>🔒 {ADDONS[locked].name}</b></span><span className="og-s">{ADDONS[locked].price}</span><span className="og-go">See what it does →</span></a>}
     </div>
 
     <div className="ow-charts">

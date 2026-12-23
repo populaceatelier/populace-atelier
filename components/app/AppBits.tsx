@@ -100,7 +100,7 @@ export function HourChart({ today, week, open, close }: { today: number[]; week:
 }
 
 // Pause sends calls straight to the shop's own line (the AI stops answering); Resume turns it back on.
-export function PauseButton({ s, paused }: { s: string; paused: boolean }) {
+export function PauseButton({ s, paused, asSwitch }: { s: string; paused: boolean; asSwitch?: boolean }) {
   const [p, setP] = useState(paused), [busy, setBusy] = useState(false);
   const go = async () => {
     if (!p && !confirm("Pause your receptionist? Calls will go straight to your shop line until you resume.")) return;
@@ -109,5 +109,6 @@ export function PauseButton({ s, paused }: { s: string; paused: boolean }) {
     setBusy(false);
     if (r.ok) { setP(!p); location.reload(); } else alert(r.error || "Something went wrong.");
   };
+  if (asSwitch) return <button className={`og-sw ${p ? "" : "on"}`} role="switch" aria-checked={!p} aria-label="Answer my calls" onClick={go} disabled={busy}><i /></button>;
   return <button className="ow-tbtn" onClick={go} disabled={busy} aria-label={p ? "Resume receptionist" : "Pause receptionist"}>{p ? "▶" : "❚❚"}<span className="ow-hide">{p ? " Resume" : " Pause"}</span></button>;
 }
